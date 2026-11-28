@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout no-toc">
   <main>
     <h1>TechieRag — Business Requirements — Phase 3: Consumer feedback from Sevak</h1>
-    <div class="subtitle">Rendered 2026-11-19 &middot; source <code>TechieRag-P3-BRD.md</code></div>
+    <div class="subtitle">Rendered 2026-11-28 &middot; source <code>TechieRag-P3-BRD.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -127,6 +127,9 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li class="h3"><a href="#postgresql-end-to-end">PostgreSQL end to end</a></li>
         <li class="h3"><a href="#host-data-skill">Host data skill</a></li>
         <li class="h3"><a href="#image-generation">Image generation</a></li>
+        <li class="h3"><a href="#built-in-model-json">Built-in model JSON</a></li>
+        <li class="h3"><a href="#llm-streaming">LLM streaming</a></li>
+        <li class="h3"><a href="#mail-actions">Mail actions</a></li>
         <li><a href="#development-status">5. Development status</a></li>
         <li><a href="#where-the-rest-lives">6. Where the rest lives</a></li>
       </ol>
@@ -162,6 +165,9 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <tr><td>PostgreSQL end to end</td><td><code>UsePostgres</code>, <code>UsePgVector</code>, the live PostgreSQL tests</td><td>App developer</td><td>— (library, no mockup)</td><td>connection string, vectors, conversations, workspaces in one database</td></tr>
 <tr><td>Host data skill</td><td><code>HostDataSkill</code>, <code>IHostEntity</code>, <code>HostDataChange</code></td><td>Agent builder</td><td>— (library, no mockup)</td><td>entity, fields, handlers, change record, undo</td></tr>
 <tr><td>Image generation</td><td><code>IImageGenerationProvider</code>, <code>GenerateImageAsync</code></td><td>App developer</td><td>— (library, no mockup)</td><td>prompt, size, provider, bytes, media type, usage</td></tr>
+<tr><td>Built-in model JSON</td><td><code>LocalLlmProvider</code>, <code>LlmCompletionOptions.JsonSchema</code></td><td>App developer</td><td>— (library, no mockup)</td><td>JSON schema, answer</td></tr>
+<tr><td>LLM streaming</td><td><code>ChatStreamEventsAsync</code>, <code>LlmStreamEvent</code>, <code>LlmResponse</code></td><td>Agent builder</td><td>— (library, no mockup)</td><td>finish reason, output limit reached, incomplete tool call</td></tr>
+<tr><td>Mail actions</td><td><code>MimeParser</code>, <code>ParsedMailMessage</code>, <code>ImapMailActions</code>, <code>MailActionResult</code></td><td>App developer</td><td>— (library, no mockup)</td><td>HTML, new UID, new UIDVALIDITY</td></tr>
 </tbody>
 </table>
 <p><strong>Primary journey:</strong></p>
@@ -479,9 +485,36 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </ul>
 </li>
 </ul>
+<h3 id="built-in-model-json">Built-in model JSON<a class="anchor-link" href="#built-in-model-json">#</a></h3>
+<ul>
+<li><strong>BRD-232</strong> — The built-in model shall answer a JSON call on a native build without guidance, whether the build reports it from <code>SetGuidance</code> or from making the generator <em>(REQ-RAG-174, Sevak TR-RAG-067, added 2026-11-28)</em> <em>Screen:</em> Built-in model JSON
+<ul>
+<li><em>Acceptance:</em> When a developer makes a JSON call on Built-in model JSON on a build without guidance, then the call answers and later calls skip guidance.
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="llm-streaming">LLM streaming<a class="anchor-link" href="#llm-streaming">#</a></h3>
+<ul>
+<li><strong>BRD-233</strong> — A tool call cut off at the output limit shall be reported to the caller, never run and never dropped without a word <em>(REQ-RAG-176, Chatur TR-RAG-010, added 2026-11-28)</em> <em>Screen:</em> LLM streaming
+<ul>
+<li><em>Acceptance:</em> When a developer streams a call on LLM streaming that stops mid tool call, then Completed has OutputLimitReached true and the IncompleteToolCall.
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="mail-actions">Mail actions<a class="anchor-link" href="#mail-actions">#</a></h3>
+<ul>
+<li><strong>BRD-234</strong> — A parsed message shall give its decoded HTML part, and a move shall report the target folder's new UID when the server sends <code>COPYUID</code> <em>(REQ-RAG-178, Sevak TR-RAG-066, added 2026-11-28)</em> <em>Screen:</em> Mail actions
+<ul>
+<li><em>Acceptance:</em> When a developer parses a message and moves it on Mail actions, then Html holds the HTML part and NewUid names the moved message.
+</li>
+</ul>
+</li>
+</ul>
 <h2 id="development-status"><a id="5-development-status"></a>5. Development status<a class="anchor-link" href="#development-status">#</a></h2>
 <p>Written by the status gate after every build, verify and handoff; not by hand.</p>
-<p><strong>Snapshot as of 2026-11-19.</strong> Live per-requirement status: <code>PROJECT-STATUS.md</code> and the Requirements Status table in <code>docs/TechieRag-P3-Checklist.md</code>.</p>
+<p><strong>Snapshot as of 2026-11-28.</strong> Live per-requirement status: <code>PROJECT-STATUS.md</code> and the Requirements Status table in <code>docs/TechieRag-P3-Checklist.md</code>.</p>
 <table>
 <thead><tr><th>Screen</th><th>Requirements</th><th>Verified</th><th>Open</th><th>Status</th></tr></thead>
 <tbody>
@@ -489,10 +522,12 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <tr><td>Local model fit check</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
 <tr><td>Model routing</td><td>8</td><td>8</td><td>0</td><td>Done</td></tr>
 <tr><td>Local model lifetime</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
-<tr><td>LLM streaming</td><td>8</td><td>8</td><td>0</td><td>Done</td></tr>
+<tr><td>LLM streaming</td><td>9</td><td>9</td><td>0</td><td>Done</td></tr>
 <tr><td>Local picture reading (<code>LocalModel</code>, <code>LocalLlmProvider</code> as <code>IMultimodalLlmProvider</code>, <code>ChatImage</code>, <code>ChatContentPart</code>)</td><td>6</td><td>6</td><td>0</td><td>Done</td></tr>
 <tr><td>Host data skill (<code>HostDataSkill</code>, <code>IHostEntity</code>, <code>HostDataChange</code>)</td><td>2</td><td>2</td><td>0</td><td>Done</td></tr>
 <tr><td>Image generation (<code>IImageGenerationProvider</code>, <code>GenerateImageAsync</code>)</td><td>3</td><td>2</td><td>1</td><td>Partial</td></tr>
+<tr><td>Built-in model JSON</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
+<tr><td>Mail actions</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
 </tbody>
 </table>
 <h2 id="where-the-rest-lives"><a id="6-where-the-rest-lives"></a>6. Where the rest lives<a class="anchor-link" href="#where-the-rest-lives">#</a></h2>

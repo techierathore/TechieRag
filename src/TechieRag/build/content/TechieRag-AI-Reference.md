@@ -373,11 +373,14 @@ public sealed class LlmStreamEvent
     public string? FinishReason { get; init; }  // Completed
     public string? ModelName { get; init; }     // Completed
     public string? ProviderState { get; init; } // Completed: opaque, for the next call (Anthropic thinking blocks)
+    public ToolCall? IncompleteToolCall { get; init; } // Completed: the call the output limit cut off; never run it
+    public bool OutputLimitReached { get; }     // Completed with FinishReason "length" or "max_tokens"
     public static LlmStreamEvent FromText(string text);
     public static LlmStreamEvent FromThinking(string text);
     public static LlmStreamEvent FromToolCall(ToolCall toolCall);
     public static LlmStreamEvent FromCompleted(TokenUsage usage, string finishReason, string modelName);
     public static LlmStreamEvent FromCompleted(TokenUsage usage, string finishReason, string modelName, string? providerState);
+    public static LlmStreamEvent FromCompleted(TokenUsage usage, string finishReason, string modelName, string? providerState, ToolCall? incompleteToolCall);
 }
 
 // TechieRag.Llm.LlmStreamEventExtensions - the text-only projection (what ChatStreamAsync returns)
@@ -916,7 +919,7 @@ public Task<IReadOnlyList<MailActionPlan>> DryRunAsync(IEnumerable<MailAction> a
 public Task<IReadOnlyList<MailActionResult>> MoveAsync / TrashAsync / AddLabelAsync / RemoveLabelAsync(IEnumerable<MailMessageRef> messages, ...);
 public sealed record MailMessageRef(string Folder, string Uid, string? UidValidity = null) { static FromHeader(MailHeader); static FromConnectorItemId(string); }
 public sealed record MailAction(MailMessageRef Message, MailActionKind Kind, string? Target = null) { static Move(m, folder); AddLabel(m, label); RemoveLabel(m, label); Trash(m); }
-public sealed record MailActionResult(MailAction Action, MailActionOutcome Outcome /* Done, Skipped, Failed */, MailMoveStrategy Strategy, string? TargetFolder, string? Code, string? Reason);
+public sealed record MailActionResult(MailAction Action, MailActionOutcome Outcome /* Done, Skipped, Failed */, MailMoveStrategy Strategy, string? TargetFolder, string? Code, string? Reason) { string? NewUid; string? NewUidValidity; }   // NewUid: the target folder's UID from COPYUID, null when the server sent none
 public sealed record MailActionPlan(MailAction Action, MailActionOutcome Outcome, MailMoveStrategy Strategy /* Move, CopyAndExpunge */, string? TargetFolder, IReadOnlyList<string> Commands, string? Code, string? Reason);
 // MailActionCodes: MoveNotSupported, LabelsNotSupported, TrashFolderNotFound, TargetFolderNotFound, MessageNotFound, UidValidityChanged, AlreadyInFolder, ServerRefused, CopiedNotRemoved, InvalidArgument, FolderNotFound, ConnectionLost
 // Trash = the \Trash special-use folder or [Gmail]/Trash, never a permanent delete; move = UID MOVE, else UID COPY + \Deleted + UID EXPUNGE of that UID; labels = Gmail X-GM-LABELS only
@@ -1853,6 +1856,45 @@ else
     ShowCount(response.Matches!.DocumentCount);    // the library's count, not the model's
     ShowSources(response.Matches.Documents);
     ShowAnswer(response.Answer);
+}
+```
+
+## Fixes from app feedback (28 November 2026)
+
+### Built-in model JSON calls on a native build without guidance (REQ-RAG-174)
+
+**Sevak TR-RAG-067.** `LocalLlmProvider` asks ONNX Runtime GenAI for `json_schema` guidance when a call sets `JsonSchema` or `JsonMode`. A native build without guidance reports it in one of two places: the Windows and Linux builds throw from `SetGuidance`, and the iOS and Mac Catalyst builds throw from the `Generator` constructor. Both are now caught. The call is made again without guidance and answers. Every later call in the process skips guidance and relies on the JSON instruction and the strict parse, as with every other provider. Nothing changes for the host: the same call now works on every platform.
+
+```csharp
+var reply = await local.ChatAsync(messages, new LlmCompletionOptions { JsonSchema = schemaJson });
+var answer = JsonSerializer.Deserialize<BrowserJob>(reply.Content!); // on a Mac too
+```
+
+### A tool call cut off at the output limit is reported (REQ-RAG-176)
+
+**Chatur TR-RAG-010.** A streamed call that stops at its output limit part-way through a tool call's arguments no longer ends silently. The cut-off call is never sent as a `ToolCall` event, because its arguments are not whole. The `Completed` event says what happened instead. `OutputLimitReached` is true when `FinishReason` is `length` or `max_tokens`. `IncompleteToolCall` holds the call's name, id and the arguments written so far. The agent loop copies both onto its `LlmResponse` (`OutputLimitReached`, `IncompleteToolCall`). This applies to Anthropic and to the OpenAI chat-completions reader (OpenAI-compatible, LM Studio, Azure AI Foundry). The Responses reader reports a function call that was opened but not finished when the response ends incomplete. To recover, raise `LlmCompletionOptions.MaxTokens` and ask again. **The default output limit when `MaxTokens` is not set:** Anthropic sends its default, 2048 unless the host sets another (`LlmConfig.MaxTokens`, or `maxTokens` on the constructor or `LlmProviderFactory`). OpenAI-compatible, LM Studio, Azure AI Foundry, Gemini and Ollama send no limit, so the service's own default applies.
+
+```csharp
+await foreach (var e in llm.ChatStreamEventsAsync(messages, options))
+{
+    if (e.Kind == LlmStreamEventKind.Completed && e.OutputLimitReached && e.IncompleteToolCall is { } cut)
+    {
+        logger.LogWarning("{Tool} was cut off at the output limit", cut.Name);
+        options.MaxTokens = 32_000;                      // then ask again
+    }
+}
+```
+
+### Mail HTML and the UID after a move (REQ-RAG-178)
+
+**Sevak TR-RAG-066.** `ParsedMailMessage.Html` is the message's `text/html` part, decoded from base64 or quoted-printable and its charset, with its links as sent. It is null when there is none. `Body` is still the readable text. Sanitise the HTML before showing it. `MailActionResult.NewUid` and `NewUidValidity` name the moved message in its target folder when the server answers with `COPYUID` (UIDPLUS, RFC 4315). This covers both `UID MOVE` and `UID COPY`. Without `COPYUID` they are null; search the folder as before.
+
+```csharp
+var links = MimeParser.Parse(raw).Html;                       // the newsletter's anchors and hrefs
+var moved = (await actions.MoveAsync([message], "Money")).Single();
+if (moved.NewUid is { } uid)
+{
+    await actions.MoveAsync([new MailMessageRef(moved.TargetFolder!, uid, moved.NewUidValidity)], "INBOX"); // Undo
 }
 ```
 

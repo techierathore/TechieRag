@@ -4,11 +4,11 @@
 |---|---|
 | App | Sevak |
 | Upstream | TechieRag |
-| Updated | 2026-11-19 (TR-RAG-065 copied in from Sevak's file and fixed for TechieRag 1.3.0; replies added under TR-RAG-058 to TR-RAG-065; 1.1.10 was published as 1.2.0); 2026-11-13, later (TR-RAG-064 copied in from Sevak's file and answered: fixed for TechieRag 1.1.10); 2026-11-13 (TR-RAG-059 and TR-RAG-060 copied in from Sevak's file and answered: fixed for TechieRag 1.1.10); 2026-11-11 (TR-RAG-061 to TR-RAG-063 added from Sevak's 9 November report, relayed by the owner, and answered: fixed for TechieRag 1.1.10); 2026-11-07 (TR-RAG-055 to TR-RAG-058 added: four requests for Sevak's assistant phases, written as TechieRag BRD-210 to BRD-213; evening: TR-RAG-055 blocks nothing, the live tests take a settings file, 056 and 057 name package 1.1.9) |
+| Updated | 2026-11-28 (TR-RAG-066 and TR-RAG-067 copied in from Sevak's file and fixed for the next TechieRag release; replies under TR-RAG-055 and TR-RAG-058 say what each still needs); 2026-11-19 (TR-RAG-065 copied in from Sevak's file and fixed for TechieRag 1.3.0; replies added under TR-RAG-058 to TR-RAG-065; 1.1.10 was published as 1.2.0); 2026-11-13, later (TR-RAG-064 copied in from Sevak's file and answered: fixed for TechieRag 1.1.10); 2026-11-13 (TR-RAG-059 and TR-RAG-060 copied in from Sevak's file and answered: fixed for TechieRag 1.1.10); 2026-11-11 (TR-RAG-061 to TR-RAG-063 added from Sevak's 9 November report, relayed by the owner, and answered: fixed for TechieRag 1.1.10); 2026-11-07 (TR-RAG-055 to TR-RAG-058 added: four requests for Sevak's assistant phases, written as TechieRag BRD-210 to BRD-213; evening: TR-RAG-055 blocks nothing, the live tests take a settings file, 056 and 057 name package 1.1.9) |
 
 ## Summary
 
-Nothing is blocked: no entry is open. 62 entries, as `tf-feedback.sh` counts them. TR-RAG-065 (the embedded model is slow on a processor) is fixed upstream on 2026-11-19 for TechieRag 1.3.0, not yet published: `EmbeddedModel.BgeM3Int8`, 1,186 → 388 ms a chunk on Windows on the same input. TR-RAG-059 to TR-RAG-064 shipped in 1.2.0 (the release this file calls 1.1.10); Sevak closed 059, 060 and 064 on 2026-11-14 and 061 to 063 wait for its re-check. 1.3.0 moves the PostgreSQL stores to a new package, `TechieRag.PgVector`, which Sevak must add with the upgrade (`UsePostgres` is unchanged).
+Nothing is blocked: no entry is open. 64 entries. TR-RAG-067 (the built-in model fails every JSON call on the Mac) and TR-RAG-066 (mail HTML and the UID after a move) were fixed upstream on 2026-11-28 for the next TechieRag release; TR-RAG-067 blocked Sevak on the Mac until then. TR-RAG-055 and TR-RAG-058 were already built; the replies under them say what each still needs. TR-RAG-065 (the embedded model is slow on a processor) is fixed upstream on 2026-11-19 for TechieRag 1.3.0, not yet published: `EmbeddedModel.BgeM3Int8`, 1,186 → 388 ms a chunk on Windows on the same input. TR-RAG-059 to TR-RAG-064 shipped in 1.2.0 (the release this file calls 1.1.10); Sevak closed 059, 060 and 064 on 2026-11-14 and 061 to 063 wait for its re-check. 1.3.0 moves the PostgreSQL stores to a new package, `TechieRag.PgVector`, which Sevak must add with the upgrade (`UsePostgres` is unchanged).
 
 These are the application's findings against `src/TechieRag`, filed while it lived in this repository (TechieRagWeb, then TechieDesk, now Sevak), restructured 2026-09-24 into the feedback template with the original text unchanged; the earlier summary is under "Replies from TechieRag". Accepted items are ledgered as TechieRag requirements (BRD-121, 126, 127, 142, 143, 148, 158; phase 3; BRD-210 to 213).
 
@@ -16,6 +16,32 @@ These are the application's findings against `src/TechieRag`, filed while it liv
 
 <!-- Append entries as gaps are found. IDs are append-only, never renumbered.
      TrBlazeUI → TR-NNN · TechieRag → TR-RAG-NNN -->
+
+### TR-RAG-067 — On the Mac the built-in model fails every call that asks for JSON: GenAI's Mac build has no guidance, and TechieRag.Local's fallback catches it one step too early (major, found 2026-11-27 in Sevak's Mac run) — **fixed upstream 2026-11-28, ships in the next TechieRag release, not yet re-checked here**
+
+- **Status:** open (filed 2026-11-27).
+- **Severity:** major
+- **Blocks:** yes, on the Mac only — any built-in-model call made with a JSON schema: the assistant's browser jobs (Sevak#REQ-FN-102, Sevak#REQ-RAG-148) and the pane's actions when the built-in model is the only model (Sevak#REQ-RAG-108 on a Mac). No for the rest of the run: Windows is unaffected, and on the Mac a provider key avoids the built-in model.
+- **Repro:** Sevak's Mac Catalyst head (arm64, macOS 27.2), TechieRag.Local with `Microsoft.ML.OnnxRuntimeGenAI` 0.16.0, built-in model `phi-3-mini-4k-instruct` chosen at first setup and no provider. In the pane, on the Browser screen: `open http://127.0.0.1:18451/login and sign in with the user name asha and the password made-up-journey`. The model loads in 4 s ("The local model phi3-mini is loaded"); 170 ms later:
+  ```text
+  Microsoft.ML.OnnxRuntimeGenAI.OnnxRuntimeGenAIException: Guidance is unavailable in this build (guidance_type="json_schema"). Rebuild with use_guidance=true.
+     at Microsoft.ML.OnnxRuntimeGenAI.Generator..ctor(Model model, GeneratorParams generatorParams)
+     at TechieRag.Local.Runtime.OnnxGenAiModel.GenerateAsync(...)
+     at TechieRag.Local.LocalLlmProvider.StreamCoreAsync(...)
+  ```
+- **Expected:** what `OnnxGenAiModel`'s own remarks promise: "A native build without guidance support throws on it once; from then on the answer is unconstrained and relies on" the strict parse.
+- **Actual:** `ApplyGuidance` catches the guidance error around `GeneratorParams.SetGuidance`, but GenAI's iOS/Mac Catalyst build accepts `SetGuidance` and throws in `new Generator(model, parameters)`. The catch never runs, `guidanceUnavailable` stays false, and every JSON call fails the same way.
+- **Encountered in:** Sevak's Mac run of 27 Nov 2026, the owner's test part 5 (CS-84), installed app `/Applications/Sevak.app` on a throw-away data folder. Built against a local pack of the TechieRag source (1.3.0, as `1.3.0-local`), because this Mac has no GitHub Packages credential for 1.2.1; `OnnxGenAiModel.ApplyGuidance` is unchanged in shape, so 1.2.1 is expected to behave the same. Log: `tests/.artifacts/smoke-data/20261127T191110Z-journey/data/logs/sevak-20261128.log`, 00:45:39.
+- **Workaround:** none in Sevak (none written, by the rule). On the Mac, a provider key on LLM Settings keeps the built-in model out of the browser jobs.
+- **Suggested fix:** treat a guidance error from the `Generator` constructor the same way: catch it where the generator is made, set `guidanceUnavailable`, and make the generator again without guidance. A test with a fake runtime that throws in the constructor, not in `SetGuidance`, keeps it fixed.
+
+> **Reply from TechieRag, 2026-11-28.** Fixed (`TechieRag#REQ-RAG-174`). Your reading was right: the fallback caught the guidance error only around `SetGuidance`, and the Mac build throws it from the `Generator` constructor. The parameters and the generator are now made in one place, `GuidanceFallback`, with one catch around both. On a guidance error from either place, the process remembers that guidance is unavailable, makes both again without guidance, and the call answers. Every later JSON call skips guidance and relies on the JSON instruction and the strict parse, as the remarks promised. Any other error is thrown unchanged.
+>
+> **Proving test:** `REQ-RAG-174 GuidanceErrorFromGeneratorFallsBack`, with a stand-in runtime that accepts `SetGuidance` and throws your exact message from the constructor. Run against the old shape of the fallback it failed with `Guidance is unavailable in this build (guidance_type="json_schema")`; it passes now. Three more tests cover the Windows place (`GuidanceErrorFromSetGuidanceFallsBack`), a build with guidance (`GuidanceIsKeptWhereSupported`) and an error that is not about guidance (`OtherGeneratorErrorsAreThrown`). All four passed on WSL and through the Windows dotnet.
+>
+> **Not proven here:** no Mac was used, so the real Mac build of GenAI did not run this code. A real JSON call on the built-in model on Windows was not run either. `REQ-RAG-063 LiveTypedAnswersParse` was skipped by the memory check: phi-3-mini needs about 4.6 GB free and this machine had 1.0 GB.
+>
+> **Close step:** on your Mac, with the built-in model as the only model, repeat the Browser-screen request from the repro. The log should show no `OnnxRuntimeGenAIException`, and the job should get its answer.
 
 ### TR-RAG-001 — Streaming RAG cannot return sources or accept pre-fetched context (forces a second vector search)
 - **Severity:** major
@@ -1234,6 +1260,27 @@ Downloaded from GitHub Packages and read with .NET's assembly reader: `lib/net10
 - **Workaround:** none in Sevak. The app sends one call per file, and the time is spent inside the library.
 - **Suggested fix:** an 8-bit (int8) BGE-M3, batching several chunks per run, and a thread-count setting.
 
+### TR-RAG-066 — request: ParsedMailMessage gives the text converted from HTML but not the HTML, and ImapMailActions reports no new UID after a move (minor, found 2026-11-23 building Sevak phase 5 mail) — **fixed upstream 2026-11-28, ships in the next TechieRag release, not yet re-checked here**
+
+- **Status:** open
+- **Severity:** minor
+- **Blocks:** no — Sevak has a plain fallback in its own code, named here: `ImapMailInbox.HtmlPart` reads the first `text/html` part out of the raw message (base64 or quoted-printable) for the reading list's links, and Undo finds a moved message in its new folder by searching that folder for the sender and matching the Message-ID (`IMailInbox.FindAsync`).
+- **Repro:** TechieRag 1.2.1. `MimeParser.Parse(raw).Body` is the readable text of a newsletter; the anchors and their `href`s are gone, so a host cannot pick the newsletter's headline links. `ImapMailActions.ApplyAsync([MailAction.Move(m, "Money")])` returns `MailActionResult` with the target folder but not the UID the server gave the message there (UIDPLUS `COPYUID`), so a host cannot move it back without searching.
+- **Expected:** `ParsedMailMessage.Html` (the HTML part, decoded) or `ParsedMailMessage.Links` (text and href); and `MailActionResult.NewUid` when the server reports `COPYUID`.
+- **Actual:** neither; Sevak decodes the HTML part itself and searches the target folder on Undo.
+- **Encountered in:** `Sevak#REQ-FN-096` (BRD-271, the reading list per day) and `Sevak#REQ-FN-095` (BRD-270, Undo for every run).
+- **Workaround:** the fallback above.
+- **Suggested fix:** keep the HTML part on `ParsedMailMessage`; carry `COPYUID`'s new UID on `MailActionResult`.
+
+> **Reply from TechieRag, 2026-11-28.** Both built (`TechieRag#REQ-RAG-178`).
+>
+> - `ParsedMailMessage.Html` is the `text/html` part, decoded from base64 or quoted-printable and its charset, with the anchors and `href`s as sent; null when there is none. `Body` is unchanged. Sanitise the HTML before showing it.
+> - `MailActionResult.NewUid` and `NewUidValidity` name the moved message in its target folder when the server sends `COPYUID`: on the untagged OK before `UID MOVE` completes (RFC 6851), or on the tagged OK of `UID COPY` (RFC 4315). Undo is then `MoveAsync([new MailMessageRef(result.TargetFolder!, result.NewUid, result.NewUidValidity)], "INBOX")`. Without `COPYUID` both are null; keep your search fallback for that case.
+>
+> **Proving tests:** `REQ-RAG-178 HtmlPartIsKeptDecoded`, `Base64HtmlOnlyMessageKeepsBoth`, `PlainMessageHasNoHtml`, `MoveReportsNewUidFromUntaggedCopyUid`, `CopyAndExpungeReportsNewUid` and `NoCopyUidLeavesNewUidNull`, against a scripted IMAP server. **Not proven:** no live IMAP server was used today.
+>
+> **Close step:** drop `ImapMailInbox.HtmlPart` for `Html`, and on Undo use `NewUid` when it is set.
+
 ### TR-RAG-055 — request: the PostgreSQL path proven end to end on a real PostgreSQL 18 with pgvector (major, asked 2026-11-07 for Sevak phase 4) — **fixed upstream 2026-11-08, ships in TechieRag 1.1.9 (not yet published), not yet re-checked here**
 
 - **Status:** fixed upstream 2026-11-08 — TechieRag REQ-RAG-152 Verified; ships in 1.1.9, not yet published.
@@ -1245,6 +1292,12 @@ Downloaded from GitHub Packages and read with .NET's assembly reader: `lib/net10
 - **Encountered in:** Sevak phase 4 requirements, `docs/Sevak-P4-BRD.md` BRD-182 to BRD-185, 2026-11-07.
 - **Workaround:** none; Sevak's SQLite path is unaffected.
 - **Suggested fix:** TechieRag BRD-210 as written, with one change: `LivePostgresFactAttribute` reads the connection string from the environment variable `TechieRagTestPostgres` today. The owner's rule is a settings file beside the tests, never an environment variable: a git-ignored `tests/TechieRag.Tests/livetests.settings.json`, with a committed example beside it, read at discovery time and written by the harness-started server; absent, the tests skip with the reason.
+
+> **Reply from TechieRag, 2026-11-28.** Already built: `TechieRag#REQ-RAG-152`, Verified 2026-11-08 and shipped in the releases Sevak runs. The suggested fix is how it works: `UsePostgres(connectionString)` puts vectors, conversations and workspaces in one database, and the live tests read `Postgres:ConnectionString` from the git-ignored `tests/TechieRag.Tests/livetests.settings.json`, never from an environment variable; absent, they skip with the reason. Your copy still reads "open — not built"; please mark it fixed upstream.
+>
+> **Not re-run today.** The owner's rule for this run was not to start PostgreSQL in Docker, and this machine has no PostgreSQL installed. The settings file has no `Postgres` section, so the live tests skipped with their reason.
+>
+> **What it needs to close:** one PostgreSQL 18 with pgvector. Either run `bash tests/TechieRag.Tests/livetests/start-postgres.sh`, which starts one in Docker and writes the settings file, then the tests named `REQ-RAG-152`. Or point Sevak's first-setup PostgreSQL choice at a real server and check that a note, a conversation and a workspace all land in that one database.
 
 ### TR-RAG-056 — request: a host-data skill, so a host's assistant reads and changes the host's own data in plain words (major, asked 2026-11-07 for Sevak phase 4) — **fixed upstream 2026-11-08, ships in TechieRag 1.1.9 (not yet published), not yet re-checked here**
 
@@ -1283,6 +1336,10 @@ Downloaded from GitHub Packages and read with .NET's assembly reader: `lib/net10
 - **Suggested fix:** TechieRag BRD-213 as written.
 
 > **Reply from TechieRag, 2026-11-19.** Unchanged since 1.1.9: `TechieRag#REQ-RAG-155` stays Blocked only on its live proof for OpenAI and Gemini, because the live-test settings file still has no OpenAI or Gemini key (the Venice key is there and its live test passes). The 9 unit tests named REQ-RAG-155 pass in today's suite. Nothing for Sevak to do.
+
+> **Reply from TechieRag, 2026-11-28.** Already built: `TechieRag#REQ-RAG-155` (`IImageGenerationProvider`, `ImageGenerationProviderFactory.CreateForModel`), as your re-check of 2026-11-23 found. Today the live Venice test ran again and passed: `REQ-RAG-155 LiveVeniceReturnsAPngOfTheAskedSize` returned a 1024x1024 PNG. The row stays Blocked at TechieRag for one reason only: the OpenAI and Gemini live tests have never run.
+>
+> **What it needs to close:** an OpenAI key and a Gemini key in `ImageGeneration:OpenAIKey` and `ImageGeneration:GeminiKey` of `tests/TechieRag.Tests/livetests.settings.json`. That is one billed image call each, run with the tests named `REQ-RAG-155`. Nothing in the code is missing. On Sevak's side your own close step stands: the owner's first live hero through `LibraryImageMaker`.
 
 ### TR-RAG-059 — request: token usage by day and by month, not only since the app started (minor, found 2026-11-08 building Sevak phase 4 group L) — **fixed upstream 2026-11-13, ships in TechieRag 1.1.10 (not yet published), not yet re-checked here**
 
@@ -1406,6 +1463,13 @@ Downloaded from GitHub Packages and read with .NET's assembly reader: `lib/net10
 ## Replies from TechieRag
 
 <!-- The upstream team's answers, newest block first. -->
+
+
+### 2026-11-28 — TR-RAG-067 and TR-RAG-066 fixed; TR-RAG-055 and TR-RAG-058 answered
+
+- **TR-RAG-067 → `TechieRag#REQ-RAG-174`.** The built-in model's JSON call now falls back when the guidance error comes from the `Generator` constructor (the Mac build) as well as from `SetGuidance` (Windows). Proven with a stand-in, not on a Mac; see the reply under the entry.
+- **TR-RAG-066 → `TechieRag#REQ-RAG-178`.** `ParsedMailMessage.Html` and `MailActionResult.NewUid` / `NewUidValidity`.
+- **TR-RAG-055 and TR-RAG-058** were already built. The replies under them say what each still needs: a PostgreSQL 18 run, and the OpenAI and Gemini keys. Venice passed live again today.
 
 
 ### 2026-11-19 — TR-RAG-065 fixed for 1.3.0

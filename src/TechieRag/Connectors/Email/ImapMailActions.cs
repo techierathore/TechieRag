@@ -90,7 +90,11 @@ public sealed partial class ImapMailActions
     {
         var entries = await ProcessAsync(actions, apply: true, cancellationToken).ConfigureAwait(false);
         return entries
-            .Select(entry => new MailActionResult(entry.Action, entry.Outcome, entry.Strategy, entry.TargetFolder, entry.Code, entry.Reason))
+            .Select(entry => new MailActionResult(entry.Action, entry.Outcome, entry.Strategy, entry.TargetFolder, entry.Code, entry.Reason)
+            {
+                NewUid = entry.NewUid,
+                NewUidValidity = entry.NewUidValidity
+            })
             .ToList();
     }
 
@@ -524,6 +528,11 @@ public sealed partial class ImapMailActions
             var result = await session.RunAsync(entry.Commands[index], cancellationToken).ConfigureAwait(false);
             if (result.IsOk)
             {
+                if (index == 0 && entry.Strategy != MailMoveStrategy.None)
+                {
+                    ReadCopyUid(entry, result);
+                }
+
                 continue;
             }
 
@@ -549,6 +558,33 @@ public sealed partial class ImapMailActions
         entry.Succeed();
     }
 
+    /// <summary>
+    /// Reads the UID the target folder gave the message from the server's <c>COPYUID</c> response code
+    /// (RFC 4315): on the tagged OK of <c>UID COPY</c>, or on an untagged OK before <c>UID MOVE</c>'s
+    /// completion (RFC 6851). A server without UIDPLUS sends none, and the result's UID stays null
+    /// (REQ-RAG-178, Sevak TR-RAG-066).
+    /// </summary>
+    private static void ReadCopyUid(Entry entry, ImapResult result)
+    {
+        foreach (var text in result.Lines.Select(line => line.Text).Append(result.Completion))
+        {
+            var match = CopyUidPattern().Match(text);
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            // One UID was moved, so the destination set is that one UID; a range or list is not trusted.
+            if (long.TryParse(match.Groups[3].Value, NumberStyles.None, CultureInfo.InvariantCulture, out _))
+            {
+                entry.NewUid = match.Groups[3].Value;
+                entry.NewUidValidity = match.Groups[1].Value;
+            }
+
+            return;
+        }
+    }
+
     private static string RenderLabel(string label) =>
         SystemLabelPattern().IsMatch(label) ? label : ImapSession.Quote(label, "label");
 
@@ -572,6 +608,9 @@ public sealed partial class ImapMailActions
     [GeneratedRegex(@"^\\[A-Za-z]+$", RegexOptions.CultureInvariant)]
     private static partial Regex SystemLabelPattern();
 
+    [GeneratedRegex(@"\[COPYUID\s+(\d+)\s+([0-9:,]+)\s+([0-9:,]+)\]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CopyUidPattern();
+
     /// <summary>The working state of one action while a batch runs.</summary>
     private sealed class Entry(MailAction action)
     {
@@ -584,6 +623,10 @@ public sealed partial class ImapMailActions
         public MailMoveStrategy Strategy { get; set; }
 
         public string? TargetFolder { get; set; }
+
+        public string? NewUid { get; set; }
+
+        public string? NewUidValidity { get; set; }
 
         public List<string> Commands { get; } = [];
 

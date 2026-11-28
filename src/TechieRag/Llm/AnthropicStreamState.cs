@@ -15,6 +15,10 @@ namespace TechieRag.Llm;
 /// <para>A <c>thinking</c> block streams as <c>thinking_delta</c> fragments, yielded as thinking events, then
 /// a <c>signature_delta</c>; a <c>redacted_thinking</c> block arrives whole with its encrypted data. Both are
 /// kept, signed, for <see cref="ProviderState"/> (REQ-RAG-139).</para>
+/// <para><b>Cut off at the output limit</b> (REQ-RAG-176, Chatur TR-RAG-010): a <c>tool_use</c> block that
+/// never stopped, or stopped with arguments that are not whole JSON, is held back. When the stop reason is
+/// <c>max_tokens</c> it is the turn's <see cref="IncompleteToolCall"/>, never a tool-call event; for any
+/// other stop reason it is emitted as before by <see cref="TakeHeldToolCall"/>.</para>
 /// </remarks>
 internal sealed class AnthropicStreamState
 {
@@ -25,6 +29,7 @@ internal sealed class AnthropicStreamState
     private string? toolId;
     private string? toolName;
     private bool inThinking;
+    private ToolCall? heldToolCall;
 
     /// <summary>Gets the streamed assistant text so far.</summary>
     public StringBuilder OutputText { get; } = new();
@@ -157,18 +162,45 @@ internal sealed class AnthropicStreamState
 
         if (toolName is null) return null;
 
-        var toolCall = new ToolCall
-        {
-            Id = toolId ?? Guid.NewGuid().ToString(),
-            Name = toolName,
-            ArgumentsJson = toolArguments.Length > 0 ? toolArguments.ToString() : "{}"
-        };
+        var toolCall = PendingToolCall();
         toolId = null;
         toolName = null;
         toolArguments.Clear();
+        if (!OutputLimit.IsWholeJson(toolCall.ArgumentsJson))
+        {
+            heldToolCall = toolCall;
+            return null;
+        }
+
         ToolCallCount++;
         return LlmStreamEvent.FromToolCall(toolCall);
     }
+
+    /// <summary>Gets the tool call the output limit cut off, once the stream has ended: a call still open,
+    /// or a held one, when the stop reason is <c>max_tokens</c>; otherwise null.</summary>
+    public ToolCall? IncompleteToolCall => OutputLimit.IsReached(StopReason) ? heldToolCall ?? OpenToolCall() : null;
+
+    /// <summary>Once the stream has ended with a stop reason other than the output limit, returns the
+    /// held call as a tool-call event, as it always was emitted; otherwise null.</summary>
+    /// <returns>The event, or null.</returns>
+    public LlmStreamEvent? TakeHeldToolCall()
+    {
+        if (heldToolCall is null || OutputLimit.IsReached(StopReason)) return null;
+
+        var toolCall = heldToolCall;
+        heldToolCall = null;
+        ToolCallCount++;
+        return LlmStreamEvent.FromToolCall(toolCall);
+    }
+
+    private ToolCall? OpenToolCall() => toolName is null ? null : PendingToolCall();
+
+    private ToolCall PendingToolCall() => new()
+    {
+        Id = toolId ?? Guid.NewGuid().ToString(),
+        Name = toolName ?? string.Empty,
+        ArgumentsJson = toolArguments.Length > 0 ? toolArguments.ToString() : "{}"
+    };
 
     private void ReadDelta(JsonElement eventData)
     {

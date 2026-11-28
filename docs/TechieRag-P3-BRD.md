@@ -32,6 +32,9 @@ Each row is a public surface this phase extends; the Route column names its entr
 | PostgreSQL end to end | `UsePostgres`, `UsePgVector`, the live PostgreSQL tests | App developer | — (library, no mockup) | connection string, vectors, conversations, workspaces in one database |
 | Host data skill | `HostDataSkill`, `IHostEntity`, `HostDataChange` | Agent builder | — (library, no mockup) | entity, fields, handlers, change record, undo |
 | Image generation | `IImageGenerationProvider`, `GenerateImageAsync` | App developer | — (library, no mockup) | prompt, size, provider, bytes, media type, usage |
+| Built-in model JSON | `LocalLlmProvider`, `LlmCompletionOptions.JsonSchema` | App developer | — (library, no mockup) | JSON schema, answer |
+| LLM streaming | `ChatStreamEventsAsync`, `LlmStreamEvent`, `LlmResponse` | Agent builder | — (library, no mockup) | finish reason, output limit reached, incomplete tool call |
+| Mail actions | `MimeParser`, `ParsedMailMessage`, `ImapMailActions`, `MailActionResult` | App developer | — (library, no mockup) | HTML, new UID, new UIDVALIDITY |
 
 **Primary journey:**
 1. A developer builds an app on the packages without naming a database folder; the data lands in the per-user TechieRag folder under the app's own name, and the log says where.
@@ -192,11 +195,26 @@ Images from a prompt, through the same routing as the chat providers.
 - **BRD-215** — Image generation shall take an `azure-openai/<deployment>` route to an Azure OpenAI resource: the resource endpoint is required, the key goes in the `api-key` header, and the library sets the `api-version` *(owner, 2026-11-08)* *Screen:* Image generation
   - *Acceptance:* When a developer creates azure-openai/<deployment> on Image generation with an endpoint and key, then the request reaches that deployment with the api-key header.
 
+### Built-in model JSON
+
+- **BRD-232** — The built-in model shall answer a JSON call on a native build without guidance, whether the build reports it from `SetGuidance` or from making the generator *(REQ-RAG-174, Sevak TR-RAG-067, added 2026-11-28)* *Screen:* Built-in model JSON
+  - *Acceptance:* When a developer makes a JSON call on Built-in model JSON on a build without guidance, then the call answers and later calls skip guidance.
+
+### LLM streaming
+
+- **BRD-233** — A tool call cut off at the output limit shall be reported to the caller, never run and never dropped without a word *(REQ-RAG-176, Chatur TR-RAG-010, added 2026-11-28)* *Screen:* LLM streaming
+  - *Acceptance:* When a developer streams a call on LLM streaming that stops mid tool call, then Completed has OutputLimitReached true and the IncompleteToolCall.
+
+### Mail actions
+
+- **BRD-234** — A parsed message shall give its decoded HTML part, and a move shall report the target folder's new UID when the server sends `COPYUID` *(REQ-RAG-178, Sevak TR-RAG-066, added 2026-11-28)* *Screen:* Mail actions
+  - *Acceptance:* When a developer parses a message and moves it on Mail actions, then Html holds the HTML part and NewUid names the moved message.
+
 ## 5. Development status
 
 Written by the status gate after every build, verify and handoff; not by hand.
 
-**Snapshot as of 2026-11-19.** Live per-requirement status: `PROJECT-STATUS.md` and the Requirements Status table in `docs/TechieRag-P3-Checklist.md`.
+**Snapshot as of 2026-11-28.** Live per-requirement status: `PROJECT-STATUS.md` and the Requirements Status table in `docs/TechieRag-P3-Checklist.md`.
 
 | Screen | Requirements | Verified | Open | Status |
 |---|---|---|---|---|
@@ -204,10 +222,12 @@ Written by the status gate after every build, verify and handoff; not by hand.
 | Local model fit check | 1 | 1 | 0 | Done |
 | Model routing | 8 | 8 | 0 | Done |
 | Local model lifetime | 1 | 1 | 0 | Done |
-| LLM streaming | 8 | 8 | 0 | Done |
+| LLM streaming | 9 | 9 | 0 | Done |
 | Local picture reading (`LocalModel`, `LocalLlmProvider` as `IMultimodalLlmProvider`, `ChatImage`, `ChatContentPart`) | 6 | 6 | 0 | Done |
 | Host data skill (`HostDataSkill`, `IHostEntity`, `HostDataChange`) | 2 | 2 | 0 | Done |
 | Image generation (`IImageGenerationProvider`, `GenerateImageAsync`) | 3 | 2 | 1 | Partial |
+| Built-in model JSON | 1 | 1 | 0 | Done |
+| Mail actions | 1 | 1 | 0 | Done |
 
 ## 6. Where the rest lives
 

@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag — Usage Guide</h1>
-    <div class="sub">Last rendered: 2026-11-13</div>
+    <div class="sub">Last rendered: 2026-11-28</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#test-users">Test users</a></li>
@@ -149,6 +149,9 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li class="h3"><a href="#sevak-and-astrolyfe-fixes-of-13-november-for-1-1-10">Sevak and AstroLyfe fixes of 13 November for 1.1.10</a></li>
         <li class="h3"><a href="#claude-prices-for-1-1-10">Claude prices for 1.1.10</a></li>
         <li class="h3"><a href="#image-generation-phase-3">Image generation (phase 3)</a></li>
+        <li class="h3"><a href="#built-in-model-json-call-without-guidance-28-november-fixes">Built-in model JSON call without guidance (28 November fixes)</a></li>
+        <li class="h3"><a href="#tool-call-cut-off-at-the-output-limit-28-november-fixes">Tool call cut off at the output limit (28 November fixes)</a></li>
+        <li class="h3"><a href="#mail-html-and-the-uid-after-a-move-28-november-fixes">Mail HTML and the UID after a move (28 November fixes)</a></li>
         <li><a href="#automated-tests">Automated tests</a></li>
         <li><a href="#known-limitations">Known limitations</a></li>
         <li><a href="#platform-notes">Platform notes</a></li>
@@ -163,7 +166,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag — Usage Guide</h1>
-    <div class="subtitle">Rendered 2026-11-13 &middot; source <code>TechieRag-UsageGuide.md</code></div>
+    <div class="subtitle">Rendered 2026-11-28 &middot; source <code>TechieRag-UsageGuide.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -208,6 +211,9 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li class="h3"><a href="#sevak-and-astrolyfe-fixes-of-13-november-for-1-1-10">Sevak and AstroLyfe fixes of 13 November for 1.1.10</a></li>
         <li class="h3"><a href="#claude-prices-for-1-1-10">Claude prices for 1.1.10</a></li>
         <li class="h3"><a href="#image-generation-phase-3">Image generation (phase 3)</a></li>
+        <li class="h3"><a href="#built-in-model-json-call-without-guidance-28-november-fixes">Built-in model JSON call without guidance (28 November fixes)</a></li>
+        <li class="h3"><a href="#tool-call-cut-off-at-the-output-limit-28-november-fixes">Tool call cut off at the output limit (28 November fixes)</a></li>
+        <li class="h3"><a href="#mail-html-and-the-uid-after-a-move-28-november-fixes">Mail HTML and the UID after a move (28 November fixes)</a></li>
         <li><a href="#automated-tests">Automated tests</a></li>
         <li><a href="#known-limitations">Known limitations</a></li>
         <li><a href="#platform-notes">Platform notes</a></li>
@@ -659,6 +665,39 @@ dotnet pack src/TechieRag/TechieRag.csproj -o ./local-feed -p:Version=1.0.8-loca
 <li><strong>Covers:</strong> REQ-RAG-155, REQ-RAG-156, REQ-RAG-157
 </li>
 </ul>
+<h3 id="built-in-model-json-call-without-guidance-28-november-fixes">Built-in model JSON call without guidance (28 November fixes)<a class="anchor-link" href="#built-in-model-json-call-without-guidance-28-november-fixes">#</a></h3>
+<ul>
+<li><strong>Sign in as:</strong> user 1
+</li>
+<li><strong>Steps:</strong> 1) on a Mac, <code>Phi3Mini4kInstruct</code>, <code>ChatAsync</code> with <code>JsonSchema</code> 2) the same again 3) the same on Windows
+</li>
+<li><strong>Expected:</strong> 1) an answer that parses as the schema's object, no <code>OnnxRuntimeGenAIException</code> 2) the same, without a guidance attempt 3) an answer, guided by the schema.
+</li>
+<li><strong>Covers:</strong> REQ-RAG-174
+</li>
+</ul>
+<h3 id="tool-call-cut-off-at-the-output-limit-28-november-fixes">Tool call cut off at the output limit (28 November fixes)<a class="anchor-link" href="#tool-call-cut-off-at-the-output-limit-28-november-fixes">#</a></h3>
+<ul>
+<li><strong>Sign in as:</strong> user 1
+</li>
+<li><strong>Steps:</strong> 1) Anthropic, <code>Tools = [write_file]</code>, <code>MaxTokens = 200</code>, stream a request for a long file in one call 2) the same with <code>MaxTokens = 32000</code>
+</li>
+<li><strong>Expected:</strong> 1) no <code>ToolCall</code> event; <code>Completed</code> has <code>OutputLimitReached</code> true and <code>IncompleteToolCall.Name</code> <code>write_file</code> 2) one <code>ToolCall</code> event with whole JSON arguments, <code>OutputLimitReached</code> false.
+</li>
+<li><strong>Covers:</strong> REQ-RAG-176
+</li>
+</ul>
+<h3 id="mail-html-and-the-uid-after-a-move-28-november-fixes">Mail HTML and the UID after a move (28 November fixes)<a class="anchor-link" href="#mail-html-and-the-uid-after-a-move-28-november-fixes">#</a></h3>
+<ul>
+<li><strong>Sign in as:</strong> user 1
+</li>
+<li><strong>Steps:</strong> 1) <code>MimeParser.Parse</code> a newsletter with a <code>text/html</code> part 2) <code>ImapMailActions.MoveAsync</code> one message to <code>Money</code> on a UIDPLUS server 3) <code>MoveAsync</code> the result's <code>new MailMessageRef(TargetFolder, NewUid, NewUidValidity)</code> back to <code>INBOX</code>
+</li>
+<li><strong>Expected:</strong> 1) <code>Html</code> holds the anchors and their <code>href</code>s; <code>Body</code> is the readable text 2) <code>NewUid</code> and <code>NewUidValidity</code> are set 3) the message is back in the inbox, no search.
+</li>
+<li><strong>Covers:</strong> REQ-RAG-178
+</li>
+</ul>
 <h2 id="automated-tests">Automated tests<a class="anchor-link" href="#automated-tests">#</a></h2>
 <pre><code>bash .tfcore/utils/tf-build.sh test tests/TechieRag.Tests/TechieRag.Tests.csproj
 TechieRagLiveNetworkTests=1 dotnet test tests/TechieRag.Tests --filter "Category=LiveNetwork"
@@ -717,6 +756,10 @@ dotnet test tests/TechieRag.Tests --filter "Category=LiveImages"   # keys in liv
 <li>Image generation is reached only through <code>ImageGenerationProviderFactory</code>, not the builder or <code>ITechieRag</code>; one image per call, no editing. Gemini returns an exact size only for 1024x1024 (REQ-RAG-155). OpenAI and Gemini have not been called live yet (keys).
 </li>
 <li>The <code>azure-openai</code> image route has only run against a stand-in, not a real Azure resource (REQ-RAG-157).
+</li>
+<li>The Mac guidance fallback is proven with a stand-in, not on a Mac (REQ-RAG-174).
+</li>
+<li><code>MailActionResult.NewUid</code> is null on a server without UIDPLUS (REQ-RAG-178).
 </li>
 <li>The graphics-card picture model (Phi-4 multimodal) is refused, not loaded: no GPU runtime is chosen (REQ-RAG-146, ORTGENAI-003).
 </li>

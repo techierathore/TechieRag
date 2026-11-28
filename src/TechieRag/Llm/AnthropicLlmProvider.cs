@@ -246,13 +246,18 @@ public class AnthropicLlmProvider : ILlmProvider, IMultimodalLlmProvider
             }
         }
 
+        if (state.TakeHeldToolCall() is { } heldToolCall)
+        {
+            yield return heldToolCall;
+        }
+
         var context = new StreamReadContext(Name, ModelName, messages, EstimateTokenCount, (_, _) => { }, Route, options?.CallerTag);
         var usage = context.BuildUsage(state.InputTokens, state.OutputTokens, state.CacheReadTokens, state.OutputText.ToString(), state.CacheWriteTokens);
         sw.Stop();
         RaiseCompletionEvent(usage, sw.Elapsed, true, state.ToolCallCount > 0);
 
         var finishReason = state.StopReason == "tool_use" ? "tool_calls" : state.StopReason ?? (state.ToolCallCount > 0 ? "tool_calls" : "stop");
-        yield return LlmStreamEvent.FromCompleted(usage, finishReason, ModelName, state.ProviderState);
+        yield return LlmStreamEvent.FromCompleted(usage, finishReason, ModelName, state.ProviderState, state.IncompleteToolCall);
     }
 
     /// <inheritdoc/>

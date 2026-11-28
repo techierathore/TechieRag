@@ -372,6 +372,53 @@ public sealed class ImapMailActionsTests
         AssertNoMutatingCommand(connection);
     }
 
+    /// <summary>
+    /// UID MOVE (RFC 6851) sends COPYUID on an untagged OK before its completion; the result carries the
+    /// UID the target folder gave the message and that folder's UIDVALIDITY, so a host can move it back
+    /// without searching (REQ-RAG-178 / Sevak TR-RAG-066).
+    /// </summary>
+    [Fact(DisplayName = "REQ-RAG-178 MoveReportsNewUidFromUntaggedCopyUid")]
+    public async Task MoveReportsNewUidFromUntaggedCopyUid()
+    {
+        var connection = Session("IMAP4rev1 MOVE UIDPLUS", ExchangeFolders, "INBOX", "7")
+            .Line("* OK [COPYUID 4242 7 318] moved")
+            .Line("* 1 EXPUNGE")
+            .Line("T0006 OK done");
+
+        var result = (await Actions(connection).MoveAsync([Message("7")], "Archive")).Single();
+
+        Assert.Equal(("318", "4242", "Archive"), (result.NewUid, result.NewUidValidity, result.TargetFolder));
+    }
+
+    /// <summary>UID COPY with UIDPLUS carries COPYUID on its tagged OK; the result carries the new UID.</summary>
+    [Fact(DisplayName = "REQ-RAG-178 CopyAndExpungeReportsNewUid")]
+    public async Task CopyAndExpungeReportsNewUid()
+    {
+        var connection = Session("IMAP4rev1 UIDPLUS", ExchangeFolders, "INBOX", "7")
+            .Line("T0006 OK [COPYUID 9 7 300] copied")
+            .Line("T0007 OK stored")
+            .Line("* 1 EXPUNGE")
+            .Line("T0008 OK expunged");
+
+        var result = (await Actions(connection).MoveAsync([Message("7")], "Archive")).Single();
+
+        Assert.Equal(("300", "9"), (result.NewUid, result.NewUidValidity));
+    }
+
+    /// <summary>A server that reports no COPYUID, and a label change, leave the new UID null.</summary>
+    [Fact(DisplayName = "REQ-RAG-178 NoCopyUidLeavesNewUidNull")]
+    public async Task NoCopyUidLeavesNewUidNull()
+    {
+        var connection = Session("IMAP4rev1 MOVE", ExchangeFolders, "INBOX", "7")
+            .Line("T0006 OK moved");
+
+        var result = (await Actions(connection).MoveAsync([Message("7")], "Archive")).Single();
+
+        Assert.Equal(MailActionOutcome.Done, result.Outcome);
+        Assert.Null(result.NewUid);
+        Assert.Null(result.NewUidValidity);
+    }
+
     private static IReadOnlyList<MailAction> ThreeActions() =>
     [
         MailAction.Move(Message("7"), "Archive"),

@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag — Status</h1>
-    <div class="sub">Last rendered: 2026-11-19</div>
+    <div class="sub">Last rendered: 2026-11-28</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#where-i-am">Where I am</a></li>
@@ -121,18 +121,18 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag — Status</h1>
-    <div class="subtitle">Rendered 2026-11-19 &middot; source <code>PROJECT-STATUS.md</code></div>
+    <div class="subtitle">Rendered 2026-11-28 &middot; source <code>PROJECT-STATUS.md</code></div>
     <div class="cta-next" style="padding:20px; background:var(--cta-bg); border:2px solid var(--accent); border-radius:10px; margin:20px 0;">
       <div style="font-size:11px; color:var(--muted); letter-spacing:.5px;">NEXT COMMAND TO RUN</div>
-      <div style="font-family:var(--mono); font-size:18px; margin-top:6px;">(owner) commit, then build and publish the package — its shipped documents are current; no agent command</div>
+      <div style="font-family:var(--mono); font-size:18px; margin-top:6px;">/TechieFlow:agents:verifier *verify functional TechieRag --phase 2</div>
     </div>
 <table>
 <tbody>
 <tr><th>project</th><td>TechieRag</td></tr>
-<tr><th>last_updated</th><td>2026-11-19</td></tr>
-<tr><th>current_phase</th><td>Phase 3 of 3 (Consumer feedback from Sevak) · Release — handoff done, 40 of 41 verified, 1 not applicable</td></tr>
+<tr><th>last_updated</th><td>2026-11-28</td></tr>
+<tr><th>current_phase</th><td>Phase 3 of 3 (Consumer feedback from Sevak) · Verify — 1 row of phase 2 to verify</td></tr>
 <tr><th>last_verified_build</th><td>PASS</td></tr>
-<tr><th>last_verified_date</th><td>2026-11-19</td></tr>
+<tr><th>last_verified_date</th><td>2026-11-28</td></tr>
 </tbody>
 </table>
     <div class="toc-inline">
@@ -149,13 +149,13 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
       </ol>
     </div>
 <h2 id="where-i-am">Where I am<a class="anchor-link" href="#where-i-am">#</a></h2>
-<p>Phase 3 of 3 (Consumer feedback from Sevak), ready to release as 1.3.0. The 19 November feedback round is built and verified (REQ-RAG-165 to 172). Your two decisions are recorded: the graphics-card picture model is deferred (REQ-RAG-146 N/A) and Intel Macs are left out (REQ-RAG-173 N/A). Nothing waits on you except the OpenAI and Gemini keys. Nothing is committed.</p>
+<p>Phase 3 of 3 (Consumer feedback from Sevak). The 28 November feedback round is built and verified: REQ-RAG-174 (built-in model JSON on the Mac), REQ-RAG-176 (cut-off tool call reported) and REQ-RAG-178 (mail HTML, UID after a move), as BRD-232 to BRD-234. The shipped documents are current. TR-RAG-055 and TR-RAG-058 were already built; their replies name what is left. Nothing is committed.</p>
 <h2 id="next-command-to-run">Next command to run<a class="anchor-link" href="#next-command-to-run">#</a></h2>
 <p>Claude Code:</p>
-<pre><code>(owner) commit, then build and publish the package — its shipped documents are current; no agent command</code></pre>
+<pre><code>/TechieFlow:agents:verifier *verify functional TechieRag --phase 2</code></pre>
 <p>OpenCode:</p>
-<pre><code>(owner) commit, then build and publish the package — its shipped documents are current; no agent command</code></pre>
-<p>Why: every row in this phase's scope is terminal and the shipped documents were brought up to date; working docs/TechieRag-P3-Checklist.md.</p>
+<pre><code>/flow-verifier *verify functional TechieRag --phase 2</code></pre>
+<p>Why: 1 rows of other phases are built and not verified — phase 2: 1 (REQ-FN-057); this phase alone would be: handoff done, 43 of 44 verified, 1 not applicable (every row in this phase's scope is terminal and the shipped documents were brought up to date); working docs/TechieRag-P3-Checklist.md.</p>
 <h2 id="open-requirements">Open requirements<a class="anchor-link" href="#open-requirements">#</a></h2>
 <table>
 <thead><tr><th>Status</th><th>Count</th></tr></thead>
@@ -173,13 +173,15 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </ul>
 <h2 id="known-blockers">Known blockers<a class="anchor-link" href="#known-blockers">#</a></h2>
 <ul>
-<li>REQ-RAG-155 waits on OpenAI and Gemini keys in the live-test settings file.
+<li>REQ-RAG-155 waits on OpenAI and Gemini keys in the live-test settings file; Venice passed live again on 2026-11-28.
 </li>
-<li>REQ-FN-057 (phase 2) stays Needs re-verify until a GitHub probe run passes; run 44496269925's iOS failure (SDK 11 on the new macOS image) is fixed by an SDK pin, not yet run in CI.
+<li>REQ-FN-057 (phase 2) stays Needs re-verify until a GitHub probe run passes; the iOS SDK pin has not run in CI yet.
 </li>
-<li>Sevak and TrStudio must add the new <code>TechieRag.PgVector</code> package when they move to 1.3.0.
+<li>REQ-RAG-174 is proven with a stand-in, not on a Mac; the Windows live JSON test was skipped (1.0 GB free, 4.6 GB needed).
 </li>
-<li>The Gmail live test refused one search once today and passed on re-run; the test account's Trash may hold its messages.
+<li>No PostgreSQL is installed here and Docker was not started, so the PostgreSQL live tests did not run today.
+</li>
+<li>Sevak and TrStudio must add the <code>TechieRag.PgVector</code> package when they upgrade.
 </li>
 </ul>
 <h2 id="verification-log">Verification log<a class="anchor-link" href="#verification-log">#</a></h2>
@@ -187,11 +189,11 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <table>
 <thead><tr><th>Date</th><th>Phase</th><th>Result</th><th>Status table</th></tr></thead>
 <tbody>
-<tr><td>2026-11-13</td><td>triage-and-fix + handoff + amend-docs</td><td>40/42 Verified</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-11-14</td><td>fix-issues</td><td>40/42 Verified</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-11-19</td><td>fix-issues</td><td>40/42 Verified</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-11-19</td><td>verify-phase</td><td>40/42 Verified</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-11-19</td><td>amend-docs</td><td>40/41 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
+<tr><td>2026-11-28</td><td>triage-and-fix + handoff + amend-docs</td><td>43/44 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 </tbody>
 </table>
 <h2 id="library-feedback-summary">Library feedback summary<a class="anchor-link" href="#library-feedback-summary">#</a></h2>
@@ -205,7 +207,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </ul>
 <h2 id="standards-compliance">Standards compliance<a class="anchor-link" href="#standards-compliance">#</a></h2>
 <ul>
-<li>Last check 2026-11-19: 0 findings in the files the fix run wrote, see the checklist Remarks.
+<li>Last check 2026-11-28: 0 findings in the files the fix run wrote, see the checklist Remarks.
 </li>
 </ul>
 <h2 id="deferred-future"><a id="deferred--future"></a>Deferred / future<a class="anchor-link" href="#deferred-future">#</a></h2>

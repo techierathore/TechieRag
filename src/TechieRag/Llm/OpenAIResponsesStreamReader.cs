@@ -19,6 +19,9 @@ namespace TechieRag.Llm;
 /// <para><b>Thinking:</b> the service never sends its raw reasoning in readable form; when the request asks
 /// for a summary, <c>response.reasoning_summary_text.delta</c> fragments stream as thinking events, with a
 /// blank line between summary parts (REQ-RAG-143).</para>
+/// <para><b>Cut off:</b> a function call opened (<c>response.output_item.added</c>) but not done when the
+/// response ends <c>response.incomplete</c> is the completed event's
+/// <see cref="LlmStreamEvent.IncompleteToolCall"/> (REQ-RAG-176).</para>
 /// </remarks>
 internal static class OpenAIResponsesStreamReader
 {
@@ -55,7 +58,7 @@ internal static class OpenAIResponsesStreamReader
 
         var usage = context.BuildUsage(state.InputTokens, state.OutputTokens, state.CachedTokens, state.OutputText.ToString(), reasoningTokens: state.ReasoningTokens);
         context.OnCompleted(usage, state.ToolCalls.Count > 0);
-        yield return LlmStreamEvent.FromCompleted(usage, state.FinishReason, context.ModelName);
+        yield return LlmStreamEvent.FromCompleted(usage, state.FinishReason, context.ModelName, providerState: null, state.IncompleteToolCall);
     }
 
     /// <summary>What has been read of one response so far.</summary>
@@ -70,7 +73,15 @@ internal static class OpenAIResponsesStreamReader
         public bool Finished { get; private set; }
         public bool Incomplete { get; private set; }
 
+        private (string Id, string Name, StringBuilder Arguments)? openCall;
+
         public string FinishReason => ToolCalls.Count > 0 ? "tool_calls" : Incomplete ? "length" : "stop";
+
+        /// <summary>Gets the function call still being written when the response ended incomplete
+        /// (REQ-RAG-176, Chatur TR-RAG-010); null otherwise.</summary>
+        public ToolCall? IncompleteToolCall => Incomplete && openCall is { } call
+            ? new ToolCall { Id = call.Id, Name = call.Name, ArgumentsJson = call.Arguments.Length > 0 ? call.Arguments.ToString() : "{}" }
+            : null;
 
         /// <summary>Applies one event and returns its text delta, if it has one, and whether it is thinking.</summary>
         public (string? Delta, bool IsThinking) Apply(string data)
@@ -89,6 +100,12 @@ internal static class OpenAIResponsesStreamReader
                     return (ReadString(root, "delta"), true);
                 case "response.reasoning_summary_part.added":
                     return (root.TryGetProperty("summary_index", out var index) && index.TryGetInt32(out var number) && number > 0 ? "\n\n" : null, true);
+                case "response.output_item.added":
+                    OpenToolCall(root);
+                    return (null, false);
+                case "response.function_call_arguments.delta":
+                    openCall?.Arguments.Append(ReadString(root, "delta"));
+                    return (null, false);
                 case "response.output_item.done":
                     AddToolCall(root);
                     return (null, false);
@@ -106,9 +123,18 @@ internal static class OpenAIResponsesStreamReader
             }
         }
 
+        private void OpenToolCall(JsonElement root)
+        {
+            if (!root.TryGetProperty("item", out var item) || ReadString(item, "type") != "function_call") return;
+
+            openCall = (ReadString(item, "call_id") ?? ReadString(item, "id") ?? Guid.NewGuid().ToString(), ReadString(item, "name") ?? string.Empty, new StringBuilder());
+        }
+
         private void AddToolCall(JsonElement root)
         {
             if (!root.TryGetProperty("item", out var item) || ReadString(item, "type") != "function_call") return;
+
+            openCall = null;
 
             ToolCalls.Add(new ToolCall
             {

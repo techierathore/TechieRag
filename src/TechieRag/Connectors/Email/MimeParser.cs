@@ -88,6 +88,7 @@ public static partial class MimeParser
             attachments)
         {
             Notes = notes,
+            Html = htmls.Count > 0 ? string.Join("\n", htmls) : null,
         };
     }
 

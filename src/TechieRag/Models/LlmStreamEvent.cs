@@ -8,7 +8,9 @@ namespace TechieRag.Models;
 /// <para><b>Order.</b> A stream is zero or more <see cref="LlmStreamEventKind.TextDelta"/> events,
 /// with any <see cref="LlmStreamEventKind.Thinking"/> events among them (a reasoning model normally sends
 /// all of its thinking before the answer), then zero or more <see cref="LlmStreamEventKind.ToolCall"/> events, then exactly one
-/// <see cref="LlmStreamEventKind.Completed"/> event, which is always last. A tool call is emitted
+/// <see cref="LlmStreamEventKind.Completed"/> event, which is always last. A call the output limit cut off is
+/// never sent as a tool-call event; it is on the completed event's <see cref="IncompleteToolCall"/>, and
+/// <see cref="OutputLimitReached"/> is true (REQ-RAG-176). A tool call is emitted
 /// only once it is complete: providers whose vendor streams tool-call fragments (OpenAI-style
 /// services, Anthropic) assemble them first; the others emit it whole.</para>
 /// <para><b>Why a new type rather than widening <c>ChatStreamAsync</c>.</b> <c>ChatStreamAsync</c>
@@ -35,6 +37,18 @@ public sealed class LlmStreamEvent
     /// <summary>Gets the finish reason for <see cref="LlmStreamEventKind.Completed"/> (<c>stop</c>,
     /// <c>tool_calls</c>, <c>length</c>, ...); null otherwise.</summary>
     public string? FinishReason { get; init; }
+
+    /// <summary>Gets the tool call the model was still writing when the output limit cut it off, on
+    /// <see cref="LlmStreamEventKind.Completed"/>; null when no call was cut off (REQ-RAG-176, Chatur TR-RAG-010).</summary>
+    /// <remarks>Its <see cref="ToolCall.ArgumentsJson"/> is the text received so far, usually not valid JSON;
+    /// never run it. It is not also sent as a <see cref="LlmStreamEventKind.ToolCall"/> event. Raise
+    /// <see cref="LlmCompletionOptions.MaxTokens"/> and ask again.</remarks>
+    public ToolCall? IncompleteToolCall { get; init; }
+
+    /// <summary>Gets whether the call stopped because it hit its output limit: a
+    /// <see cref="LlmStreamEventKind.Completed"/> event whose <see cref="FinishReason"/> is <c>length</c> or
+    /// <c>max_tokens</c> (REQ-RAG-176).</summary>
+    public bool OutputLimitReached => Kind == LlmStreamEventKind.Completed && Llm.OutputLimit.IsReached(FinishReason);
 
     /// <summary>Gets the model that produced the stream, on <see cref="LlmStreamEventKind.Completed"/>; null otherwise.</summary>
     public string? ModelName { get; init; }
@@ -82,7 +96,19 @@ public sealed class LlmStreamEvent
     /// <param name="providerState">Opaque data for the next call, or null (REQ-RAG-139).</param>
     /// <returns>A <see cref="LlmStreamEventKind.Completed"/> event.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="usage"/> is null.</exception>
-    public static LlmStreamEvent FromCompleted(TokenUsage usage, string finishReason, string modelName, string? providerState)
+    public static LlmStreamEvent FromCompleted(TokenUsage usage, string finishReason, string modelName, string? providerState) =>
+        FromCompleted(usage, finishReason, modelName, providerState, incompleteToolCall: null);
+
+    /// <summary>Creates the completed event that ends a stream, with the tool call the output limit cut off
+    /// (REQ-RAG-176).</summary>
+    /// <param name="usage">Token usage for the whole call.</param>
+    /// <param name="finishReason">Why the model stopped.</param>
+    /// <param name="modelName">The model that answered.</param>
+    /// <param name="providerState">Opaque data for the next call, or null (REQ-RAG-139).</param>
+    /// <param name="incompleteToolCall">The call the model was still writing at the limit, or null.</param>
+    /// <returns>A <see cref="LlmStreamEventKind.Completed"/> event.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="usage"/> is null.</exception>
+    public static LlmStreamEvent FromCompleted(TokenUsage usage, string finishReason, string modelName, string? providerState, ToolCall? incompleteToolCall)
     {
         ArgumentNullException.ThrowIfNull(usage);
         return new()
@@ -91,7 +117,8 @@ public sealed class LlmStreamEvent
             Usage = usage,
             FinishReason = finishReason,
             ModelName = modelName,
-            ProviderState = providerState
+            ProviderState = providerState,
+            IncompleteToolCall = incompleteToolCall
         };
     }
 }

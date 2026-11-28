@@ -4,15 +4,40 @@
 |---|---|
 | App | Chatur |
 | Upstream | TechieRag |
-| Updated | 2026-10-29 (TR-RAG-008 and TR-RAG-009 fixed upstream, next release after 1.1.7; thinking extended to every provider) |
+| Updated | 2026-11-28 (TR-RAG-010 and TR-RAG-011 copied in from Chatur's file; TR-RAG-010 fixed for the next TechieRag release; TR-RAG-011 closed by Chatur on 2026-11-27) · 2026-10-29 (TR-RAG-008 and TR-RAG-009 fixed upstream, next release after 1.1.7; thinking extended to every provider) |
 
 ## Summary
 
-Nothing is blocked. 9 entries: 0 open, 3 fixed upstream and not yet re-checked here (TR-RAG-006; TR-RAG-008 and TR-RAG-009, fixed 2026-10-29 for the next TechieRag release after 1.1.7), 6 closed (TR-RAG-007 closed 2026-10-24).
+Nothing is blocked. 11 entries: 0 open, 4 fixed upstream and not yet re-checked here (TR-RAG-006; TR-RAG-008 and TR-RAG-009, fixed 2026-10-29; TR-RAG-010, fixed 2026-11-28 for the next TechieRag release), 7 closed (TR-RAG-007 closed 2026-10-24; TR-RAG-011 closed by Chatur 2026-11-27).
 
 Chatur is on 1.1.7 since 2026-10-24 (1.1.5 from 2026-10-11). REQ-FN-071 and REQ-FN-072 are built on `ModelChooser` and Verified (2026-10-11).
 
 ## Entries
+
+### TR-RAG-010 — A tool call cut off at the output limit is dropped without a word — **fixed upstream 2026-11-28, ships in the next TechieRag release, not yet re-checked here**
+
+- **Status:** open
+- **Severity:** major
+- **Blocks:** no — Chatur works round it (below); REQ-FN-318 (`*devguide`) is Verified with the workaround in place.
+- **Repro:** TechieRag 1.1.7, Anthropic connector, `claude-sonnet-5-5`, `LlmCompletionOptions` with tools and no `MaxTokens`. Ask for a long file to be written through one tool call (Chatur's `*devguide` on a small Razor Pages project: the guide goes into one `edit-file` call). Stream with `ChatStreamEventsAsync`.
+- **Expected:** a call that was cut off is reported: the `ToolCall` event marked incomplete, or an error, or at least the reason on `Completed` together with a note that a call was being written.
+- **Actual:** the stream ends with `Completed` whose `FinishReason` is `max_tokens`, no `TextDelta` and no `ToolCall` event. The half-written call is silently discarded, so the caller sees an empty turn. In Chatur's verify of 22 to 23 Nov 2026 the agent "finished" four times running with nothing written. The default output limit when `MaxTokens` is not set is not documented in the AI reference either.
+- **Encountered in:** REQ-FN-318, `*build-phase Chatur` of 22 Nov 2026 (about 50 minutes to find).
+- **Workaround:** `AgentActions` reads `FinishReason`; on `max_tokens` or `length` with no call, it asks again once with `MaxTokens = 32000` and tells the model its last call was cut off (`AgentActions.IsCutOff`, `CutOffMaxTokens`).
+- **Suggested fix:** emit the partial tool call as a `ToolCall` event flagged incomplete (or throw a typed exception), and document the default `MaxTokens` per connector.
+
+> **Reply from TechieRag, 2026-11-28.** Fixed (`TechieRag#REQ-RAG-176`). A call cut off at the output limit is no longer dropped without a word. It is not sent as a `ToolCall` event, because its arguments are not whole JSON and must not run. The `Completed` event reports it instead:
+>
+> - `OutputLimitReached` is true when `FinishReason` is `length` or `max_tokens`.
+> - `IncompleteToolCall` holds the call's name, id and the arguments written so far.
+>
+> The agent loop copies both onto its `LlmResponse`. This covers the Anthropic reader in both shapes: the block closed with partial JSON, or never closed. It also covers the OpenAI chat-completions reader (OpenAI-compatible, LM Studio, Azure AI Foundry) and the Responses reader. A call that ended normally is unchanged.
+>
+> **Default output limit when `MaxTokens` is not set**, now in the AI reference: Anthropic sends 2048 unless the host sets another (`LlmConfig.MaxTokens`, or `maxTokens` on the constructor or the factory). The other connectors send no limit, so the service's own default applies. Your `max_tokens` turns came from that 2048.
+>
+> **Proving tests:** `REQ-RAG-176 AnthropicCutOffCallIsReported` and `REQ-RAG-176 OpenAICutOffCallIsReported` failed with the new hold-back switched off. They pass with it on, alongside `AnthropicOpenCallIsReported`, `WholeCallIsNotReportedCutOff` and `ResponseSaysOutputLimitReached`. Every test feeds the vendor's recorded stream shape through a stub handler. **Not proven:** no live Anthropic call was made today.
+>
+> **Close step:** on the release that carries this, `AgentActions.IsCutOff` can read `OutputLimitReached` and name `IncompleteToolCall.Name` in the retry prompt. Your retry with a higher `MaxTokens` stays the right recovery.
 
 ### TR-RAG-007 — OpenCode Go needs `x-opencode-session`; the `OpenAICompatible` connector does not send it because `LlmConnectorCatalog.All` omits the endpoint
 
@@ -163,7 +188,25 @@ unreachable through TechieRag. Everything else about Chatur's provider/routing/m
   discriminated event per piece — a text delta, or a decided tool call — the way OpenAI's own
   streaming chat-completions API reports `tool_calls` deltas alongside content deltas.
 
+### TR-RAG-011 — A call's own usage carries no price, and on 1.1.7 a model with no price costs $0
+
+> ✅ **Closed 2026-11-27** — re-checked here: Chatur moved to TechieRag 1.2.1 on 27 Nov 2026. The real two-model run of compare-models.spec.ts (REQ-NFR-021) recorded KeyUsage prices from TechieRag's own table: claude-haiku-5-5 536 in / 50 out = $0.0000786, claude-sonnet-5-5 = $0.001572, both matching the list prices; no call stored without a price.
+
+- **Status:** open
+- **Severity:** major
+- **Blocks:** no — a call with no price is stored with no price, and the key's line reads "not known" and says how many calls had none. On 1.1.7 that is likely every Claude 5.x call, so the owner's Anthropic key shows "not known" until Chatur moves to TechieRag 1.2.0 or later.
+- **Repro:** TechieRag 1.1.7. Stream any call with `ChatStreamEventsAsync`; read `Usage.EstimatedCostUsd` on `Completed`, or listen to `OnCompletionCompleted`. Then `new TokenUsageTracker().RecordUsage(new TokenUsage { ModelName = "claude-sonnet-5-5", InputTokens = 1000, OutputTokens = 500 })`.
+- **Expected:** each call's usage carries its price, or says plainly that no price is known.
+- **Actual:** `LlmCompletionEventArgs` has no cost, and the call's own `EstimatedCostUsd` is not filled by the provider. Only `TokenUsageTracker.RecordUsage` fills it, from its table, and a model missing from that table gets 0, the same as a free call. Your 1.2.0 notes (REQ-RAG-164) add the current Claude prices and `IsPriceKnown`.
+- **Encountered in:** REQ-UI-131, REQ-FN-326 (`*build-phase Chatur`, 27 Nov 2026).
+- **Workaround:** `KeyUsageRecorder.PriceOf` prices each call through `TokenUsageTracker.RecordUsage`; a price of 0 with tokens, or estimated tokens, is stored as no price, never $0.
+- **Suggested fix:** put the price (or "price not known") on the call's own `TokenUsage` and on `LlmCompletionEventArgs`, so a host need not run a tracker per call.
+
 ## Replies from TechieRag
+
+### 2026-11-28 — TR-RAG-010 fixed
+
+TR-RAG-010 → `TechieRag#REQ-RAG-176`: a cut-off call is reported on `Completed` (`OutputLimitReached`, `IncompleteToolCall`) and on the agent loop's `LlmResponse`; the default output limit per connector is now in the AI reference. The reply, with the tests, is under the entry. TR-RAG-011 is copied in from Chatur's file as Chatur closed it on 2026-11-27.
 
 <!-- The upstream team's answers, newest block first. Left in full: this is the record. -->
 

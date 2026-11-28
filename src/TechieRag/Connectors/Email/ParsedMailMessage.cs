@@ -31,4 +31,14 @@ public sealed record ParsedMailMessage(
     /// used to vanish without notice; it is now listed here.
     /// </remarks>
     public IReadOnlyList<MailParseNote> Notes { get; init; } = [];
+
+    /// <summary>
+    /// Gets the message's HTML part, decoded from its transfer encoding and charset, with its links and
+    /// markup as sent; null when the message has no <c>text/html</c> part (REQ-RAG-178, Sevak TR-RAG-066).
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Body"/> stays the readable text. Several HTML parts are joined with a line break. It is
+    /// the sender's markup: a host that shows it must sanitise it first.
+    /// </remarks>
+    public string? Html { get; init; }
 }

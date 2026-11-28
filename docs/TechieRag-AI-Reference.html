@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag v3 - AI Agent Reference Guide</h1>
-    <div class="sub">Last rendered: 2026-11-19</div>
+    <div class="sub">Last rendered: 2026-11-28</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#overview">Overview</a></li>
@@ -180,6 +180,10 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li class="h3"><a href="#metadata-filter-in-search-req-rag-169">Metadata filter in search (REQ-RAG-169)</a></li>
         <li class="h3"><a href="#embedding-service-unavailable-req-rag-170">Embedding service unavailable (REQ-RAG-170)</a></li>
         <li class="h3"><a href="#exact-counts-sources-and-abstention-req-rag-172">Exact counts, sources and abstention (REQ-RAG-172)</a></li>
+        <li><a href="#fixes-from-app-feedback-28-november-2026">Fixes from app feedback (28 November 2026)</a></li>
+        <li class="h3"><a href="#built-in-model-json-calls-on-a-native-build-without-guidance-req-rag-174">Built-in model JSON calls on a native build without guidance (REQ-RAG-174)</a></li>
+        <li class="h3"><a href="#a-tool-call-cut-off-at-the-output-limit-is-reported-req-rag-176">A tool call cut off at the output limit is reported (REQ-RAG-176)</a></li>
+        <li class="h3"><a href="#mail-html-and-the-uid-after-a-move-req-rag-178">Mail HTML and the UID after a move (REQ-RAG-178)</a></li>
         <li><a href="#itechierag-interface-complete-method-reference">ITechieRag Interface - Complete Method Reference</a></li>
         <li class="h3"><a href="#document-processing-v1">Document Processing (v1)</a></li>
         <li class="h3"><a href="#auto-rag-methods-v2">Auto-RAG Methods (v2)</a></li>
@@ -219,7 +223,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag v3 - AI Agent Reference Guide</h1>
-    <div class="subtitle">Rendered 2026-11-19 &middot; source <code>TechieRag-AI-Reference.md</code></div>
+    <div class="subtitle">Rendered 2026-11-28 &middot; source <code>TechieRag-AI-Reference.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -295,6 +299,10 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li class="h3"><a href="#metadata-filter-in-search-req-rag-169">Metadata filter in search (REQ-RAG-169)</a></li>
         <li class="h3"><a href="#embedding-service-unavailable-req-rag-170">Embedding service unavailable (REQ-RAG-170)</a></li>
         <li class="h3"><a href="#exact-counts-sources-and-abstention-req-rag-172">Exact counts, sources and abstention (REQ-RAG-172)</a></li>
+        <li><a href="#fixes-from-app-feedback-28-november-2026">Fixes from app feedback (28 November 2026)</a></li>
+        <li class="h3"><a href="#built-in-model-json-calls-on-a-native-build-without-guidance-req-rag-174">Built-in model JSON calls on a native build without guidance (REQ-RAG-174)</a></li>
+        <li class="h3"><a href="#a-tool-call-cut-off-at-the-output-limit-is-reported-req-rag-176">A tool call cut off at the output limit is reported (REQ-RAG-176)</a></li>
+        <li class="h3"><a href="#mail-html-and-the-uid-after-a-move-req-rag-178">Mail HTML and the UID after a move (REQ-RAG-178)</a></li>
         <li><a href="#itechierag-interface-complete-method-reference">ITechieRag Interface - Complete Method Reference</a></li>
         <li class="h3"><a href="#document-processing-v1">Document Processing (v1)</a></li>
         <li class="h3"><a href="#auto-rag-methods-v2">Auto-RAG Methods (v2)</a></li>
@@ -673,11 +681,14 @@ public sealed class LlmStreamEvent
     public string? FinishReason { get; init; }  // Completed
     public string? ModelName { get; init; }     // Completed
     public string? ProviderState { get; init; } // Completed: opaque, for the next call (Anthropic thinking blocks)
+    public ToolCall? IncompleteToolCall { get; init; } // Completed: the call the output limit cut off; never run it
+    public bool OutputLimitReached { get; }     // Completed with FinishReason "length" or "max_tokens"
     public static LlmStreamEvent FromText(string text);
     public static LlmStreamEvent FromThinking(string text);
     public static LlmStreamEvent FromToolCall(ToolCall toolCall);
     public static LlmStreamEvent FromCompleted(TokenUsage usage, string finishReason, string modelName);
     public static LlmStreamEvent FromCompleted(TokenUsage usage, string finishReason, string modelName, string? providerState);
+    public static LlmStreamEvent FromCompleted(TokenUsage usage, string finishReason, string modelName, string? providerState, ToolCall? incompleteToolCall);
 }
 
 // TechieRag.Llm.LlmStreamEventExtensions - the text-only projection (what ChatStreamAsync returns)
@@ -1154,7 +1165,7 @@ public Task&lt;IReadOnlyList&lt;MailActionPlan&gt;&gt; DryRunAsync(IEnumerable&l
 public Task&lt;IReadOnlyList&lt;MailActionResult&gt;&gt; MoveAsync / TrashAsync / AddLabelAsync / RemoveLabelAsync(IEnumerable&lt;MailMessageRef&gt; messages, ...);
 public sealed record MailMessageRef(string Folder, string Uid, string? UidValidity = null) { static FromHeader(MailHeader); static FromConnectorItemId(string); }
 public sealed record MailAction(MailMessageRef Message, MailActionKind Kind, string? Target = null) { static Move(m, folder); AddLabel(m, label); RemoveLabel(m, label); Trash(m); }
-public sealed record MailActionResult(MailAction Action, MailActionOutcome Outcome /* Done, Skipped, Failed */, MailMoveStrategy Strategy, string? TargetFolder, string? Code, string? Reason);
+public sealed record MailActionResult(MailAction Action, MailActionOutcome Outcome /* Done, Skipped, Failed */, MailMoveStrategy Strategy, string? TargetFolder, string? Code, string? Reason) { string? NewUid; string? NewUidValidity; }   // NewUid: the target folder's UID from COPYUID, null when the server sent none
 public sealed record MailActionPlan(MailAction Action, MailActionOutcome Outcome, MailMoveStrategy Strategy /* Move, CopyAndExpunge */, string? TargetFolder, IReadOnlyList&lt;string&gt; Commands, string? Code, string? Reason);
 // MailActionCodes: MoveNotSupported, LabelsNotSupported, TrashFolderNotFound, TargetFolderNotFound, MessageNotFound, UidValidityChanged, AlreadyInFolder, ServerRefused, CopiedNotRemoved, InvalidArgument, FolderNotFound, ConnectionLost
 // Trash = the \Trash special-use folder or [Gmail]/Trash, never a permanent delete; move = UID MOVE, else UID COPY + \Deleted + UID EXPUNGE of that UID; labels = Gmail X-GM-LABELS only
@@ -1916,6 +1927,29 @@ else
     ShowCount(response.Matches!.DocumentCount);    // the library's count, not the model's
     ShowSources(response.Matches.Documents);
     ShowAnswer(response.Answer);
+}</code></pre>
+<h2 id="fixes-from-app-feedback-28-november-2026">Fixes from app feedback (28 November 2026)<a class="anchor-link" href="#fixes-from-app-feedback-28-november-2026">#</a></h2>
+<h3 id="built-in-model-json-calls-on-a-native-build-without-guidance-req-rag-174">Built-in model JSON calls on a native build without guidance (REQ-RAG-174)<a class="anchor-link" href="#built-in-model-json-calls-on-a-native-build-without-guidance-req-rag-174">#</a></h3>
+<p><strong>Sevak TR-RAG-067.</strong> <code>LocalLlmProvider</code> asks ONNX Runtime GenAI for <code>json_schema</code> guidance when a call sets <code>JsonSchema</code> or <code>JsonMode</code>. A native build without guidance reports it in one of two places: the Windows and Linux builds throw from <code>SetGuidance</code>, and the iOS and Mac Catalyst builds throw from the <code>Generator</code> constructor. Both are now caught. The call is made again without guidance and answers. Every later call in the process skips guidance and relies on the JSON instruction and the strict parse, as with every other provider. Nothing changes for the host: the same call now works on every platform.</p>
+<pre><code class="language-csharp">var reply = await local.ChatAsync(messages, new LlmCompletionOptions { JsonSchema = schemaJson });
+var answer = JsonSerializer.Deserialize&lt;BrowserJob&gt;(reply.Content!); // on a Mac too</code></pre>
+<h3 id="a-tool-call-cut-off-at-the-output-limit-is-reported-req-rag-176">A tool call cut off at the output limit is reported (REQ-RAG-176)<a class="anchor-link" href="#a-tool-call-cut-off-at-the-output-limit-is-reported-req-rag-176">#</a></h3>
+<p><strong>Chatur TR-RAG-010.</strong> A streamed call that stops at its output limit part-way through a tool call's arguments no longer ends silently. The cut-off call is never sent as a <code>ToolCall</code> event, because its arguments are not whole. The <code>Completed</code> event says what happened instead. <code>OutputLimitReached</code> is true when <code>FinishReason</code> is <code>length</code> or <code>max_tokens</code>. <code>IncompleteToolCall</code> holds the call's name, id and the arguments written so far. The agent loop copies both onto its <code>LlmResponse</code> (<code>OutputLimitReached</code>, <code>IncompleteToolCall</code>). This applies to Anthropic and to the OpenAI chat-completions reader (OpenAI-compatible, LM Studio, Azure AI Foundry). The Responses reader reports a function call that was opened but not finished when the response ends incomplete. To recover, raise <code>LlmCompletionOptions.MaxTokens</code> and ask again. <strong>The default output limit when <code>MaxTokens</code> is not set:</strong> Anthropic sends its default, 2048 unless the host sets another (<code>LlmConfig.MaxTokens</code>, or <code>maxTokens</code> on the constructor or <code>LlmProviderFactory</code>). OpenAI-compatible, LM Studio, Azure AI Foundry, Gemini and Ollama send no limit, so the service's own default applies.</p>
+<pre><code class="language-csharp">await foreach (var e in llm.ChatStreamEventsAsync(messages, options))
+{
+    if (e.Kind == LlmStreamEventKind.Completed &amp;&amp; e.OutputLimitReached &amp;&amp; e.IncompleteToolCall is { } cut)
+    {
+        logger.LogWarning("{Tool} was cut off at the output limit", cut.Name);
+        options.MaxTokens = 32_000;                      // then ask again
+    }
+}</code></pre>
+<h3 id="mail-html-and-the-uid-after-a-move-req-rag-178">Mail HTML and the UID after a move (REQ-RAG-178)<a class="anchor-link" href="#mail-html-and-the-uid-after-a-move-req-rag-178">#</a></h3>
+<p><strong>Sevak TR-RAG-066.</strong> <code>ParsedMailMessage.Html</code> is the message's <code>text/html</code> part, decoded from base64 or quoted-printable and its charset, with its links as sent. It is null when there is none. <code>Body</code> is still the readable text. Sanitise the HTML before showing it. <code>MailActionResult.NewUid</code> and <code>NewUidValidity</code> name the moved message in its target folder when the server answers with <code>COPYUID</code> (UIDPLUS, RFC 4315). This covers both <code>UID MOVE</code> and <code>UID COPY</code>. Without <code>COPYUID</code> they are null; search the folder as before.</p>
+<pre><code class="language-csharp">var links = MimeParser.Parse(raw).Html;                       // the newsletter's anchors and hrefs
+var moved = (await actions.MoveAsync([message], "Money")).Single();
+if (moved.NewUid is { } uid)
+{
+    await actions.MoveAsync([new MailMessageRef(moved.TargetFolder!, uid, moved.NewUidValidity)], "INBOX"); // Undo
 }</code></pre>
 <h2 id="itechierag-interface-complete-method-reference"><a id="itechierag-interface---complete-method-reference"></a>ITechieRag Interface - Complete Method Reference<a class="anchor-link" href="#itechierag-interface-complete-method-reference">#</a></h2>
 <h3 id="document-processing-v1">Document Processing (v1)<a class="anchor-link" href="#document-processing-v1">#</a></h3>

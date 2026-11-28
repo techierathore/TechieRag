@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout no-toc">
   <main>
     <h1>TechieRag — Developer Guide</h1>
-    <div class="subtitle">Rendered 2026-11-13 &middot; source <code>TechieRag-P3-DevGuide.md</code></div>
+    <div class="subtitle">Rendered 2026-11-28 &middot; source <code>TechieRag-P3-DevGuide.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -134,6 +134,9 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li class="h3"><a href="#vector-index-usage-by-day-model-folder-pgvectorstore-tokenusagetracker-embeddedmodel-techierag-techierag-embedded">Vector index, usage by day, model folder: PgVectorStore, TokenUsageTracker, EmbeddedModel (TechieRag, TechieRag.Embedded)</a></li>
         <li class="h3"><a href="#claude-prices-and-price-not-known-tokenusagetracker-modelpricing-techierag">Claude prices and &quot;price not known&quot;: TokenUsageTracker, ModelPricing (TechieRag)</a></li>
         <li class="h3"><a href="#image-generation-iimagegenerationprovider-imagegenerationproviderfactory-techierag">Image generation: IImageGenerationProvider, ImageGenerationProviderFactory (TechieRag)</a></li>
+        <li class="h3"><a href="#built-in-model-json-without-guidance-guidancefallback-techierag-local">Built-in model JSON without guidance: GuidanceFallback (TechieRag.Local)</a></li>
+        <li class="h3"><a href="#tool-call-cut-off-at-the-output-limit-incompletetoolcall-outputlimitreached-outputlimit-techierag">Tool call cut off at the output limit: IncompleteToolCall, OutputLimitReached, OutputLimit (TechieRag)</a></li>
+        <li class="h3"><a href="#mail-html-and-the-uid-after-a-move-parsedmailmessage-html-mailactionresult-newuid-techierag">Mail HTML and the UID after a move: ParsedMailMessage.Html, MailActionResult.NewUid (TechieRag)</a></li>
         <li><a href="#cross-cutting-flows">Cross-cutting flows</a></li>
         <li class="h3"><a href="#configuration">Configuration</a></li>
         <li class="h3"><a href="#logging-and-errors">Logging and errors</a></li>
@@ -590,7 +593,7 @@ Console.WriteLine(reply.Content);</code></pre>
 <h3 id="image-generation-iimagegenerationprovider-imagegenerationproviderfactory-techierag">Image generation: <code>IImageGenerationProvider</code>, <code>ImageGenerationProviderFactory</code> (<code>TechieRag</code>)<a class="anchor-link" href="#image-generation-iimagegenerationprovider-imagegenerationproviderfactory-techierag">#</a></h3>
 <p><img src="screenshots/TechieRag/llm-settings.png" alt="Sevak's LLM settings screen, July 2026: where a host would pick an image route and key; it predates this change" style="max-width:100%"></p>
 <p>REQ-RAG-155 to REQ-RAG-157 (Sevak TR-RAG-058, added 2026-11-07; the two extra routes added 2026-11-08). Covered by <code>tests/TechieRag.Tests/ImageGeneration/ImageGenerationTests.cs</code>, <code>ImageRouteTests.cs</code> and <code>Live/LiveImageGenerationTests.cs</code>.</p>
-<p><strong>Runtime:</strong> <code>confirmed</code> for Venice only: the live test returned a 1024x1024 PNG on 2026-11-08. OpenAI, Gemini, openai-compatible and Azure are checked against a loopback stand-in in each service's shape.</p>
+<p><strong>Runtime:</strong> <code>confirmed</code> for Venice only: the live test returned a 1024x1024 PNG on 2026-11-08 and again on 2026-11-28. OpenAI, Gemini, openai-compatible and Azure are checked against a loopback stand-in in each service's shape.</p>
 <p><strong>Call chain:</strong> <code>CreateForModel</code> → split an <code>@https://</code> suffix into the endpoint → <code>Resolve</code> (connector/model, or a bare <code>gpt-image-*</code>, <code>dall-e-*</code>, <code>gemini-*</code>) → <code>Create</code> → the provider → <code>GenerateImageAsync</code> → <code>ImageHttp.CheckArguments</code> (sizes) → <code>PostJsonAsync</code> (key in a header only) → <code>OpenAIImageFormat.Result</code> or the provider's own reader → <code>ImageBytes.Result</code> (media type and pixel size from the bytes).</p>
 <table>
 <thead><tr><th>File and line</th><th>Function</th><th>Watch</th><th>Expected value</th></tr></thead>
@@ -603,6 +606,47 @@ Console.WriteLine(reply.Content);</code></pre>
 </tbody>
 </table>
 <p><strong>Calculations on this service:</strong> Gemini's tier is 1K up to a 1024 long side, 2K up to 2048, else 4K.</p>
+<h3 id="built-in-model-json-without-guidance-guidancefallback-techierag-local"><a id="built-in-model-json-without-guidance-guidancefallback-techieraglocal"></a>Built-in model JSON without guidance: <code>GuidanceFallback</code> (<code>TechieRag.Local</code>)<a class="anchor-link" href="#built-in-model-json-without-guidance-guidancefallback-techierag-local">#</a></h3>
+<p><img src="screenshots/TechieRag/llm-playground.png" alt="The sample's LLM playground, where a host would run a JSON call on the built-in model; it predates this change" style="max-width:100%"></p>
+<p>REQ-RAG-174 (Sevak TR-RAG-067, 2026-11-28). Covered by <code>tests/TechieRag.Local.Tests/GuidanceFallbackTests.cs</code>.</p>
+<p><strong>Runtime:</strong> <code>not run</code> on a Mac. A stand-in throws GenAI's guidance error where each native build throws it.</p>
+<p><strong>Call chain:</strong> <code>LocalLlmProvider.StreamCoreAsync</code> → <code>OnnxGenAiModel.GenerateAsync</code> → <code>CreateGenerator</code> → <code>GuidanceFallback.Shared.Create</code> → <code>SetGuidance</code> and <code>new Generator</code> inside one try → on a guidance error, <code>Unavailable</code> set and both made again without guidance.</p>
+<table>
+<thead><tr><th>File and line</th><th>Function</th><th>Watch</th><th>Expected value</th></tr></thead>
+<tbody>
+<tr><td><code>src/TechieRag.Local/Runtime/OnnxGenAiModel.cs:296</code></td><td><code>CreateGenerator</code></td><td><code>search.JsonSchema</code></td><td>the schema, or null for plain text</td></tr>
+<tr><td><code>src/TechieRag.Local/Runtime/GuidanceFallback.cs:65</code></td><td><code>Create</code></td><td><code>exception.Message</code></td><td>contains <code>guidance</code>; from <code>SetGuidance</code> (Windows) or the constructor (Mac)</td></tr>
+<tr><td><code>src/TechieRag.Local/Runtime/GuidanceFallback.cs:77</code></td><td><code>Create</code></td><td><code>unavailable</code></td><td>true after the first guidance error; later calls start here</td></tr>
+</tbody>
+</table>
+<h3 id="tool-call-cut-off-at-the-output-limit-incompletetoolcall-outputlimitreached-outputlimit-techierag">Tool call cut off at the output limit: <code>IncompleteToolCall</code>, <code>OutputLimitReached</code>, <code>OutputLimit</code> (<code>TechieRag</code>)<a class="anchor-link" href="#tool-call-cut-off-at-the-output-limit-incompletetoolcall-outputlimitreached-outputlimit-techierag">#</a></h3>
+<p><img src="screenshots/TechieRag/tool-demo.png" alt="The sample's tool demo, where a streamed tool call is shown; it predates this change" style="max-width:100%"></p>
+<p>REQ-RAG-176 (Chatur TR-RAG-010, 2026-11-28). Covered by <code>tests/TechieRag.Tests/Llm/CutOffToolCallTests.cs</code>.</p>
+<p><strong>Runtime:</strong> <code>not run</code> against a live service. Each test feeds the vendor's own stream shape through a stub handler.</p>
+<p><strong>Call chain:</strong> <code>AnthropicLlmProvider.ChatStreamEventsAsync</code> → <code>AnthropicStreamState.Apply</code> → <code>StopBlock</code> (arguments not whole JSON: held) → <code>TakeHeldToolCall</code> (emitted only when the stop reason is not the limit) → <code>IncompleteToolCall</code> → <code>LlmStreamEvent.FromCompleted</code>. OpenAI-style: <code>OpenAIStreamReader.ReadAsync</code> → <code>OutputLimit.IsReached(finishReason)</code> → calls without whole JSON go to <code>IncompleteToolCall</code>. Agent loop: <code>AgentLoopRunner.StreamedTurn.ToResponse</code> copies it to <code>LlmResponse.IncompleteToolCall</code>.</p>
+<table>
+<thead><tr><th>File and line</th><th>Function</th><th>Watch</th><th>Expected value</th></tr></thead>
+<tbody>
+<tr><td><code>src/TechieRag/Llm/AnthropicStreamState.cs:171</code></td><td><code>StopBlock</code></td><td><code>toolCall.ArgumentsJson</code></td><td>not whole JSON: held, no event</td></tr>
+<tr><td><code>src/TechieRag/Llm/AnthropicStreamState.cs:181</code></td><td><code>IncompleteToolCall</code></td><td><code>StopReason</code></td><td><code>max_tokens</code> gives the held or open call</td></tr>
+<tr><td><code>src/TechieRag/Llm/AnthropicLlmProvider.cs:260</code></td><td><code>ChatStreamEventsAsync</code></td><td><code>state.IncompleteToolCall</code></td><td>on the <code>Completed</code> event</td></tr>
+<tr><td><code>src/TechieRag/Llm/OpenAIStreamReader.cs:82</code></td><td><code>ReadAsync</code></td><td><code>cutOff</code></td><td>true for <code>length</code></td></tr>
+<tr><td><code>src/TechieRag/Services/AgentLoopRunner.cs:384</code></td><td><code>ToResponse</code></td><td><code>IncompleteToolCall</code></td><td>the completed event's call</td></tr>
+</tbody>
+</table>
+<h3 id="mail-html-and-the-uid-after-a-move-parsedmailmessage-html-mailactionresult-newuid-techierag"><a id="mail-html-and-the-uid-after-a-move-parsedmailmessagehtml-mailactionresultnewuid-techierag"></a>Mail HTML and the UID after a move: <code>ParsedMailMessage.Html</code>, <code>MailActionResult.NewUid</code> (<code>TechieRag</code>)<a class="anchor-link" href="#mail-html-and-the-uid-after-a-move-parsedmailmessage-html-mailactionresult-newuid-techierag">#</a></h3>
+<p><img src="screenshots/TechieRag/ingestion.png" alt="The sample's ingestion screen, where mail is brought in; it predates this change" style="max-width:100%"></p>
+<p>REQ-RAG-178 (Sevak TR-RAG-066, 2026-11-28). Covered by <code>tests/TechieRag.Tests/Connectors/Email/ParsedMailHtmlTests.cs</code> and the <code>REQ-RAG-178</code> tests in <code>ImapMailActionsTests.cs</code>.</p>
+<p><strong>Runtime:</strong> <code>not run</code> against a live IMAP server. A scripted server sends <code>COPYUID</code> both ways RFC 4315 and RFC 6851 allow.</p>
+<p><strong>Call chain:</strong> <code>MimeParser.Parse</code> → <code>ReadPart</code> (a <code>text/html</code> part decoded into <code>htmls</code>) → <code>Html</code>. <code>ImapMailActions.ApplyAsync</code> → <code>ExecuteAsync</code> → the first command's OK → <code>ReadCopyUid</code> (untagged lines, then the completion) → <code>MailActionResult.NewUid</code>, <code>NewUidValidity</code>.</p>
+<table>
+<thead><tr><th>File and line</th><th>Function</th><th>Watch</th><th>Expected value</th></tr></thead>
+<tbody>
+<tr><td><code>src/TechieRag/Connectors/Email/MimeParser.cs:91</code></td><td><code>Parse</code></td><td><code>htmls</code></td><td>the decoded HTML parts</td></tr>
+<tr><td><code>src/TechieRag/Connectors/Email/ImapMailActions.cs:533</code></td><td><code>ExecuteAsync</code></td><td><code>index</code>, <code>entry.Strategy</code></td><td>0 and a move strategy</td></tr>
+<tr><td><code>src/TechieRag/Connectors/Email/ImapMailActions.cs:567</code></td><td><code>ReadCopyUid</code></td><td><code>match.Groups[3]</code></td><td>one UID, the target folder's</td></tr>
+</tbody>
+</table>
 <h2 id="cross-cutting-flows">Cross-cutting flows<a class="anchor-link" href="#cross-cutting-flows">#</a></h2>
 <p>Phase 1's flows are in <code>docs/TechieRag-DevGuide.md</code> and phase 2's changes in <code>docs/TechieRag-P2-DevGuide.md</code>. Phase 3 changed two; the local model's load order changed in its own entry above.</p>
 <h3 id="configuration">Configuration<a class="anchor-link" href="#configuration">#</a></h3>
