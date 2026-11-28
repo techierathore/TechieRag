@@ -18,13 +18,13 @@ namespace TechieRag.Local.Runtime;
 /// The provider frees the model only once no call is inside, so this is the second line of defence.</para>
 /// <para><b>Decoded text</b> is cleaned of SentencePiece space markers (<see cref="DecodedText"/>).</para>
 /// <para><b>JSON.</b> A schema is enforced by GenAI's <c>json_schema</c> guidance. A native build
-/// without guidance support throws on it once; from then on the answer is unconstrained and relies on
-/// the provider's JSON instruction and strict parsing, which is what every other provider does.</para>
+/// without guidance support throws on it once, from <c>SetGuidance</c> on Windows and Linux or from the
+/// <c>Generator</c> constructor on iOS and Mac Catalyst; that call is made again without guidance, and from
+/// then on the answer is unconstrained and relies on the provider's JSON instruction and strict parsing,
+/// which is what every other provider does (<see cref="GuidanceFallback"/>, REQ-RAG-174).</para>
 /// </remarks>
 internal sealed partial class OnnxGenAiModel : ILocalLlmModel
 {
-    private static volatile bool guidanceUnavailable;
-
     private readonly Config config;
     private readonly Model model;
     private readonly Tokenizer tokenizer;
@@ -60,7 +60,7 @@ internal sealed partial class OnnxGenAiModel : ILocalLlmModel
     }
 
     /// <summary>Gets whether this process's native build turned out to lack guidance support.</summary>
-    internal static bool GuidanceUnavailable => guidanceUnavailable;
+    internal static bool GuidanceUnavailable => GuidanceFallback.Shared.Unavailable;
 
     /// <inheritdoc/>
     public int CountTokens(string text)
@@ -82,8 +82,9 @@ internal sealed partial class OnnxGenAiModel : ILocalLlmModel
 
         using var sequences = tokenizer.Encode(prompt);
         var search = OnnxGenAiSearchOptions.From(settings, sequences[0].Length, contextSize);
-        using var parameters = CreateParameters(search);
-        using var generator = new Generator(model, parameters);
+        var made = CreateGenerator(search);
+        using var parameters = made.Parameters;
+        using var generator = made.Generator;
         await Task.Run(() => generator.AppendTokenSequences(sequences), cancellationToken).ConfigureAwait(false);
         ObjectDisposedException.ThrowIf(disposed, this);
         using var stream = tokenizer.CreateStream();
@@ -133,8 +134,9 @@ internal sealed partial class OnnxGenAiModel : ILocalLlmModel
         // A picture's token count depends on its size and is known only once the processor has run, so the
         // generation may use the whole context; the provider stops the answer at its MaxTokens.
         var search = OnnxGenAiSearchOptions.From(settings, Math.Max(promptTokens, contextSize), contextSize);
-        using var parameters = CreateParameters(search);
-        using var generator = new Generator(model, parameters);
+        var made = CreateGenerator(search);
+        using var parameters = made.Parameters;
+        using var generator = made.Generator;
         await Task.Run(() => SetInputs(generator, inputs), cancellationToken).ConfigureAwait(false);
         ObjectDisposedException.ThrowIf(disposed, this);
         lastImagePromptTokens = ReadPromptLength(generator);
@@ -291,6 +293,14 @@ internal sealed partial class OnnxGenAiModel : ILocalLlmModel
         return generator.GetNextTokens()[0];
     }
 
+    private (GeneratorParams Parameters, Generator Generator) CreateGenerator(OnnxGenAiSearchOptions search) =>
+        GuidanceFallback.Shared.Create(
+            search.JsonSchema,
+            () => CreateParameters(search),
+            static (parameters, schema) => parameters.SetGuidance("json_schema", schema, false),
+            parameters => new Generator(model, parameters),
+            static exception => exception is OnnxRuntimeGenAIException && GuidanceFallback.IsGuidanceError(exception));
+
     private GeneratorParams CreateParameters(OnnxGenAiSearchOptions search)
     {
         var parameters = new GeneratorParams(model);
@@ -302,7 +312,6 @@ internal sealed partial class OnnxGenAiModel : ILocalLlmModel
             SetIfPresent(parameters, "top_p", search.TopP);
             SetIfPresent(parameters, "random_seed", search.Seed);
             SetIfPresent(parameters, "repetition_penalty", search.RepetitionPenalty);
-            ApplyGuidance(parameters, search.JsonSchema);
             return parameters;
         }
         catch
@@ -317,23 +326,6 @@ internal sealed partial class OnnxGenAiModel : ILocalLlmModel
         if (value is { } set)
         {
             parameters.SetSearchOption(name, set);
-        }
-    }
-
-    private static void ApplyGuidance(GeneratorParams parameters, string? jsonSchema)
-    {
-        if (jsonSchema is null || guidanceUnavailable)
-        {
-            return;
-        }
-
-        try
-        {
-            parameters.SetGuidance("json_schema", jsonSchema, false);
-        }
-        catch (OnnxRuntimeGenAIException exception) when (exception.Message.Contains("guidance", StringComparison.OrdinalIgnoreCase))
-        {
-            guidanceUnavailable = true;
         }
     }
 }

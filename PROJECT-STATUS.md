@@ -1,28 +1,28 @@
 ---
 project: TechieRag
-last_updated: 2026-11-19
-current_phase: Phase 3 of 3 (Consumer feedback from Sevak) · Release — handoff done, 40 of 41 verified, 1 not applicable
+last_updated: 2026-11-28
+current_phase: Phase 3 of 3 (Consumer feedback from Sevak) · Verify — 1 row of phase 2 to verify
 last_verified_build: PASS
-last_verified_date: 2026-11-19
+last_verified_date: 2026-11-28
 ---
 
 # TechieRag — Status
 
 ## Where I am
 
-Phase 3 of 3 (Consumer feedback from Sevak), ready to release as 1.3.0. The 19 November feedback round is built and verified (REQ-RAG-165 to 172). Your two decisions are recorded: the graphics-card picture model is deferred (REQ-RAG-146 N/A) and Intel Macs are left out (REQ-RAG-173 N/A). Nothing waits on you except the OpenAI and Gemini keys. Nothing is committed.
+Phase 3 of 3 (Consumer feedback from Sevak). The 28 November feedback round is built and verified: REQ-RAG-174 (built-in model JSON on the Mac), REQ-RAG-176 (cut-off tool call reported) and REQ-RAG-178 (mail HTML, UID after a move), as BRD-232 to BRD-234. The shipped documents are current. TR-RAG-055 and TR-RAG-058 were already built; their replies name what is left. Nothing is committed.
 
 ## Next command to run
 
 Claude Code:
 ```
-(owner) commit, then build and publish the package — its shipped documents are current; no agent command
+/TechieFlow:agents:verifier *verify functional TechieRag --phase 2
 ```
 OpenCode:
 ```
-(owner) commit, then build and publish the package — its shipped documents are current; no agent command
+/flow-verifier *verify functional TechieRag --phase 2
 ```
-Why: every row in this phase's scope is terminal and the shipped documents were brought up to date; working docs/TechieRag-P3-Checklist.md.
+Why: 1 rows of other phases are built and not verified — phase 2: 1 (REQ-FN-057); this phase alone would be: handoff done, 43 of 44 verified, 1 not applicable (every row in this phase's scope is terminal and the shipped documents were brought up to date); working docs/TechieRag-P3-Checklist.md.
 
 ## Open requirements
 
@@ -38,10 +38,11 @@ Why: every row in this phase's scope is terminal and the shipped documents were 
 
 ## Known blockers
 
-- REQ-RAG-155 waits on OpenAI and Gemini keys in the live-test settings file.
-- REQ-FN-057 (phase 2) stays Needs re-verify until a GitHub probe run passes; run 44496269925's iOS failure (SDK 11 on the new macOS image) is fixed by an SDK pin, not yet run in CI.
-- Sevak and TrStudio must add the new `TechieRag.PgVector` package when they move to 1.3.0.
-- The Gmail live test refused one search once today and passed on re-run; the test account's Trash may hold its messages.
+- REQ-RAG-155 waits on OpenAI and Gemini keys in the live-test settings file; Venice passed live again on 2026-11-28.
+- REQ-FN-057 (phase 2) stays Needs re-verify until a GitHub probe run passes; the iOS SDK pin has not run in CI yet.
+- REQ-RAG-174 is proven with a stand-in, not on a Mac; the Windows live JSON test was skipped (1.0 GB free, 4.6 GB needed).
+- No PostgreSQL is installed here and Docker was not started, so the PostgreSQL live tests did not run today.
+- Sevak and TrStudio must add the `TechieRag.PgVector` package when they upgrade.
 
 ## Verification log
 
@@ -49,11 +50,11 @@ Last five passes; older passes live in `docs/metrics/gates.jsonl`.
 
 | Date | Phase | Result | Status table |
 |---|---|---|---|
-| 2026-11-13 | triage-and-fix + handoff + amend-docs | 40/42 Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-11-14 | fix-issues | 40/42 Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-11-19 | fix-issues | 40/42 Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-11-19 | verify-phase | 40/42 Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-11-19 | amend-docs | 40/41 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-11-28 | triage-and-fix + handoff + amend-docs | 43/44 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
 
 ## Library feedback summary
 
@@ -63,7 +64,7 @@ Last five passes; older passes live in `docs/metrics/gates.jsonl`.
 
 ## Standards compliance
 
-- Last check 2026-11-19: 0 findings in the files the fix run wrote, see the checklist Remarks.
+- Last check 2026-11-28: 0 findings in the files the fix run wrote, see the checklist Remarks.
 
 ## Deferred / future
 

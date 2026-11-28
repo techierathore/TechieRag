@@ -31,6 +31,16 @@ public class LlmResponse
     /// <summary>Gets or sets the finish reason.</summary>
     public string FinishReason { get; set; } = "stop";
 
+    /// <summary>Gets whether the call stopped because it hit its output limit (<see cref="FinishReason"/>
+    /// <c>length</c> or <c>max_tokens</c>), so <see cref="Content"/> or the tool calls may be cut short
+    /// (REQ-RAG-176, Chatur TR-RAG-010).</summary>
+    public bool OutputLimitReached => Llm.OutputLimit.IsReached(FinishReason);
+
+    /// <summary>Gets or sets the tool call the model was still writing when the output limit cut it off;
+    /// null when none was (REQ-RAG-176).</summary>
+    /// <remarks>Never run it: its arguments are the text received so far. It is not in <see cref="ToolCalls"/>.</remarks>
+    public ToolCall? IncompleteToolCall { get; set; }
+
     /// <summary>Gets or sets the model that generated the response.</summary>
     public string ModelName { get; set; } = string.Empty;
 

@@ -56,6 +56,9 @@ Fix the Sevak-reported defects still open on 2026-10-06: workspace pinning and t
 | REQ-RAG-155 | The library shall generate images: an `IImageGenerationProvider` with `GenerateImageAsync(prompt, size, options)` returning the image bytes, its media type and the usage, for OpenAI, Gemini and Venice, routed like the chat providers, with no key ever persisted; this re-scopes BRD-161 for images only *(Sevak feedback TR-RAG-058; Sevak BRD-127 and BRD-281; owner, 2026-11-07)* | Blocked | 75% | 2026-11-08 verify: not measured — 9 test(s) named REQ-RAG-155 passed and 2 skipped (`REQ-RAG-155 LiveOpenAIReturnsAPngOfTheAskedSize`: unit test skipped: REQ-RAG-155 LiveOpenAIReturnsAPngOfTheAsk); a skipped test is part of the row's acceptance, so it is not measured until that test runs | [view](#d-req-rag-155) |
 | REQ-RAG-156 | Image generation shall take an `openai-compatible/<model>` route that reaches any service speaking OpenAI's image format at an endpoint the app gives (its Base URL or an `@https://` suffix on the route, as the chat route does), and refuse it with a clear message when no endpoint is given *(owner, 2026-11-08)* | Verified | 100% | 2026-11-08 verify: PASS — test `ShippedReferenceNamesPhaseThreeMember(row: "REQ-RAG-156", me` | [view](#d-req-rag-156) |
 | REQ-RAG-157 | Image generation shall take an `azure-openai/<deployment>` route to an Azure OpenAI resource: the resource endpoint is required, the key goes in the `api-key` header, and the library sets the `api-version` *(owner, 2026-11-08)* | Verified | 100% | 2026-11-08 verify: PASS — test `ShippedReferenceNamesPhaseThreeMember(row: "REQ-RAG-157", me` | [view](#d-req-rag-157) |
+| REQ-RAG-174 | The built-in model shall answer a JSON call on a native build without guidance, whether the guidance error comes from SetGuidance or from making the generator (Sevak TR-RAG-067) | Verified | 100% | 2026-11-28 verify: PASS — test `REQ-RAG-174 ReferenceDescribesGuidanceFallback` | [d](#d-req-rag-174) |
+| REQ-RAG-176 | A tool call cut off at the output limit shall be reported to the caller: the stream's completed event and the agent loop's response say the limit was hit and carry the cut-off call, never run (Chatur TR-RAG-010) | Verified | 100% | 2026-11-28 verify: PASS — test `REQ-RAG-176 ReferenceNamesCutOffMembers` | [d](#d-req-rag-176) |
+| REQ-RAG-178 | A parsed mail message shall give its HTML part decoded, and a move or Trash shall report the UID the target folder gave the message when the server sends COPYUID (Sevak TR-RAG-066) | Verified | 100% | 2026-11-28 verify: PASS — test `REQ-RAG-178 ReferenceNamesMailHtmlAndNewUid` | [d](#d-req-rag-178) |
 
 **Status values:** `Not Started` · `In Progress` · `Implemented` · `Verified` · `Done (pre-existing)` · `Needs re-verify` · `PARTIAL` · `FAIL` · `Blocked` · `Owner-UAT` · `N/A`.
 
@@ -228,3 +231,21 @@ Fix the Sevak-reported defects still open on 2026-10-06: workspace pinning and t
 - **REQ-RAG-157** — Image generation shall take an `azure-openai/<deployment>` route to an Azure OpenAI resource: the resource endpoint is required, the key goes in the `api-key` header, and the library sets the `api-version` *(owner, 2026-11-08)*. *BRD:* BRD-215
   - *Acceptance:* When a developer creates azure-openai/<deployment> on Image generation with an endpoint and key, then the request reaches that deployment with the api-key header.
 
+
+
+## Built-in model JSON
+
+- <a id="d-req-rag-174"></a> **REQ-RAG-174** The built-in model shall answer a JSON call on a native build without guidance, whether the guidance error comes from SetGuidance or from making the generator (Sevak TR-RAG-067). *BRD:* BRD-232
+  - *Acceptance:* When a developer makes a JSON call on Built-in model JSON on a build without guidance, then the call answers and later calls skip guidance.
+
+
+## LLM streaming
+
+- <a id="d-req-rag-176"></a> **REQ-RAG-176** A tool call cut off at the output limit shall be reported to the caller: the stream's completed event and the agent loop's response say the limit was hit and carry the cut-off call, never run (Chatur TR-RAG-010). *BRD:* BRD-233
+  - *Acceptance:* When a developer streams a call on LLM streaming that stops mid tool call, then Completed has OutputLimitReached true and the IncompleteToolCall.
+
+
+## Mail actions
+
+- <a id="d-req-rag-178"></a> **REQ-RAG-178** A parsed mail message shall give its HTML part decoded, and a move or Trash shall report the UID the target folder gave the message when the server sends COPYUID (Sevak TR-RAG-066). *BRD:* BRD-234
+  - *Acceptance:* When a developer parses a message and moves it on Mail actions, then Html holds the HTML part and NewUid names the moved message.

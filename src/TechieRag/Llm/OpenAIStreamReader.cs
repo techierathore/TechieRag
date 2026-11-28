@@ -16,6 +16,8 @@ namespace TechieRag.Llm;
 /// the text. A server that sends a call in one chunk (older LM Studio builds) assembles trivially.
 /// Reasoning fragments (<c>reasoning_content</c> or <c>reasoning</c>) and a <c>&lt;think&gt;</c> block that
 /// opens the answer text are yielded as thinking events, never as answer text (REQ-RAG-137 / REQ-RAG-138).
+/// When the finish reason is <c>length</c>, a call whose arguments are not whole JSON is the completed
+/// event's <see cref="LlmStreamEvent.IncompleteToolCall"/>, not a tool-call event (REQ-RAG-176).
 /// </remarks>
 internal static class OpenAIStreamReader
 {
@@ -76,16 +78,27 @@ internal static class OpenAIStreamReader
             yield return ToEvent(part, outputText);
         }
 
-        foreach (var fragments in toolCalls.Values)
+        // A call the output limit cut off is reported on the completed event, never run (REQ-RAG-176).
+        var cutOff = OutputLimit.IsReached(finishReason);
+        ToolCall? incomplete = null;
+        var emitted = 0;
+        foreach (var call in toolCalls.Values.Select(fragments => fragments.ToToolCall()))
         {
-            yield return LlmStreamEvent.FromToolCall(fragments.ToToolCall());
+            if (cutOff && !OutputLimit.IsWholeJson(call.ArgumentsJson))
+            {
+                incomplete = call;
+                continue;
+            }
+
+            emitted++;
+            yield return LlmStreamEvent.FromToolCall(call);
         }
 
         var tokenUsage = context.BuildUsage(usage.Input, usage.Output, usage.Cached, outputText.ToString(), reasoningTokens: usage.Reasoning);
-        context.OnCompleted(tokenUsage, toolCalls.Count > 0);
+        context.OnCompleted(tokenUsage, emitted > 0);
 
-        var reason = finishReason ?? (toolCalls.Count > 0 ? "tool_calls" : "stop");
-        yield return LlmStreamEvent.FromCompleted(tokenUsage, reason, context.ModelName);
+        var reason = finishReason ?? (emitted > 0 ? "tool_calls" : "stop");
+        yield return LlmStreamEvent.FromCompleted(tokenUsage, reason, context.ModelName, providerState: null, incomplete);
     }
 
     private static LlmStreamEvent ToEvent((bool IsThinking, string Text) part, StringBuilder outputText)

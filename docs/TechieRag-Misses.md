@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | App | TechieRag |
-| Count | 50 logged: 3 open, 47 fixed, 0 will not fix |
+| Count | 53 logged: 3 open, 50 fixed, 0 will not fix |
 | Source | `docs/metrics/misses.jsonl`, one row per miss record. Rewritten by `tf-misses-md.sh` on every new record. Never edit it: a wrong row is corrected by a new record. |
-| Updated | 2026-11-19 |
+| Updated | 2026-11-28 |
 
 **Whose gap** answers the four questions of the miss protocol: **the app's spec** did not say it, so the checklist line is fixed; **the framework never said it**, so one requirement line and a check are added; **the check was too weak** (a review, or a script that did not fire), so the check is fixed; **said and ignored**, so the rule becomes a hook or is deleted. **not sorted** means the record predates the sort or nobody has answered yet; `bash .tfcore/utils/tf-emit.sh --amend <miss> sort <spec|unsaid|weak-check|ignored>` completes it.
 
@@ -17,10 +17,13 @@
 | MISS-TechieRag-20261107-01 (REQ-RAG-155) | 2026-11-07 by agent-review | not sorted | BRD-213 asks for PNG bytes of the asked size from all three services, but Gemini sizes images by aspect ratio and tier, so only 1024x1024 comes back exact. |
 | MISS-TechieRag-20260924-06 (REQ-RAG-016) | 2026-09-24 by agent-review | not sorted | The Agents proposal gives UseLmStudio a default endpoint before a required model, which C# cannot express, so both arguments are now required. |
 
-## Fixed (47)
+## Fixed (50)
 
 | Miss | Found | Closed | Whose gap | What went wrong |
 |---|---|---|---|---|
+| MISS-TechieRag-20261128-03 (REQ-RAG-178) | 2026-11-28 by owner | 2026-11-28 by triage-and-fix | the app's spec | A parsed mail message shall give its HTML part decoded, and a move or Trash shall report the UID the target folder gave the message when the server sends COPYUID (Sevak TR-RAG-066) |
+| MISS-TechieRag-20261128-02 (REQ-RAG-176) | 2026-11-28 by owner | 2026-11-28 by triage-and-fix | the app's spec | A tool call cut off at the output limit shall be reported to the caller: the stream's completed event and the agent loop's response say the limit was hit and carry the cut-off call, never run (Chatur TR-RAG-010) |
+| MISS-TechieRag-20261128-01 (REQ-RAG-174) | 2026-11-28 by owner | 2026-11-28 by triage-and-fix | the app's spec | The built-in model shall answer a JSON call on a native build without guidance, whether the guidance error comes from SetGuidance or from making the generator (Sevak TR-RAG-067) |
 | MISS-TechieRag-20261119-01 (REQ-RAG-172) | 2026-11-19 by gate | 2026-11-19 by fix-issues | not sorted | no sentence recorded (partial-implementation, src) |
 | MISS-TechieRag-20261113-04 (REQ-RAG-164) | 2026-11-13 by production | 2026-11-13 by triage-and-fix | the app's spec | Current Claude models are priced, and a model with no price reads as not priced, never $0 (Sevak TR-RAG-064) |
 | MISS-TechieRag-20261113-03 (REQ-RAG-163) | 2026-11-13 by production | 2026-11-13 by triage-and-fix | the app's spec | The embedding model's downloaded flag and folder name the folder the model loads from (AstroLyfe TR-RAG-001) |

@@ -259,6 +259,24 @@ There is no URL to open: the library is exercised through its tests, `samples/Te
 - **Expected:** 1) and 2) a 1024x1024 PNG and the usage 3) `ArgumentException` naming the allowed sizes, no request 4) and 5) a PNG from that service 6) `InvalidOperationException` asking for an endpoint.
 - **Covers:** REQ-RAG-155, REQ-RAG-156, REQ-RAG-157
 
+### Built-in model JSON call without guidance (28 November fixes)
+- **Sign in as:** user 1
+- **Steps:** 1) on a Mac, `Phi3Mini4kInstruct`, `ChatAsync` with `JsonSchema` 2) the same again 3) the same on Windows
+- **Expected:** 1) an answer that parses as the schema's object, no `OnnxRuntimeGenAIException` 2) the same, without a guidance attempt 3) an answer, guided by the schema.
+- **Covers:** REQ-RAG-174
+
+### Tool call cut off at the output limit (28 November fixes)
+- **Sign in as:** user 1
+- **Steps:** 1) Anthropic, `Tools = [write_file]`, `MaxTokens = 200`, stream a request for a long file in one call 2) the same with `MaxTokens = 32000`
+- **Expected:** 1) no `ToolCall` event; `Completed` has `OutputLimitReached` true and `IncompleteToolCall.Name` `write_file` 2) one `ToolCall` event with whole JSON arguments, `OutputLimitReached` false.
+- **Covers:** REQ-RAG-176
+
+### Mail HTML and the UID after a move (28 November fixes)
+- **Sign in as:** user 1
+- **Steps:** 1) `MimeParser.Parse` a newsletter with a `text/html` part 2) `ImapMailActions.MoveAsync` one message to `Money` on a UIDPLUS server 3) `MoveAsync` the result's `new MailMessageRef(TargetFolder, NewUid, NewUidValidity)` back to `INBOX`
+- **Expected:** 1) `Html` holds the anchors and their `href`s; `Body` is the readable text 2) `NewUid` and `NewUidValidity` are set 3) the message is back in the inbox, no search.
+- **Covers:** REQ-RAG-178
+
 ## Automated tests
 
 ```
@@ -300,6 +318,8 @@ Local-model live tests skip until a model is downloaded and never download; agen
 - From 1.1.10 `EmbeddedEmbeddingProvider.GetModelDirectory()` names the folder the model runs from (the folder a provider loaded it from, or an older version's complete copy), not always `<ModelRoot>/<model>`; the download folder is `EmbeddedModel.GetModelDirectory()` (REQ-RAG-163).
 - Image generation is reached only through `ImageGenerationProviderFactory`, not the builder or `ITechieRag`; one image per call, no editing. Gemini returns an exact size only for 1024x1024 (REQ-RAG-155). OpenAI and Gemini have not been called live yet (keys).
 - The `azure-openai` image route has only run against a stand-in, not a real Azure resource (REQ-RAG-157).
+- The Mac guidance fallback is proven with a stand-in, not on a Mac (REQ-RAG-174).
+- `MailActionResult.NewUid` is null on a server without UIDPLUS (REQ-RAG-178).
 - The graphics-card picture model (Phi-4 multimodal) is refused, not loaded: no GPU runtime is chosen (REQ-RAG-146, ORTGENAI-003).
 - Connector documents are keyed `connector:<type>:<source name>:<item id>`; documents ingested by an older package have no key, so the first re-sync after upgrading adds one copy per item before replacing works (REQ-RAG-120).
 

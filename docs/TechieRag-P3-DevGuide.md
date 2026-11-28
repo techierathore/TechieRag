@@ -554,7 +554,7 @@ REQ-RAG-164 (Sevak TR-RAG-064), added 2026-11-13; row in `docs/TechieRag-Checkli
 
 REQ-RAG-155 to REQ-RAG-157 (Sevak TR-RAG-058, added 2026-11-07; the two extra routes added 2026-11-08). Covered by `tests/TechieRag.Tests/ImageGeneration/ImageGenerationTests.cs`, `ImageRouteTests.cs` and `Live/LiveImageGenerationTests.cs`.
 
-**Runtime:** `confirmed` for Venice only: the live test returned a 1024x1024 PNG on 2026-11-08. OpenAI, Gemini, openai-compatible and Azure are checked against a loopback stand-in in each service's shape.
+**Runtime:** `confirmed` for Venice only: the live test returned a 1024x1024 PNG on 2026-11-08 and again on 2026-11-28. OpenAI, Gemini, openai-compatible and Azure are checked against a loopback stand-in in each service's shape.
 
 **Call chain:** `CreateForModel` → split an `@https://` suffix into the endpoint → `Resolve` (connector/model, or a bare `gpt-image-*`, `dall-e-*`, `gemini-*`) → `Create` → the provider → `GenerateImageAsync` → `ImageHttp.CheckArguments` (sizes) → `PostJsonAsync` (key in a header only) → `OpenAIImageFormat.Result` or the provider's own reader → `ImageBytes.Result` (media type and pixel size from the bytes).
 
@@ -567,6 +567,56 @@ REQ-RAG-155 to REQ-RAG-157 (Sevak TR-RAG-058, added 2026-11-07; the two extra ro
 | `src/TechieRag/ImageGeneration/ImageBytes.cs:60` | `Result` | `MediaType`, `Size` | `image/png` and the header's width and height |
 
 **Calculations on this service:** Gemini's tier is 1K up to a 1024 long side, 2K up to 2048, else 4K.
+
+### Built-in model JSON without guidance: `GuidanceFallback` (`TechieRag.Local`)
+
+![The sample's LLM playground, where a host would run a JSON call on the built-in model; it predates this change](screenshots/TechieRag/llm-playground.png)
+
+REQ-RAG-174 (Sevak TR-RAG-067, 2026-11-28). Covered by `tests/TechieRag.Local.Tests/GuidanceFallbackTests.cs`.
+
+**Runtime:** `not run` on a Mac. A stand-in throws GenAI's guidance error where each native build throws it.
+
+**Call chain:** `LocalLlmProvider.StreamCoreAsync` → `OnnxGenAiModel.GenerateAsync` → `CreateGenerator` → `GuidanceFallback.Shared.Create` → `SetGuidance` and `new Generator` inside one try → on a guidance error, `Unavailable` set and both made again without guidance.
+
+| File and line | Function | Watch | Expected value |
+|---|---|---|---|
+| `src/TechieRag.Local/Runtime/OnnxGenAiModel.cs:296` | `CreateGenerator` | `search.JsonSchema` | the schema, or null for plain text |
+| `src/TechieRag.Local/Runtime/GuidanceFallback.cs:65` | `Create` | `exception.Message` | contains `guidance`; from `SetGuidance` (Windows) or the constructor (Mac) |
+| `src/TechieRag.Local/Runtime/GuidanceFallback.cs:77` | `Create` | `unavailable` | true after the first guidance error; later calls start here |
+
+### Tool call cut off at the output limit: `IncompleteToolCall`, `OutputLimitReached`, `OutputLimit` (`TechieRag`)
+
+![The sample's tool demo, where a streamed tool call is shown; it predates this change](screenshots/TechieRag/tool-demo.png)
+
+REQ-RAG-176 (Chatur TR-RAG-010, 2026-11-28). Covered by `tests/TechieRag.Tests/Llm/CutOffToolCallTests.cs`.
+
+**Runtime:** `not run` against a live service. Each test feeds the vendor's own stream shape through a stub handler.
+
+**Call chain:** `AnthropicLlmProvider.ChatStreamEventsAsync` → `AnthropicStreamState.Apply` → `StopBlock` (arguments not whole JSON: held) → `TakeHeldToolCall` (emitted only when the stop reason is not the limit) → `IncompleteToolCall` → `LlmStreamEvent.FromCompleted`. OpenAI-style: `OpenAIStreamReader.ReadAsync` → `OutputLimit.IsReached(finishReason)` → calls without whole JSON go to `IncompleteToolCall`. Agent loop: `AgentLoopRunner.StreamedTurn.ToResponse` copies it to `LlmResponse.IncompleteToolCall`.
+
+| File and line | Function | Watch | Expected value |
+|---|---|---|---|
+| `src/TechieRag/Llm/AnthropicStreamState.cs:171` | `StopBlock` | `toolCall.ArgumentsJson` | not whole JSON: held, no event |
+| `src/TechieRag/Llm/AnthropicStreamState.cs:181` | `IncompleteToolCall` | `StopReason` | `max_tokens` gives the held or open call |
+| `src/TechieRag/Llm/AnthropicLlmProvider.cs:260` | `ChatStreamEventsAsync` | `state.IncompleteToolCall` | on the `Completed` event |
+| `src/TechieRag/Llm/OpenAIStreamReader.cs:82` | `ReadAsync` | `cutOff` | true for `length` |
+| `src/TechieRag/Services/AgentLoopRunner.cs:384` | `ToResponse` | `IncompleteToolCall` | the completed event's call |
+
+### Mail HTML and the UID after a move: `ParsedMailMessage.Html`, `MailActionResult.NewUid` (`TechieRag`)
+
+![The sample's ingestion screen, where mail is brought in; it predates this change](screenshots/TechieRag/ingestion.png)
+
+REQ-RAG-178 (Sevak TR-RAG-066, 2026-11-28). Covered by `tests/TechieRag.Tests/Connectors/Email/ParsedMailHtmlTests.cs` and the `REQ-RAG-178` tests in `ImapMailActionsTests.cs`.
+
+**Runtime:** `not run` against a live IMAP server. A scripted server sends `COPYUID` both ways RFC 4315 and RFC 6851 allow.
+
+**Call chain:** `MimeParser.Parse` → `ReadPart` (a `text/html` part decoded into `htmls`) → `Html`. `ImapMailActions.ApplyAsync` → `ExecuteAsync` → the first command's OK → `ReadCopyUid` (untagged lines, then the completion) → `MailActionResult.NewUid`, `NewUidValidity`.
+
+| File and line | Function | Watch | Expected value |
+|---|---|---|---|
+| `src/TechieRag/Connectors/Email/MimeParser.cs:91` | `Parse` | `htmls` | the decoded HTML parts |
+| `src/TechieRag/Connectors/Email/ImapMailActions.cs:533` | `ExecuteAsync` | `index`, `entry.Strategy` | 0 and a move strategy |
+| `src/TechieRag/Connectors/Email/ImapMailActions.cs:567` | `ReadCopyUid` | `match.Groups[3]` | one UID, the target folder's |
 
 ## Cross-cutting flows
 

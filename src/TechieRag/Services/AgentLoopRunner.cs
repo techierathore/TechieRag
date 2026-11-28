@@ -381,6 +381,7 @@ public class AgentLoopRunner
             ToolCalls = toolCalls.Count > 0 ? toolCalls : null,
             Usage = completed?.Usage ?? new TokenUsage { ModelName = provider.ModelName, ProviderName = provider.Name },
             FinishReason = completed?.FinishReason ?? (toolCalls.Count > 0 ? "tool_calls" : "stop"),
+            IncompleteToolCall = completed?.IncompleteToolCall,
             ModelName = completed?.ModelName ?? provider.ModelName
         };
     }
