@@ -8,8 +8,11 @@
 # server, which is exactly the gap this job exists to close.
 name: Live PostgreSQL
 
+# Push runs only on main. On dev the pull request run is the check; running both for one commit
+# doubled the Mac jobs on 24 Dec 2026 and GitHub cancelled the ones that got no Mac machine.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
