@@ -19,9 +19,9 @@
     <PackageProjectUrl>https://github.com/techierathore/TechieRag</PackageProjectUrl>
     <RepositoryUrl>https://github.com/techierathore/TechieRag.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <!-- Not packed in 1.0: the publish workflows run on Ubuntu and cannot build the Mac native libraries.
-         Apps reference the project until a macOS publish job exists (Architecture §3.3, "Not built yet"). -->
-    <IsPackable>false</IsPackable>
+    <!-- REQ-FN-072 / BRD-241: packed and published by the macOS job of both publishing workflows, at the tag's
+         version; the Ubuntu jobs cannot build the Mac native libraries, so they never pack this project. -->
+    <IsPackable>true</IsPackable>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
@@ -37,6 +37,8 @@
 
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <!-- Copies the native files beside the referencing program (H3 reads its shader from the program folder). -->
+    <None Update="buildTransitive/TechieRag.Media.targets" Pack="true" PackagePath="buildTransitive/" />
   </ItemGroup>
 
   <ItemGroup>

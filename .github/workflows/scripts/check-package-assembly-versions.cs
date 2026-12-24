@@ -11,6 +11,8 @@
 // consumer's FileNotFoundException at run time. The workflows now pass the version to every step, and
 // this check reads the packed assemblies themselves, so no future build path can repeat it unseen.
 //
+// A TechieRag.Media package must also hold its three native files under runtimes/osx-arm64/native (REQ-FN-072).
+//
 // Exit 0 every assembly matches · 1 a mismatch (each printed as a ::error:: line) · 2 bad arguments.
 using System.IO.Compression;
 using System.Reflection.Metadata;
@@ -45,6 +47,20 @@ var checkedCount = 0;
 foreach (var package in packages)
 {
     using var zip = ZipFile.OpenRead(package);
+
+    // REQ-FN-072: TechieRag.Media is useless without its native engines; a package packed where they were not
+    // built (any machine but Apple Silicon macOS) must never ship.
+    if (Path.GetFileName(package).StartsWith("TechieRag.Media.", StringComparison.OrdinalIgnoreCase))
+    {
+        foreach (var native in new[] { "libtechierag_h3.dylib", "h3_shaders.metal", "libtechierag_sd.dylib" })
+        {
+            if (zip.GetEntry($"runtimes/osx-arm64/native/{native}") is null)
+            {
+                failures.Add($"{Path.GetFileName(package)}: runtimes/osx-arm64/native/{native} is missing");
+            }
+        }
+    }
+
     var assemblies = zip.Entries.Where(entry => entry.FullName.StartsWith("lib/", StringComparison.OrdinalIgnoreCase)
         && entry.Name.StartsWith("TechieRag", StringComparison.OrdinalIgnoreCase)
         && entry.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)).ToList();
