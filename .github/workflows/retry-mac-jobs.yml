@@ -1,0 +1,56 @@
+# Starts a Mac job again when GitHub gave it no machine (24 Dec 2026, runs 51582146868 and 51622599539).
+#
+# GitHub cancels a job that waits 15 minutes for a macos-26 machine ("The job was not acquired by Runner of
+# type hosted even after multiple attempts"). The job never ran, so nothing is wrong with the code, and a push
+# to main should still publish without anyone pressing "Re-run". When one of the workflows below ends without
+# success after a push, this looks at its jobs. If a job was cancelled before any machine took it, this waits
+# five minutes and re-runs the failed jobs of that run, up to three times; publish-github is among them, so
+# TechieRag.Media is published on the try that gets a machine. A job that ran and failed is never retried
+# here: that is a real failure, and the run page shows its reason.
+#
+# GitHub runs this file from the default branch (main), whatever branch the watched run was on.
+name: Retry Mac jobs that got no machine
+
+on:
+  workflow_run:
+    workflows: ["Build and Publish NuGet Packages", "Probe (four heads)"]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    name: Retry jobs that never started
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'success'
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      WORKFLOW: ${{ github.event.workflow_run.name }}
+      MAX_ATTEMPTS: 4
+    steps:
+      - name: Find jobs GitHub gave no machine, and start them again
+        run: |
+          set -euo pipefail
+          # A job that never got a machine is cancelled and has no runner name.
+          starved=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "cancelled" and ((.runner_name // "") == "")) | .name')
+          if [ -z "$starved" ]; then
+            echo "Run $RUN_ID ($WORKFLOW, try $ATTEMPT): every job got a machine, so its failure is real and is not retried." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          names=$(echo "$starved" | paste -sd, - | sed 's/,/, /g')
+          if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
+            echo "::error title=No Mac machine after $ATTEMPT tries::$WORKFLOW run $RUN_ID: GitHub gave no machine to $names on $ATTEMPT tries. Press Re-run failed jobs on that run when GitHub has Macs again."
+            exit 1
+          fi
+          echo "::notice title=Starting again: no machine::$WORKFLOW run $RUN_ID, try $ATTEMPT: GitHub gave no machine to $names. Try $(( ATTEMPT + 1 )) starts in 5 minutes."
+          echo "Run $RUN_ID ($WORKFLOW, try $ATTEMPT): no machine for $names. Re-running its failed jobs in 5 minutes." >> "$GITHUB_STEP_SUMMARY"
+          sleep 300
+          gh run rerun "$RUN_ID" --failed
+          echo "Re-run started: https://github.com/$GH_REPO/actions/runs/$RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"

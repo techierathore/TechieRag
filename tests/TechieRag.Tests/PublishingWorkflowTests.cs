@@ -252,6 +252,69 @@ public class PublishingWorkflowTests
     }
 
     /// <summary>
+    /// REQ-FN-072: a push to main publishes the seven Ubuntu packages even when the Mac job got no machine
+    /// (run 51622599539, 24 Dec 2026, published nothing). publish-github runs whenever the build job passed, and
+    /// its last step fails the run and names the reason when TechieRag.Media did not come.
+    /// </summary>
+    [Fact(DisplayName = "REQ-FN-072 UbuntuPackagesPublishWithoutAMac")]
+    public void UbuntuPackagesPublishWithoutAMac()
+    {
+        var pushing = Jobs(ReadRepoFile(InternalWorkflow))["publish-github"];
+        var condition = Regex.Match(pushing, @"^    if:\s*(.+)$", RegexOptions.Multiline).Groups[1].Value;
+
+        Assert.StartsWith("always() && needs.build.result == 'success'", condition, StringComparison.Ordinal);
+        var push = pushing.IndexOf("dotnet nuget push", StringComparison.Ordinal);
+        var verdict = pushing.IndexOf("MEDIA: ${{ needs.build-media.result }}", StringComparison.Ordinal);
+        Assert.True(push > 0 && verdict > push, "The Media verdict must come after the push.");
+        Assert.Contains("::error title=TechieRag.Media not published::", pushing[verdict..], StringComparison.Ordinal);
+        Assert.Contains("exit 1", pushing[verdict..], StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// REQ-FN-072: a job GitHub gave no machine is started again without the owner pressing anything.
+    /// retry-mac-jobs.yml watches both workflows that ask for a Mac on a push, picks only cancelled jobs with
+    /// no runner (a job that ran and failed is a real failure), waits, re-runs the failed jobs, and stops after
+    /// a fixed number of tries with a note on the run page.
+    /// </summary>
+    [Fact(DisplayName = "REQ-FN-072 MacJobWithNoMachineIsStartedAgain")]
+    public void MacJobWithNoMachineIsStartedAgain()
+    {
+        var retry = ReadRepoFile(".github/workflows/retry-mac-jobs.yml");
+        var watched = Regex.Match(retry, @"workflows:\s*\[(.+)\]").Groups[1].Value;
+        foreach (var path in new[] { InternalWorkflow, ".github/workflows/probe.yml" })
+        {
+            var name = Regex.Match(ReadRepoFile(path), @"^name:\s*(.+)$", RegexOptions.Multiline).Groups[1].Value.Trim();
+            Assert.Contains("\"" + name + "\"", watched, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("actions: write", retry, StringComparison.Ordinal);
+        Assert.Contains("github.event.workflow_run.event == 'push'", retry, StringComparison.Ordinal);
+        Assert.Contains("select(.conclusion == \"cancelled\" and ((.runner_name // \"\") == \"\"))", retry, StringComparison.Ordinal);
+        Assert.Matches(new Regex(@"MAX_ATTEMPTS: \d+"), retry);
+        Assert.Contains("::error title=No Mac machine after", retry, StringComparison.Ordinal);
+        Assert.Contains("gh run rerun \"$RUN_ID\" --failed", retry, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// REQ-FN-072: the native build writes to files on the machine, so both Mac jobs run watch-native-build.sh
+    /// beside the build to show where it is on the run page, and print the log's last lines when the build
+    /// fails or the job is cancelled at its time limit.
+    /// </summary>
+    [Fact(DisplayName = "REQ-FN-072 MacBuildShowsWhereItIs")]
+    public void MacBuildShowsWhereItIs()
+    {
+        Assert.True(File.Exists(Path.Combine(RepoRoot(), ".github/workflows/scripts/watch-native-build.sh")));
+        foreach (var (path, job) in new[] { (InternalWorkflow, "build-media"), (PublicWorkflow, "media") })
+        {
+            var media = Jobs(ReadRepoFile(path))[job];
+            var watch = media.IndexOf("bash .github/workflows/scripts/watch-native-build.sh", StringComparison.Ordinal);
+            Assert.True(watch > 0 && watch < media.IndexOf("dotnet build", StringComparison.Ordinal), $"{path}: the watcher must start before the build");
+            Assert.Contains("trap 'kill $watcher", media, StringComparison.Ordinal);
+            Assert.Contains("if: failure() || cancelled()", media, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
     /// REQ-FN-072 / BRD-241: the TechieRag.Media package carries the three native files under
     /// <c>runtimes/osx-arm64/native</c> and a <c>buildTransitive</c> targets file that copies them beside the
     /// referencing program; the pack-time check refuses a media package without them.
