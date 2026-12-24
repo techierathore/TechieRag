@@ -114,7 +114,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li><a href="#component-map">3. Component map</a></li>
         <li class="h3"><a href="#typed-streaming-and-the-agent-layer-brd-110-brd-111-brd-83-85-2026-09-24">3.1 Typed streaming and the agent layer (BRD-110, BRD-111, BRD-83…85; 2026-09-24)</a></li>
         <li class="h3"><a href="#techierag-local-brd-96-109-adr-014-2026-09-24">3.2 TechieRag.Local (BRD-96…109, ADR-014; 2026-09-24)</a></li>
-        <li class="h3"><a href="#techierag-media-brd-235-240-2026-12-24">3.3 TechieRag.Media (BRD-235…240; 2026-12-24)</a></li>
+        <li class="h3"><a href="#techierag-media-brd-235-241-2026-12-24">3.3 TechieRag.Media (BRD-235…241; 2026-12-24)</a></li>
         <li><a href="#data-model">4. Data model</a></li>
         <li><a href="#cross-cutting">5. Cross-cutting</a></li>
         <li><a href="#decisions-log">6. Decisions log</a></li>
@@ -134,7 +134,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li><a href="#component-map">3. Component map</a></li>
         <li class="h3"><a href="#typed-streaming-and-the-agent-layer-brd-110-brd-111-brd-83-85-2026-09-24">3.1 Typed streaming and the agent layer (BRD-110, BRD-111, BRD-83…85; 2026-09-24)</a></li>
         <li class="h3"><a href="#techierag-local-brd-96-109-adr-014-2026-09-24">3.2 TechieRag.Local (BRD-96…109, ADR-014; 2026-09-24)</a></li>
-        <li class="h3"><a href="#techierag-media-brd-235-240-2026-12-24">3.3 TechieRag.Media (BRD-235…240; 2026-12-24)</a></li>
+        <li class="h3"><a href="#techierag-media-brd-235-241-2026-12-24">3.3 TechieRag.Media (BRD-235…241; 2026-12-24)</a></li>
         <li><a href="#data-model">4. Data model</a></li>
         <li><a href="#cross-cutting">5. Cross-cutting</a></li>
         <li><a href="#decisions-log">6. Decisions log</a></li>
@@ -346,9 +346,9 @@ internal interface ILocalLlmModel : ILocalTokenizer   // CountTokens(text): spec
 <p><strong>Load path (lazy; <code>LoadAsync</code> pre-loads).</strong> Pick the runtime (<code>LocalRuntimeSelector.ForCurrentPlatform()</code>: <code>OnnxGenAiRuntime</code> on Windows and Linux x64/Arm64, Apple-silicon macOS, Android, iOS and Mac Catalyst; null on an Intel Mac (no native library), so a load throws <code>PlatformNotSupportedException</code>) → pick the model's file set for that format (one per model; without a default address, missing files need <code>TECHIERAG_MODEL_BASE_URL</code>) → if files are missing, <code>MemoryGate</code> first (BRD-185) → <code>LocalModelStore.EnsureAsync</code>: terms (<code>LocalLlmOptions.TermsAccepted</code> or <code>ConfirmTermsAsync</code>; otherwise <code>LocalModelTermsNotAcceptedException</code> carrying the terms URL, no request sent) → <code>ModelDownloadService.DownloadAsync</code> (size first, <code>.part</code> resume, progress; mirror <code>TECHIERAG_MODEL_BASE_URL</code>) → SHA-256 against the catalog (mismatch deletes; <code>.techierag-verified</code> avoids re-hashing) → <code>MemoryGate</code> (weights + cache × context + 256 MB against free memory; <code>LocalModelMemoryException</code>) → <code>runtime.Load</code>. Pre-download reads (BRD-185): <code>IsRuntimeAvailable</code>, <code>EstimateRequiredMemoryBytes</code>, <code>AvailableMemory.Read()</code>.</p>
 <p><strong>Pictures (BRD-203…209).</strong> <code>LocalLlmProvider</code> implements the core's <code>IMultimodalLlmProvider</code>. <code>LocalModel.ReadsImages</code> comes from <code>genai_config.json</code> (<code>vision</code>); <code>OnnxGenAiModel</code> runs image turns through <code>MultiModalProcessor</code>, and a text-only model throws.</p>
 <p><strong>Core side (additive).</strong> <code>LlmSource.Local</code>; <code>LlmConnectorCatalog</code> row <code>local</code> (no endpoint, no key, no prefixes, so only <code>local/&lt;model&gt;</code> routes there); <code>LlmProviderFactory</code> and <code>TechieRagBuilder.CreateLlmProviderFromConfig</code> arms call <code>LocalLlmProviderRegistry.Create</code>, which <code>LocalLlm.Register()</code> fills (every <code>UseLocalLlm()</code> overload calls it).</p>
-<h3 id="techierag-media-brd-235-240-2026-12-24"><a id="33-techieragmedia-brd-235240-2026-12-24"></a>3.3 <code>TechieRag.Media</code> (BRD-235…240; 2026-12-24)<a class="anchor-link" href="#techierag-media-brd-235-240-2026-12-24">#</a></h3>
+<h3 id="techierag-media-brd-235-241-2026-12-24"><a id="33-techieragmedia-brd-235241-2026-12-24"></a>3.3 <code>TechieRag.Media</code> (BRD-235…241; 2026-12-24)<a class="anchor-link" href="#techierag-media-brd-235-241-2026-12-24">#</a></h3>
 <p><code>MediaGenerator</code>: <code>GeneratePictureAsync</code> writes a PNG, <code>GenerateVideoAsync</code> an MP4 with sound, <code>EnsureModelAsync</code> only downloads; progress through <code>IProgress&lt;MediaProgress&gt;</code>. All in the app's process; H3 starts only FFmpeg.</p>
-<p><strong>Carried engines.</strong> TechieRag carries no llama.cpp (<code>TechieRag.Local</code> uses ONNX Runtime GenAI), so "carried like llama.cpp" means: sources in the repository, a thin C entry point, one native library each, called by <code>DllImport</code>, built by the target <code>BuildTechieRagMediaNative</code>.</p>
+<p><strong>Carried engines.</strong> Sources in the repository, one library each, built by <code>BuildTechieRagMediaNative</code>.</p>
 <table>
 <thead><tr><th>Engine</th><th>Source</th><th>Where it came from</th><th>Licence</th><th>Built by</th></tr></thead>
 <tbody>
@@ -356,10 +356,11 @@ internal interface ILocalLlmModel : ILocalTokenizer   // CountTokens(text): spec
 <tr><td>stable-diffusion.cpp pictures</td><td><code>native/stable-diffusion.cpp/</code> with <code>ggml/</code></td><td><code>https://github.com/leejet/stable-diffusion.cpp</code> tag <code>master-1292-3375dd8</code>; ggml <code>leejet/ggml</code> <code>a40bdf15</code>, the pinned submodule</td><td>MIT</td><td><code>cmake</code> (<code>PATH</code> or <code>TECHIERAG_CMAKE</code>) → <code>libtechierag_sd.dylib</code></td></tr>
 </tbody>
 </table>
-<p><strong>How h3 runs.</strong> <code>h3_load_dir</code> reads only safetensors headers; <code>h3_generate</code> loads and frees each phase in turn (encoders, Qwen3-VL text encoder, DiT denoising, decoders, FFmpeg). Reference pictures and voices select Ref2VA. Patches (<code>TechieRag patch</code>): shader path from <code>H3_SHADER_PATH</code>; FL2VA transformer optional.</p>
+<p><strong>How h3 runs.</strong> <code>h3_generate</code> loads and frees each phase in turn; references select Ref2VA. Patches: shader path from <code>H3_SHADER_PATH</code>; FL2VA transformer optional.</p>
 <p><strong>Models.</strong> <code>HuggingFaceDownloader</code> fills <code>&lt;ModelRoot&gt;/media/&lt;model&gt;/</code>: resumable, SHA-256 checked, token only to huggingface.co, identical files hard-linked. Talking model: Ref2VA plus shared encoders, 144 GB (h3 reads only BF16). Pictures: SD-Turbo, 5.2 GB.</p>
 <p><strong>Memory.</strong> <code>VideoRequest.LowMemory</code> (default) streams the transformer from disk; one generation at a time.</p>
-<p><strong>Not built yet.</strong> A NuGet package (Ubuntu publish jobs cannot build Mac libraries); other platforms; other picture models; first-frame video; cancelling a picture.</p>
+<p><strong>Package (BRD-241).</strong> A macOS job in each publishing workflow packs it at the tag's version; natives under <code>runtimes/osx-arm64/native/</code>, copied beside the program by <code>buildTransitive/TechieRag.Media.targets</code>; the pack check requires them.</p>
+<p><strong>Not built yet.</strong> Other platforms; other picture models; first-frame video; cancelling a picture.</p>
 <h2 id="data-model"><a id="4-data-model"></a>4. Data model<a class="anchor-link" href="#data-model">#</a></h2>
 <p>The library owns no schema of its own beyond the tables its stores create on first use. Every store uses <code>IF NOT EXISTS</code> DDL; none records a schema version (Open question 6).</p>
 <div class="diagram">
@@ -532,6 +533,7 @@ internal interface ILocalLlmModel : ILocalTokenizer   // CountTokens(text): spec
 <tr><td>2026-12-24</td><td>Carry antirez/h3.c and stable-diffusion.cpp (with ggml) as source, built by the package; two h3 patches</td><td>No separate model program allowed (§3.3)</td><td>planned (BRD-238)</td></tr>
 <tr><td>2026-12-24</td><td>H3 Ref2VA + shared encoders (144 GB); SD-Turbo for pictures</td><td>h3 reads only BF16; references select Ref2VA; SD-Turbo is small and open</td><td>planned (BRD-235, BRD-237)</td></tr>
 <tr><td>2026-12-24</td><td>Own <code>HuggingFaceDownloader</code>, not <code>ModelDownloadService</code></td><td>Needs a token and shared-file links</td><td>planned (BRD-237)</td></tr>
+<tr><td>2026-12-24</td><td>Publish <code>TechieRag.Media</code> from macOS jobs</td><td>Ubuntu cannot build Mac libraries</td><td>planned (BRD-241)</td></tr>
 </tbody>
 </table>
 <h2 id="module-responsibilities"><a id="7-module-responsibilities"></a>7. Module responsibilities<a class="anchor-link" href="#module-responsibilities">#</a></h2>

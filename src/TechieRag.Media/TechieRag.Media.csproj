@@ -38,7 +38,7 @@
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <!-- Copies the native files beside the referencing program (H3 reads its shader from the program folder). -->
-    <None Update="buildTransitive/TechieRag.Media.targets" Pack="true" PackagePath="buildTransitive/" />
+    <None Update="buildTransitive/TechieRag.Media.targets" Pack="true" PackagePath="buildTransitive/TechieRag.Media.targets" />
   </ItemGroup>
 
   <ItemGroup>

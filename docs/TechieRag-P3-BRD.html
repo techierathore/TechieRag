@@ -553,6 +553,12 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </li>
 </ul>
 </li>
+<li><strong>BRD-241</strong> — <code>TechieRag.Media</code> shall ship as a NuGet package with the other TechieRag packages, at the version the tag sets: a macOS (Apple Silicon) job in both publishing workflows builds its native libraries, packs them under <code>runtimes/osx-arm64/native</code> and publishes the package with the others, which stay on Ubuntu; a project that references the package gets the native files beside its program with no step of its own; the pack-time version check covers the package and refuses it without its native files <em>(owner, through Jarvis, 2026-12-24 10:05, for TrStudio; REQ-FN-072)</em> <em>Screen:</em> Picture and video models
+<ul>
+<li><em>Acceptance:</em> When a developer references TechieRag.Media from a package folder on Picture and video models, then the native files sit beside the program and MediaGenerator loads them.
+</li>
+</ul>
+</li>
 </ul>
 <h2 id="development-status"><a id="5-development-status"></a>5. Development status<a class="anchor-link" href="#development-status">#</a></h2>
 <p>Written by the status gate after every build, verify and handoff; not by hand.</p>
@@ -570,7 +576,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <tr><td>Image generation (<code>IImageGenerationProvider</code>, <code>GenerateImageAsync</code>)</td><td>3</td><td>2</td><td>1</td><td>Partial</td></tr>
 <tr><td>Built-in model JSON</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
 <tr><td>Mail actions</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
-<tr><td>Picture and video models (<code>MediaGenerator</code>, <code>PictureRequest</code>, <code>VideoRequest</code>, <code>MediaProgress</code>, <code>MediaResult</code>, package <code>TechieRag.Media</code>)</td><td>6</td><td>6</td><td>0</td><td>Done</td></tr>
+<tr><td>Picture and video models (<code>MediaGenerator</code>, <code>PictureRequest</code>, <code>VideoRequest</code>, <code>MediaProgress</code>, <code>MediaResult</code>, package <code>TechieRag.Media</code>)</td><td>7</td><td>7</td><td>0</td><td>Done</td></tr>
 </tbody>
 </table>
 <h2 id="where-the-rest-lives"><a id="6-where-the-rest-lives"></a>6. Where the rest lives<a class="anchor-link" href="#where-the-rest-lives">#</a></h2>

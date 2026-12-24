@@ -8,7 +8,7 @@
 
 ## Summary
 
-- 0 blockers, 2 majors, 9 minors, 0 nice-to-haves; 10 closed, 1 open
+- 0 blockers, 2 majors, 10 minors, 0 nice-to-haves; 10 closed, 2 open
 - Last consolidated: 2026-12-24
 
 11 entries: 0 blocking now, 1 open (TF-011), 10 closed (TF-001 to TF-004 on 2026-10-06; TF-005 to TF-010 on 2026-11-08).
@@ -270,3 +270,13 @@ All three fixes ship in **TechieFlow v1.2.0**. They are already in this project'
 | ID | Fix | Check it here |
 |---|---|---|
 | TF-001 | Fixed upstream in `tf_feedback.py`. This is the reader behind `tf-feedback.sh`, the self-check at `tf-phase.sh start`, and the status file's feedback lines. Five changes. (1) A "## Replies from …" section is split into its "### " blocks, and each is its own reply with its own date. (2) "All others fixed" covers only entries up to the highest id in its own line, and never the ids that line names, because those are the exceptions ("Open: TR-RAG-001 …; TR-RAG-002. All others fixed" fixes neither). A sentence that names no id still takes its block's ids, as before. (3) In a line that says both open and fixed, the fixed mark is read clause by clause (split at a sentence end, `;` and `·`). "1 OPEN: TR-RAG-001; 2 FIXED: TR-RAG-005" fixes 005 only. A "fixed" clause with no id answers the clause just before it ("TR-RAG-010: … Fixed in 1.1.2."). Shorthand names every id it covers: `TR-RAG-028/029/030`, `TR-RAG-031..034`, `TR-RAG-027…030`. (4) An entry's heading is read for its mark: "— **fixed upstream 2026-10-03**" is fixed, and "— ✅ **FIXED 2026-08-01**" or "✅ RESOLVED" is closed. (5) Code, inline code and double-quoted phrases are never read as a mark. Regression case `tr_001` fails 10 of 10 against the reader you had (it read every entry fixed) and passes now. Miss `MISS-TechieFlow-20261006-04`. | Proved on `Sevak/docs/Sevak-TechieRag-Feedback.md`, on a copy with a dated block naming TR-RAG-048 added under "Replies from TechieRag": TR-RAG-047 stays open and TR-RAG-048 reads fixed. **Know this before you look:** on Sevak's real file the counts change from 1 open · 38 fixed · 7 closed to 22 open · 15 fixed · 9 closed (TR-RAG-047 was already open). The 21 entries that went from fixed back to open (TR-RAG-001, 002, 009–016, 020–023, 026, 035, 036, 039, 040, 042, 043) have no fix written anywhere: not in their headings, their opening lines, or any reply. Only the July "All others fixed app-side" line had covered them. Five of them say **OPEN** in their own heading (020, 021, 022, 026, 035). TR-RAG-041 and 045 now read closed from the "✅ **FIXED**" in their headings. Across all 46 feedback files in the owner's 18 projects, nothing else changes except two `TR-001` entries whose headings say "✅ RESOLVED", which now read closed. To check: `bash .tfcore/utils/tf-feedback.sh Sevak` in Sevak. If any of those 20 is fixed in fact, write that in its entry or in a dated reply block naming it, and it will read fixed. You can move the TR-RAG-048 reply back under "Replies from TechieRag"; TR-RAG-047 stays open. |
+
+### TF-012 — the Stop hook asks to remove the probe app's preferences file, and the run guard refuses the only way to remove it
+
+- **Severity:** minor
+- **Blocks:** no — the file holds one window position of the test app; the run finished and the file is named for the owner.
+- **Repro:** in TechieRag, `tf-verify-boot.sh start` (it boots `samples/TechieRag.Probe`, net10.0-maccatalyst), then `stop`, then end the turn. `guard-status-html.sh` refuses: "LEFT outside /Users/techierathore/Library/Preferences/com.techierathore.techierag.probe.plist … Remove each (tf-resources.sh cleanup)". `tf-resources.sh cleanup` prints `0 removed, 0 already gone, 0 left`; `defaults delete com.techierathore.techierag.probe` is refused by `guard-run.sh` ("`defaults delete` changes this machine").
+- **Expected:** the boot keeps the probe app's preferences inside the project, or its `stop` removes what it made, or `cleanup` removes it; no hook demands a step another hook forbids.
+- **Actual:** the file stays (`NSWindow Frame MainSceneWindow` only); the Stop hook keeps refusing, and `forget` would record a removal that did not happen.
+- **Encountered in:** `*triage-and-fix TechieRag` (TechieRag.Media package, REQ-FN-072), the chained `*verify`, 2026-12-24.
+- **Workaround:** none taken; the file is left in place and named in the closing message.

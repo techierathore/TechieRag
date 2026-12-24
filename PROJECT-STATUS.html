@@ -130,7 +130,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <tbody>
 <tr><th>project</th><td>TechieRag</td></tr>
 <tr><th>last_updated</th><td>2026-12-24</td></tr>
-<tr><th>current_phase</th><td>Phase 3 of 3 (Consumer feedback from Sevak) · Release — handoff done, 49 of 50 verified, 1 not applicable</td></tr>
+<tr><th>current_phase</th><td>Phase 3 of 3 (Consumer feedback from Sevak) · Release — handoff done, 50 of 51 verified, 1 not applicable</td></tr>
 <tr><th>last_verified_build</th><td>PASS</td></tr>
 <tr><th>last_verified_date</th><td>2026-12-24</td></tr>
 </tbody>
@@ -149,7 +149,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
       </ol>
     </div>
 <h2 id="where-i-am">Where I am<a class="anchor-link" href="#where-i-am">#</a></h2>
-<p>Phase 3 of 3 (Consumer feedback from Sevak). The picture and talking-clip models (REQ-RAG-179 to REQ-RAG-184) are Verified on 24 December, with two real short clips made by the tests. The database tests now use a test database of their own, and live tests read the test settings file, not environment variables. All 1,613 tests pass (84 skipped). Nothing is committed.</p>
+<p>Phase 3 of 3 (Consumer feedback from Sevak). <code>TechieRag.Media</code> is now a NuGet package (REQ-FN-072, Verified): a macOS job in both publishing workflows packs it at the tag's version with its native files. Proven on this Mac: eight packages packed, and a console program fed only from them loads both native libraries. The macOS jobs have not run on GitHub yet; the first tag proves them. Nothing is committed.</p>
 <h2 id="next-command-to-run">Next command to run<a class="anchor-link" href="#next-command-to-run">#</a></h2>
 <p>Claude Code:</p>
 <pre><code>(owner) commit, then build and publish the package — its shipped documents are current; no agent command</code></pre>
@@ -173,9 +173,11 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </ul>
 <h2 id="known-blockers">Known blockers<a class="anchor-link" href="#known-blockers">#</a></h2>
 <ul>
+<li>The macOS publish jobs (REQ-FN-072) cannot run on this Mac; they are unproven until the owner's first tag.
+</li>
 <li>REQ-RAG-044 (phase 2) fell to Needs re-verify: its live PostgreSQL tests skip on this Mac (no PostgreSQL, no Docker), so the new per-run test database (<code>TestDatabase</code>) has not yet run against a real server.
 </li>
-<li><code>TechieRag.Media</code> builds only on Apple Silicon macOS and needs cmake (<code>TECHIERAG_CMAKE</code>, the binary at <code>tests/.artifacts/tools/cmake-py/cmake/data/bin/cmake</code>); it is not packed to NuGet yet (<code>IsPackable=false</code>).
+<li>Building <code>TechieRag.Media</code> locally needs cmake (<code>TECHIERAG_CMAKE</code>, the binary at <code>tests/.artifacts/tools/cmake-py/cmake/data/bin/cmake</code>).
 </li>
 <li>Values once set as environment variables for live tests must now go in <code>tests/verify/testsettings.Local.json</code> under <code>Live</code> (see the UsageGuide test users table).
 </li>
@@ -187,11 +189,11 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <table>
 <thead><tr><th>Date</th><th>Phase</th><th>Result</th><th>Status table</th></tr></thead>
 <tbody>
-<tr><td>2026-11-19</td><td>verify-phase</td><td>40/42 Verified</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-11-19</td><td>amend-docs</td><td>40/41 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-11-28</td><td>triage-and-fix + handoff + amend-docs</td><td>43/44 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-12-24</td><td>amend-docs</td><td>43/50 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-12-24</td><td>triage-and-fix</td><td>49/50 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
+<tr><td>2026-12-24</td><td>triage-and-fix</td><td>50/51 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 </tbody>
 </table>
 <h2 id="library-feedback-summary">Library feedback summary<a class="anchor-link" href="#library-feedback-summary">#</a></h2>
@@ -210,7 +212,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </ul>
 <h2 id="deferred-future"><a id="deferred--future"></a>Deferred / future<a class="anchor-link" href="#deferred-future">#</a></h2>
 <ul>
-<li><code>TechieRag.Media</code> on Windows, Linux and Intel Macs, and a NuGet package (needs a macOS publish job).
+<li><code>TechieRag.Media</code> on Windows, Linux and Intel Macs; a Mac Catalyst head consuming the package is untried.
 </li>
 <li>A first-picture clip (H3 FL2VA): 66 GB more, or a smaller GGUF form; see the 24 Dec delivery page.
 </li>

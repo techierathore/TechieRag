@@ -196,22 +196,22 @@ internal interface ILocalLlmModel : ILocalTokenizer   // CountTokens(text): spec
 
 `MediaGenerator`: `GeneratePictureAsync` writes a PNG, `GenerateVideoAsync` an MP4 with sound, `EnsureModelAsync` only downloads; progress through `IProgress<MediaProgress>`. All in the app's process; H3 starts only FFmpeg.
 
-**Carried engines.** TechieRag carries no llama.cpp (`TechieRag.Local` uses ONNX Runtime GenAI), so "carried like llama.cpp" means: sources in the repository, a thin C entry point, one native library each, called by `DllImport`, built by the target `BuildTechieRagMediaNative`.
+**Carried engines.** Sources in the repository, one library each, built by `BuildTechieRagMediaNative`.
 
 | Engine | Source | Where it came from | Licence | Built by |
 |---|---|---|---|---|
 | MiniMax H3 video | `native/h3/` (h3.c's library files; its CLI, `linenoise` and tests left out) | `https://github.com/antirez/h3.c` `main`, fetched 2026-12-24 (files of 2026-08-11, `0.1.0-dev`), by Salvatore Sanfilippo; the 5 December "h3.c" was this or one of its forks | MIT; ccv kernels BSD-3-Clause | `make` + `clang` → `libtechierag_h3.dylib` + `h3_shaders.metal` |
 | stable-diffusion.cpp pictures | `native/stable-diffusion.cpp/` with `ggml/` | `https://github.com/leejet/stable-diffusion.cpp` tag `master-1292-3375dd8`; ggml `leejet/ggml` `a40bdf15`, the pinned submodule | MIT | `cmake` (`PATH` or `TECHIERAG_CMAKE`) → `libtechierag_sd.dylib` |
 
-**How h3 runs.** `h3_load_dir` reads only safetensors headers; `h3_generate` loads and frees each phase in turn (encoders, Qwen3-VL text encoder, DiT denoising, decoders, FFmpeg). Reference pictures and voices select Ref2VA. Patches (`TechieRag patch`): shader path from `H3_SHADER_PATH`; FL2VA transformer optional.
+**How h3 runs.** `h3_generate` loads and frees each phase in turn; references select Ref2VA. Patches: shader path from `H3_SHADER_PATH`; FL2VA transformer optional.
 
 **Models.** `HuggingFaceDownloader` fills `<ModelRoot>/media/<model>/`: resumable, SHA-256 checked, token only to huggingface.co, identical files hard-linked. Talking model: Ref2VA plus shared encoders, 144 GB (h3 reads only BF16). Pictures: SD-Turbo, 5.2 GB.
 
 **Memory.** `VideoRequest.LowMemory` (default) streams the transformer from disk; one generation at a time.
 
-**Package (BRD-241).** `TechieRag.Media` is a NuGet package at the tag's version, like the others. Ubuntu cannot build the Mac libraries, so each publishing workflow has a macOS (Apple Silicon) job that builds, tests and packs this one package and hands it to the same push as the Ubuntu-built ones. The native files sit in the package under `runtimes/osx-arm64/native/`; `buildTransitive/TechieRag.Media.targets` copies them beside the referencing program, because H3 finds `h3_shaders.metal` in `AppContext.BaseDirectory` (skipped for an `osx-*` runtime identifier, where NuGet already puts them there). `check-package-assembly-versions.cs` refuses a media package without its three native files.
+**Package (BRD-241).** A macOS job in each publishing workflow packs it at the tag's version; natives under `runtimes/osx-arm64/native/`, copied beside the program by `buildTransitive/TechieRag.Media.targets`; the pack check requires them.
 
-**Not built yet.** Other platforms (the package holds osx-arm64 only); other picture models; first-frame video; cancelling a picture.
+**Not built yet.** Other platforms; other picture models; first-frame video; cancelling a picture.
 
 ## 4. Data model
 
@@ -369,7 +369,7 @@ One row per decision. Every package added to the project has a row saying why.
 | 2026-12-24 | Carry antirez/h3.c and stable-diffusion.cpp (with ggml) as source, built by the package; two h3 patches | No separate model program allowed (§3.3) | planned (BRD-238) |
 | 2026-12-24 | H3 Ref2VA + shared encoders (144 GB); SD-Turbo for pictures | h3 reads only BF16; references select Ref2VA; SD-Turbo is small and open | planned (BRD-235, BRD-237) |
 | 2026-12-24 | Own `HuggingFaceDownloader`, not `ModelDownloadService` | Needs a token and shared-file links | planned (BRD-237) |
-| 2026-12-24 | Publish `TechieRag.Media` from a macOS job in both workflows; natives under `runtimes/osx-arm64/native`, copied beside the program by a `buildTransitive` targets file | TrStudio takes it by package reference; Ubuntu cannot build Mac libraries; H3 reads its shader from the program folder | planned (BRD-241) |
+| 2026-12-24 | Publish `TechieRag.Media` from macOS jobs | Ubuntu cannot build Mac libraries | planned (BRD-241) |
 
 ## 7. Module responsibilities
 

@@ -248,7 +248,7 @@ Written by the status gate after every build, verify and handoff; not by hand.
 | Image generation (`IImageGenerationProvider`, `GenerateImageAsync`) | 3 | 2 | 1 | Partial |
 | Built-in model JSON | 1 | 1 | 0 | Done |
 | Mail actions | 1 | 1 | 0 | Done |
-| Picture and video models (`MediaGenerator`, `PictureRequest`, `VideoRequest`, `MediaProgress`, `MediaResult`, package `TechieRag.Media`) | 6 | 6 | 0 | Done |
+| Picture and video models (`MediaGenerator`, `PictureRequest`, `VideoRequest`, `MediaProgress`, `MediaResult`, package `TechieRag.Media`) | 7 | 7 | 0 | Done |
 
 ## 6. Where the rest lives
 

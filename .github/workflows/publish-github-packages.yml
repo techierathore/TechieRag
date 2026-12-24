@@ -126,8 +126,55 @@ jobs:
           path: ./nupkgs/*.nupkg
           retention-days: 30
 
-  publish-github:
+  # REQ-FN-072 / BRD-241: TechieRag.Media carries Mac native libraries (libtechierag_h3.dylib with its Metal
+  # shader source, libtechierag_sd.dylib), which Ubuntu cannot build. This job builds, tests and packs that one
+  # package on Apple Silicon at the version the build job decided; publish-github pushes it with the others.
+  build-media:
     needs: build
+    runs-on: macos-15
+
+    env:
+      # The picture library is built with cmake; naming it makes a missing cmake fail the build, not skip.
+      TECHIERAG_CMAKE: cmake
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Take the build job's version
+        id: version
+        run: echo "version=${{ needs.build.outputs.version }}" >> $GITHUB_OUTPUT
+
+      - name: Build
+        run: |
+          dotnet build src/TechieRag.Media/TechieRag.Media.csproj --configuration Release -p:Version=${{ steps.version.outputs.version }}
+          dotnet build tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj --configuration Release -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Run tests
+        # --no-build for the same reason as the build job (TR-RAG-048 / REQ-FN-071). The live picture and clip
+        # tests skip here: no model is in the runner's model folder.
+        run: dotnet test tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj --configuration Release --no-build --verbosity normal
+
+      - name: Pack TechieRag.Media
+        run: dotnet pack src/TechieRag.Media/TechieRag.Media.csproj --configuration Release --no-build -p:Version=${{ steps.version.outputs.version }} --output ./nupkgs
+
+      - name: Check assembly versions and native files
+        run: dotnet run .github/workflows/scripts/check-package-assembly-versions.cs -- ./nupkgs ${{ steps.version.outputs.version }}
+
+      - name: Upload TechieRag.Media package as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages-media
+          path: ./nupkgs/*.nupkg
+          retention-days: 30
+
+  publish-github:
+    needs: [build, build-media]
     runs-on: ubuntu-latest
     # Run on push to main/master or on tags, also allow manual trigger
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
@@ -143,9 +190,11 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Download NuGet packages
+        # Both artifacts into one folder: nuget-packages (Ubuntu) and nuget-packages-media (macOS, REQ-FN-072).
         uses: actions/download-artifact@v4
         with:
-          name: nuget-packages
+          pattern: nuget-packages*
+          merge-multiple: true
           path: ./nupkgs
 
       - name: List downloaded packages

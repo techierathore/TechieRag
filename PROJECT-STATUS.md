@@ -1,7 +1,7 @@
 ---
 project: TechieRag
 last_updated: 2026-12-24
-current_phase: Phase 3 of 3 (Consumer feedback from Sevak) · Release — handoff done, 49 of 50 verified, 1 not applicable
+current_phase: Phase 3 of 3 (Consumer feedback from Sevak) · Release — handoff done, 50 of 51 verified, 1 not applicable
 last_verified_build: PASS
 last_verified_date: 2026-12-24
 ---
@@ -10,7 +10,7 @@ last_verified_date: 2026-12-24
 
 ## Where I am
 
-Phase 3 of 3 (Consumer feedback from Sevak). The picture and talking-clip models (REQ-RAG-179 to REQ-RAG-184) are Verified on 24 December, with two real short clips made by the tests. The database tests now use a test database of their own, and live tests read the test settings file, not environment variables. All 1,613 tests pass (84 skipped). Nothing is committed.
+Phase 3 of 3 (Consumer feedback from Sevak). `TechieRag.Media` is now a NuGet package (REQ-FN-072, Verified): a macOS job in both publishing workflows packs it at the tag's version with its native files. Proven on this Mac: eight packages packed, and a console program fed only from them loads both native libraries. The macOS jobs have not run on GitHub yet; the first tag proves them. Nothing is committed.
 
 ## Next command to run
 
@@ -38,8 +38,9 @@ Why: every row in this phase's scope is terminal and the shipped documents were 
 
 ## Known blockers
 
+- The macOS publish jobs (REQ-FN-072) cannot run on this Mac; they are unproven until the owner's first tag.
 - REQ-RAG-044 (phase 2) fell to Needs re-verify: its live PostgreSQL tests skip on this Mac (no PostgreSQL, no Docker), so the new per-run test database (`TestDatabase`) has not yet run against a real server.
-- `TechieRag.Media` builds only on Apple Silicon macOS and needs cmake (`TECHIERAG_CMAKE`, the binary at `tests/.artifacts/tools/cmake-py/cmake/data/bin/cmake`); it is not packed to NuGet yet (`IsPackable=false`).
+- Building `TechieRag.Media` locally needs cmake (`TECHIERAG_CMAKE`, the binary at `tests/.artifacts/tools/cmake-py/cmake/data/bin/cmake`).
 - Values once set as environment variables for live tests must now go in `tests/verify/testsettings.Local.json` under `Live` (see the UsageGuide test users table).
 - REQ-RAG-155 waits on OpenAI and Gemini keys in the live-test settings file.
 
@@ -49,11 +50,11 @@ Last five passes; older passes live in `docs/metrics/gates.jsonl`.
 
 | Date | Phase | Result | Status table |
 |---|---|---|---|
-| 2026-11-19 | verify-phase | 40/42 Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-11-19 | amend-docs | 40/41 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-11-28 | triage-and-fix + handoff + amend-docs | 43/44 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-12-24 | amend-docs | 43/50 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-12-24 | triage-and-fix | 49/50 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-24 | triage-and-fix | 50/51 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
 
 ## Library feedback summary
 
@@ -67,7 +68,7 @@ Last five passes; older passes live in `docs/metrics/gates.jsonl`.
 
 ## Deferred / future
 
-- `TechieRag.Media` on Windows, Linux and Intel Macs, and a NuGet package (needs a macOS publish job).
+- `TechieRag.Media` on Windows, Linux and Intel Macs; a Mac Catalyst head consuming the package is untried.
 - A first-picture clip (H3 FL2VA): 66 GB more, or a smaller GGUF form; see the 24 Dec delivery page.
 - A voice sample under 2 seconds is refused only once the run starts.
 - Cancelling a picture mid-run (no stop hook in the engine).

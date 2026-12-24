@@ -3,26 +3,28 @@
 <!-- Written by .tfcore/tasks/metrics-report.md (`*metrics`). Regenerated on demand,
      never hand-edited. Source: docs/metrics/*.jsonl (append-only) — schema at
      .tfcore/telemetry/SCHEMA.md. Figures come from `tf-metrics.sh --report .` and
-     `--report . --json` (run 2026-11-28, inside the triage-and-fix run for REQ-RAG-174, REQ-RAG-176 and REQ-RAG-178) and are not recomputed by hand.
+     `--report .` (run 2026-12-24, inside the triage-and-fix run for REQ-FN-072) and are not recomputed by hand.
      No combined first-pass rate, gate distribution, escape rate, miss rate, or
      cost-per-miss across live/backfilled, across project_type, across attribution
      confidence, or across cost attribution. -->
 
-**Snapshot as of 2026-11-28** · schema v1 · refreshed inside the `triage-and-fix` run for Sevak TR-RAG-067 and TR-RAG-066 and Chatur TR-RAG-010
+**Snapshot as of 2026-12-24** · schema v1 · stream counts refreshed inside the `triage-and-fix` run for REQ-FN-072 (TechieRag.Media as a package); the sections below keep their 2026-11-28 figures
 
 | Stream | Records |
 |---|---|
-| `runs.jsonl` | 153 live runs (4 more voided) |
-| `gates.jsonl` | 921 (0 backfilled) |
-| `sessions.jsonl` | 29 sessions (11 duplicate session ids collapsed) |
-| `commits.jsonl` | 102 commits over 46 active days |
-| `misses.jsonl` | 53 misses, 54 fix records |
+| `runs.jsonl` | 165 runs |
+| `gates.jsonl` | 1055 (0 backfilled) |
+| `sessions.jsonl` | 32 sessions |
+| `commits.jsonl` | 106 commits |
+| `misses.jsonl` | 53 misses (3 open), 54 fix records |
 
 **This repo is counted as two kinds of project.** `core-config.yaml` says `library`; ten records were written while it said `app`. The streams are never rewritten, so the two periods are reported in separate rows and never added together.
 
 **Four runs are left out of every figure**, each named void by a later record: a `build-phase` of 2026-09-25 (start time guessed), a `fix-issues` of 2026-10-29 (superseded by its full record), a `metrics-report` of 2026-11-11 (written with the handoff's start time), and a `triage-and-fix` tail of 2026-11-13 06:41:41 (written by a fix close before this run's misses were logged; the close that followed carries the fix records). All stay on the stream.
 
 ## Since the last snapshot (2026-11-13)
+
+- **2026-12-24, REQ-FN-072.** `triage-and-fix` added one row by owner request (new scope, not a miss): TechieRag.Media packed by a macOS job in both publishing workflows. REQ-FN-072 and REQ-FN-071 (its test now reads job by job) graded `Verified` by the chained verify. No miss logged.
 
 - **2026-11-28, this run.** `triage-and-fix` logged three escapes, each a new row (`spec`): REQ-RAG-174 (Sevak TR-RAG-067, the built-in model's JSON call on the Mac), REQ-RAG-176 (Chatur TR-RAG-010, a tool call cut off at the output limit) and REQ-RAG-178 (Sevak TR-RAG-066, mail HTML and the UID after a move). All three were fixed and graded `Verified` by the chained verify. Discovery: REQ-RAG-176 15.9k output tokens, REQ-RAG-178 8.6k; REQ-RAG-174's window was not measurable. Fix: 14.3k output tokens each, apportioned 1/3.
 
