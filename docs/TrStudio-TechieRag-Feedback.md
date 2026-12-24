@@ -4,13 +4,67 @@
 |---|---|
 | App | TrStudio |
 | Upstream | TechieRag |
-| Updated | 2026-11-19 (copy created in the TechieRag repository from TrStudio's `docs/TrStudio-TechieRag-Feedback.md` of 2026-11-15; TR-RAG-002 to TR-RAG-006 answered under each entry: fixed for TechieRag 1.3.0) |
+| Updated | 2026-11-19 (copy created in the TechieRag repository from TrStudio's `docs/TrStudio-TechieRag-Feedback.md` of 2026-11-15; TR-RAG-002 to TR-RAG-006 answered under each entry: fixed for TechieRag 1.3.0); 2026-12-24: the section "What TrStudio must call for pictures and talking video" added by TechieRag (BRD-235 to BRD-240) |
 
 ## Summary
 
 6 entries: 0 blocking, 0 open; TR-RAG-001 fixed upstream in 1.1.7; TR-RAG-002 to TR-RAG-006 fixed upstream on 2026-11-19 for TechieRag 1.3.0 (not yet published), not yet re-checked here. With 1.3.0 TrStudio adds the `TechieRag.PgVector` package (TR-RAG-006).
 
 Nothing is blocked. On 15 Nov 2026 TrStudio moved from 1.0.5 to TechieRag 1.1.5, the newest on nuget.org (the only source this Mac's settings list); 1.1.5 already carries TR-RAG-001's fix, `ChatMessage.UserWithImages`, though Prompt studio still posts pictures directly. TR-RAG-005 and TR-RAG-006 were checked again on 1.1.5: both are still there and are rewritten against it, each with the smallest program that shows it. TR-RAG-002 to TR-RAG-004 were not part of this check and keep their July text.
+
+## What TrStudio must call for pictures and talking video (from TechieRag, 2026-12-24)
+
+TechieRag now makes pictures and talking clips itself, in TrStudio's own process: no ComfyUI, no separate model program. TrStudio's side is a later job; this is what it will call. Package `TechieRag.Media` (new, `net10.0`, macOS on Apple Silicon for video). Not published to nuget.org yet; until then reference `src/TechieRag.Media/TechieRag.Media.csproj` from the TechieRag repository.
+
+**Make the generator once** (one per app is enough; generations in one process run one at a time):
+
+```csharp
+using TechieRag.Media;
+
+var media = new MediaGenerator(new MediaGeneratorOptions
+{
+    HuggingFaceToken = userKeyOrNull,   // optional; sent only to huggingface.co, never stored
+});
+var progress = new Progress<MediaProgress>(p => ShowProgress(p.Stage, p.Completed, p.Total));
+```
+
+**A picture** (SD-Turbo, 5.2 GB downloaded once, about 10 seconds a picture, about 5.5 GB of memory):
+
+```csharp
+MediaResult picture = await media.GeneratePictureAsync(new PictureRequest
+{
+    Prompt = "Papa in a bright living room, 3D animated family film",
+    OutputPath = Path.Combine(projectFolder, "pictures", "s1.png"),
+    // Width = 512, Height = 512, Steps = 4, Seed = 42 by default
+}, progress, cancellationToken);
+// picture.FilePath is the PNG; picture.Elapsed the time taken
+```
+
+**A talking clip** (MiniMax H3; 144 GB downloaded once into the TechieRag model folder; 480 x 864 by default):
+
+```csharp
+MediaResult clip = await media.GenerateVideoAsync(new VideoRequest
+{
+    Prompt = sceneDirection,                       // scene, action, camera, and the line in quotes
+    Pictures = [papaPicture, rivanPicture],        // Picture 1, Picture 2 in the direction
+    Voices = [papaVoiceSample],                    // 2 to 15 s each, at most 3
+    Seconds = 4.5,                                 // rounded up to 24 fps on H3's frame grid
+    OutputPath = Path.Combine(projectFolder, "clips", "s1.mp4"),
+}, progress, cancellationToken);
+// clip.FilePath is the MP4 with sound
+```
+
+**What TrStudio should know.**
+
+- **Progress.** `Stage` is `download` (counts in bytes) first, then the engine's stages (`text encoder`, `denoise`, `video VAE`, `FFmpeg` for video; `sampling`, `vae_decode` for pictures). `Total` is 0 when unknown.
+- **Downloads.** To download before the first generation (a "get the model" button), call `media.EnsureModelAsync(MediaModel.MiniMaxH3Talking, progress)`. A stopped download resumes. Files land in `<TechieRag model root>/media/<model>`; `media.GetModelDirectory(model)` says where.
+- **Cancelling.** The token cancels a download at once and a video at the engine's next step; a picture runs to its end (about 10 seconds).
+- **Errors.** A bad request (no picture, a missing file, a size that is not a multiple of 32) throws `ArgumentException` before anything downloads; an engine failure throws `MediaGenerationException` with the engine's message; video on anything but Apple Silicon macOS throws `PlatformNotSupportedException`.
+- **FFmpeg** must be installed (Homebrew's `/opt/homebrew/bin` is found without setup); the H3 engine writes the MP4 through it.
+- **Memory.** `VideoRequest.LowMemory` is on by default (the transformer read from disk block by block). Do not run a large local text model at the same time on a 64 GB Mac.
+- **Building.** On a Mac, the package builds its two native libraries itself; the picture library needs `cmake` on `PATH` (or `TECHIERAG_CMAKE`).
+
+The proof (one picture, one talking clip of reel-06 scene 1, both through these calls) is in TechieRag's `tests/.artifacts/picture-and-video-models/Delivery/index.html`.
 
 ## Entries
 

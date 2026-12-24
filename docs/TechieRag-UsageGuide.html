@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag — Usage Guide</h1>
-    <div class="sub">Last rendered: 2026-11-28</div>
+    <div class="sub">Last rendered: 2026-12-24</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#test-users">Test users</a></li>
@@ -166,7 +166,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag — Usage Guide</h1>
-    <div class="subtitle">Rendered 2026-11-28 &middot; source <code>TechieRag-UsageGuide.md</code></div>
+    <div class="subtitle">Rendered 2026-12-24 &middot; source <code>TechieRag-UsageGuide.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -236,17 +236,17 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </tbody>
 </table>
 <h2 id="test-users">Test users<a class="anchor-link" href="#test-users">#</a></h2>
-<p>The library has no users of its own; tests use credentials from the environment.</p>
+<p>The library has no users of its own. Live tests read their switches and credentials from the git-ignored <code>tests/verify/testsettings.Local.json</code> (laid over the committed <code>tests/verify/testsettings.json</code>), under the <code>Live</code> section, never from environment variables (24 Dec 2026). Example: <code>{ "Live": { "TechieRagLiveNetworkTests": "1" } }</code>.</p>
 <table>
 <thead><tr><th>#</th><th>User</th><th>Password source</th><th>Role</th><th>Exists</th></tr></thead>
 <tbody>
 <tr><td>1</td><td>none (library; no sign-in)</td><td>—</td><td>Developer running the test project</td><td>n/a</td></tr>
-<tr><td>2</td><td><code>TechieRagLiveNetworkTests=1</code></td><td>environment variable, enables the live web tests</td><td>Maintainer</td><td>set per machine</td></tr>
+<tr><td>2</td><td><code>Live:TechieRagLiveNetworkTests</code> = 1</td><td>test setting, enables the live web tests</td><td>Maintainer</td><td>set per machine</td></tr>
 <tr><td>3</td><td><code>tests/TechieRag.Tests/livetests.settings.json</code></td><td>git-ignored settings file holding <code>Postgres:ConnectionString</code>; written by <code>tests/TechieRag.Tests/livetests/start-postgres.sh</code>, which starts PostgreSQL 18 + pgvector in Docker with its own password; enables the <code>LivePostgres</code> tests (REQ-RAG-152). Also holds <code>ImageGeneration:*Key</code> and <code>Anthropic:ApiKey</code> (the <code>LiveImages</code> and <code>LiveAnthropic</code> tests, REQ-RAG-155, REQ-RAG-158). Never an environment variable</td><td>Maintainer</td><td>yes (Anthropic key added 2026-11-12)</td></tr>
 <tr><td>4</td><td>staged weights under <code>~/.cache/techierag-models/bge-reranker-v2-m3</code> and <code>bge-m3</code></td><td>files on disk; enable the live reranker and embedder tests</td><td>Maintainer</td><td>ask owner</td></tr>
-<tr><td>5</td><td><code>TechieRagLiveLocalModel</code> (optional model id) and a local model downloaded under the model root</td><td>environment variable plus files on disk; enable the live <code>TechieRag.Local</code> tests once a runtime is chosen for the platform</td><td>Maintainer</td><td>set per machine</td></tr>
-<tr><td>6</td><td><code>TechieRagOpenCodeGoKey</code></td><td>environment variable holding an OpenCode Go key; enables <code>LiveOpenCodeGoTests</code> (test-only: apps pass keys in code)</td><td>Maintainer</td><td>set per machine</td></tr>
-<tr><td>7</td><td><code>TechieRagTestGmailUser</code> + <code>TechieRagTestGmailAppPassword</code></td><td>environment variables: a DEDICATED Gmail test account (at least three INBOX messages) and its app password; enable <code>LiveGmailMailActionsTests</code>, which moves, labels and trashes real messages and puts them back</td><td>Maintainer</td><td>ask owner</td></tr>
+<tr><td>5</td><td><code>Live:TechieRagLiveLocalModel</code> (optional model id) and a local model downloaded under the model root</td><td>test setting plus files on disk; enable the live <code>TechieRag.Local</code> tests once a runtime is chosen for the platform</td><td>Maintainer</td><td>set per machine</td></tr>
+<tr><td>6</td><td><code>Live:TechieRagOpenCodeGoKey</code></td><td>test setting (Local file only) holding an OpenCode Go key; enables <code>LiveOpenCodeGoTests</code> (test-only: apps pass keys in code)</td><td>Maintainer</td><td>set per machine</td></tr>
+<tr><td>7</td><td><code>Live:TechieRagTestGmailUser</code> + <code>Live:TechieRagTestGmailAppPassword</code></td><td>test settings (Local file only): a DEDICATED Gmail test account (at least three INBOX messages) and its app password; enable <code>LiveGmailMailActionsTests</code>, which moves, labels and trashes real messages and puts them back</td><td>Maintainer</td><td>ask owner</td></tr>
 </tbody>
 </table>
 <h2 id="execution-guide">Execution guide<a class="anchor-link" href="#execution-guide">#</a></h2>
@@ -458,7 +458,7 @@ dotnet pack src/TechieRag/TechieRag.csproj -o ./local-feed -p:Version=1.0.8-loca
 </ul>
 <h3 id="data-connectors-and-web-ingestion">Data connectors and web ingestion<a class="anchor-link" href="#data-connectors-and-web-ingestion">#</a></h3>
 <ul>
-<li><strong>Sign in as:</strong> user 2 (<code>TechieRagLiveNetworkTests=1</code>) for the live cases
+<li><strong>Sign in as:</strong> user 2 (<code>Live:TechieRagLiveNetworkTests</code> = 1) for the live cases
 </li>
 <li><strong>Steps:</strong> 1) run <code>ConnectorRunner</code> with a <code>RepositoryConnector</code> against a public GitHub repository, branch <code>main</code>, glob <code>*.md</code> 2) run an <code>EmailConnector</code> against an <code>.mbox</code> file 3) ingest one URL and crawl one site with depth 1 4) attempt a fetch to <code>http://127.0.0.1/</code> through the guarded handler
 </li>
@@ -700,16 +700,17 @@ dotnet pack src/TechieRag/TechieRag.csproj -o ./local-feed -p:Version=1.0.8-loca
 </ul>
 <h2 id="automated-tests">Automated tests<a class="anchor-link" href="#automated-tests">#</a></h2>
 <pre><code>bash .tfcore/utils/tf-build.sh test tests/TechieRag.Tests/TechieRag.Tests.csproj
-TechieRagLiveNetworkTests=1 dotnet test tests/TechieRag.Tests --filter "Category=LiveNetwork"
+dotnet test tests/TechieRag.Tests --filter "Category=LiveNetwork"   # Live:TechieRagLiveNetworkTests = 1
 bash tests/TechieRag.Tests/livetests/start-postgres.sh &amp;&amp; dotnet test tests/TechieRag.Tests --filter "Category=LivePostgres"   # writes livetests.settings.json; stop-postgres.sh removes both
 bash .tfcore/utils/tf-build.sh test tests/TechieRag.Agents.Tests/TechieRag.Agents.Tests.csproj
-TechieRagLiveLmStudioModel=qwen3-8b dotnet test tests/TechieRag.Agents.Tests --filter "Category=LiveLmStudio"   # optional TechieRagLiveLmStudioEndpoint
+dotnet test tests/TechieRag.Agents.Tests --filter "Category=LiveLmStudio"   # Live:TechieRagLiveLmStudioModel = qwen3-8b; optional Live:TechieRagLiveLmStudioEndpoint
 bash .tfcore/utils/tf-build.sh test tests/TechieRag.Local.Tests/TechieRag.Local.Tests.csproj
-TechieRagLiveLocalModel=qwen2.5-0.5b-instruct dotnet test tests/TechieRag.Local.Tests --filter LiveLocalLlmTests
-TechieRagLiveHuggingFace=1 dotnet test tests/TechieRag.Local.Tests --filter LiveHuggingFaceTests   # downloads about 900 MB
-TechieRagOpenCodeGoKey=... dotnet test tests/TechieRag.Tests --filter "Category=LiveOpenCodeGo"
+dotnet test tests/TechieRag.Local.Tests --filter LiveLocalLlmTests   # optional Live:TechieRagLiveLocalModel = qwen2.5-0.5b-instruct
+dotnet test tests/TechieRag.Local.Tests --filter LiveHuggingFaceTests   # Live:TechieRagLiveHuggingFace = 1; downloads about 900 MB
+dotnet test tests/TechieRag.Tests --filter "Category=LiveOpenCodeGo"   # Live:TechieRagOpenCodeGoKey in the Local file
+dotnet test tests/TechieRag.Media.Tests --filter "DisplayName~REQ-RAG-180|DisplayName~REQ-RAG-183"   # Live:TechieRagLiveClipRun = 1; real talking clips, about 6 minutes, only with over 50% memory free
 dotnet test tests/TechieRag.Tests --filter "Category=LiveImages"   # keys in livetests.settings.json, ImageGeneration section; billed</code></pre>
-<p>Local-model live tests skip until a model is downloaded and never download; agents' LM Studio tests skip unless <code>TechieRagLiveLmStudioModel</code> is set.
+<p>Local-model live tests skip until a model is downloaded and never download; agents' LM Studio tests skip unless <code>Live:TechieRagLiveLmStudioModel</code> is set.
 1,534 xUnit tests across the three test projects (1,317 core, 184 local model, 33 agents); live tests skip with a reason when their environment is absent. All three PASS on 2026-11-13, each project run on its own, with the LivePostgres tests against PostgreSQL 18 + pgvector 0.8.6 and the live bge-m3 tests on the staged weights. The local-model conformance and live tests need about 4.6 GB of free memory for phi-3-mini; below that they are skipped with the memory gate's message, not failed.</p>
 <h2 id="known-limitations">Known limitations<a class="anchor-link" href="#known-limitations">#</a></h2>
 <ul>
@@ -848,7 +849,7 @@ dotnet test tests/TechieRag.Tests --filter "Category=LiveImages"   # keys in liv
 <tr><td style="text-align:right">50,000</td><td style="text-align:right">384</td><td style="text-align:right">690.4</td><td style="text-align:right">108.6</td><td style="text-align:right">6.4x</td><td>identical</td></tr>
 </tbody>
 </table>
-<p>Raw output: <code>tests/.artifacts/benchmarks/sqlite-search.md</code> and <code>.json</code>. Re-run: <code>TechieRagSearchBenchmark=1 dotnet test tests/TechieRag.Tests --filter SqliteSearchBenchmarkTests</code>.</p>
+<p>Raw output: <code>tests/.artifacts/benchmarks/sqlite-search.md</code> and <code>.json</code>. Re-run: set <code>Live:TechieRagSearchBenchmark</code> to 1 in <code>tests/verify/testsettings.Local.json</code>, then <code>dotnet test tests/TechieRag.Tests --filter SqliteSearchBenchmarkTests</code>.</p>
 <h3 id="the-probe-app-req-fn-056">The probe app (REQ-FN-056)<a class="anchor-link" href="#the-probe-app-req-fn-056">#</a></h3>
 <p><code>samples/TechieRag.Probe</code> is a .NET MAUI app (Windows, Mac Catalyst, Android, iOS). Its screen shows the platform, the model <code>UseEmbedded()</code> picks and the model root. <strong>Embed, store, search</strong> (<code>RunEmbedButton</code>) embeds three sentences, stores them in SQLite, searches "What is the capital of France?" and shows the top result (<code>TopResultLabel</code>), load, embed, store and search timings (<code>TimingsLabel</code>) and a result line (<code>ResultLineLabel</code>; also on the console as <code>TECHIERAG_PROBE_RESULT:</code> and in <code>probe-result.txt</code> in app data). Pass: <code>Done</code>, top result "Paris is the capital city of France." The first press downloads the model; press again for warm timings. <strong>Generate one sentence</strong> (<code>RunGenerateButton</code>, REQ-FN-059) loads the platform's default local model through <code>TechieRag.Local</code> (terms dialog before the one-time download), writes one sentence about the sea (<code>GeneratedSentenceLabel</code>), with load time, time to first token, tokens per second and peak memory (<code>GenerationTimingsLabel</code>) and status (<code>GenerateStatusLabel</code>); result prefix <code>OK generate</code>. Unattended: <code>TECHIERAG_PROBE_AUTORUN=local</code> (Android: <code>--ez autorunlocal true</code>) presses it; a first run still waits for <strong>Accept</strong> on the terms dialog, pressed through the app's automation, never skipped. Numbers: "Local model: measured per platform".</p>
 <p>Recorded runs:</p>

@@ -886,6 +886,10 @@
       "template": "{file:./.tfcore/tasks/triage-and-fix.md}",
       "description": "The owner's whole bug sequence in YOLO: compare every screen to its mockup, triage the reported bugs, log every root cause with its cost, fix, log every fix with its cost, refresh the metrics, one summary per step. Driven by /flow-master."
     },
+    "techieflow:tasks:owner-findings": {
+      "template": "{file:./.tfcore/tasks/owner-findings.md}",
+      "description": "The owner's findings in one go, in YOLO: sorts them into changes and faults, runs amend-docs, build-phase and triage-and-fix in order, verifies what they did not, one status gate and one closing message. Driven by /flow-master."
+    },
     "techieflow:tasks:verify-phase": {
       "template": "{file:./.tfcore/tasks/verify-phase.md}",
       "description": "Verifies every checklist row in a scope (ui | functional | all | REQ list) of one phase's checklist, or each phase in turn with --phase all, against the running app: boots it, runs the seven checks in order through the tf-verify-* scripts, writes the verdicts into the checklist and the telemetry. YOLO by default. Driven by /verifier."

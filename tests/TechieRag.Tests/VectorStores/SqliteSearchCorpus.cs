@@ -35,7 +35,7 @@ internal sealed class SqliteSearchCorpus : IDisposable
     /// <returns>The corpus; dispose it to delete the file.</returns>
     public static async Task<SqliteSearchCorpus> CreateAsync(int chunkCount, int dimensions, int seed = 42, int documents = 10)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"techierag-search-{Guid.NewGuid():N}.db");
+        var path = TestDatabase.NewSqlitePath();
         var store = new SqliteVecStore($"Data Source={path};Pooling=False", dimensions);
         var random = new Random(seed);
         const int batchSize = 2_000;

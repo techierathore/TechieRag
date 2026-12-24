@@ -1,0 +1,82 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- REQ-RAG-179..184 / BRD-235..240: pictures and talking video made inside the app, from native
+         engines carried in this package (stable-diffusion.cpp, antirez/h3.c), with no ComfyUI and no
+         separate model program. A sibling package, so the core never carries a native media runtime. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <PackageId>TechieRag.Media</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>Techie Rathor</Authors>
+    <Company>TechieRathor</Company>
+    <Description>Pictures and talking video made inside the app: MediaGenerator.GeneratePictureAsync and GenerateVideoAsync each take one request and give back a file, with progress. The model files download once from Hugging Face into TechieRag's model folder, signed in when a key is given. Pictures run on stable-diffusion.cpp, video on MiniMax H3 (antirez/h3.c), both carried in this package as native code and built with it. Video needs Apple Silicon with Metal.</Description>
+    <PackageTags>AI;ImageGeneration;VideoGeneration;StableDiffusion;MiniMaxH3;OnDevice;TechieRag</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/techierathore/TechieRag</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/techierathore/TechieRag.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <!-- Not packed in 1.0: the publish workflows run on Ubuntu and cannot build the Mac native libraries.
+         Apps reference the project until a macOS publish job exists (Architecture §3.3, "Not built yet"). -->
+    <IsPackable>false</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+
+    <!-- Where the native libraries are built: under this build's own obj folder (the artifacts path when one
+         is given), so nothing built is ever committed. -->
+    <NativeOut>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'native'))</NativeOut>
+    <NativeIsMac Condition="$([MSBuild]::IsOSPlatform('OSX'))">true</NativeIsMac>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TechieRag.Media.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ModelRoot (the shared model folder) and the connect-time address guard for downloads. -->
+    <ProjectReference Include="..\TechieRag\TechieRag.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="native/**" />
+    <Compile Remove="native/**" />
+  </ItemGroup>
+
+  <!-- Declared at evaluation, not inside the target, so a project that references this one also copies them. -->
+  <ItemGroup Condition="'$(NativeIsMac)' == 'true'">
+    <None Include="$(NativeOut)/h3/libtechierag_h3.dylib;$(NativeOut)/h3/h3_shaders.metal" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" Pack="true" PackagePath="runtimes/osx-arm64/native/" />
+    <None Include="$(NativeOut)/sd/libtechierag_sd.dylib" Condition="'$(TECHIERAG_CMAKE)' != '' Or Exists('$(NativeOut)/sd/libtechierag_sd.dylib')" CopyToOutputDirectory="PreserveNewest" Link="libtechierag_sd.dylib" Pack="true" PackagePath="runtimes/osx-arm64/native/" />
+  </ItemGroup>
+
+  <!-- The native parts are built with the package, the way the C sources are carried: h3 with clang and make
+       (no other tool), stable-diffusion.cpp with cmake, which is found on PATH or named by TECHIERAG_CMAKE.
+       Without cmake the picture library is skipped with a warning and GeneratePictureAsync says so. -->
+  <Target Name="BuildTechieRagMediaNative" BeforeTargets="BeforeBuild" Condition="'$(NativeIsMac)' == 'true'">
+    <Exec Command="make -s -j8 -C &quot;$(MSBuildProjectDirectory)/native/h3&quot; OUT=&quot;$(NativeOut)/h3&quot;" />
+    <PropertyGroup>
+      <MediaCmake>$(TECHIERAG_CMAKE)</MediaCmake>
+      <MediaCmake Condition="'$(MediaCmake)' == ''">cmake</MediaCmake>
+    </PropertyGroup>
+    <Exec Command="command -v &quot;$(MediaCmake)&quot;" IgnoreExitCode="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="MediaCmakeMissing" />
+    </Exec>
+    <Warning Text="TechieRag.Media: cmake was not found (set TECHIERAG_CMAKE), so the picture library libtechierag_sd.dylib was not built." Condition="'$(MediaCmakeMissing)' != '0' And !Exists('$(NativeOut)/sd/libtechierag_sd.dylib')" />
+    <Exec Command="&quot;$(MediaCmake)&quot; -S &quot;$(MSBuildProjectDirectory)/native/sd&quot; -B &quot;$(NativeOut)/sd-build&quot; -DCMAKE_BUILD_TYPE=Release -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=&quot;$(NativeOut)/sd&quot; &gt; &quot;$(NativeOut)/sd-configure.log&quot; 2&gt;&amp;1"
+          Condition="'$(MediaCmakeMissing)' == '0' And !Exists('$(NativeOut)/sd-build/CMakeCache.txt')" />
+    <!-- Incremental: a changed source rebuilds, an unchanged tree costs a second or two. -->
+    <Exec Command="&quot;$(MediaCmake)&quot; --build &quot;$(NativeOut)/sd-build&quot; --target techierag_sd -j 10 &gt; &quot;$(NativeOut)/sd-build.log&quot; 2&gt;&amp;1"
+          Condition="'$(MediaCmakeMissing)' == '0'" />
+  </Target>
+
+</Project>

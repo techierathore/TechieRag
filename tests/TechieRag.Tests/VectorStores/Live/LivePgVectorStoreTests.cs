@@ -189,7 +189,7 @@ public sealed class LivePgVectorStoreTests
     /// <summary>Builds a store bound to the host's configured server.</summary>
     /// <returns>The store.</returns>
     private static PgVectorStore NewStore() => new(
-        LivePostgresFactAttribute.ConnectionString!,
+        TestDatabase.ConnectionString!,
         NullLogger<PgVectorStore>.Instance,
         Dimension);
 

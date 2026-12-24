@@ -15,7 +15,7 @@ namespace TechieRag.Tests.VectorStores;
 /// </remarks>
 public sealed class BuilderVectorDimensionTests
 {
-    private const string PgConnectionString = "Host=localhost;Port=5432;Database=techierag;Username=nobody;Password=unused";
+    private const string PgConnectionString = $"Host=localhost;Port=5432;Database={TestDatabase.TestPrefix}dimensions;Username=nobody;Password=unused";
 
     /// <summary>
     /// Building with a 1536-dimension embedder and pgvector gives a store whose Chunks table is

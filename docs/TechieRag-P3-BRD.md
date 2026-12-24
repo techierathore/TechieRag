@@ -4,7 +4,7 @@
 |---|---|
 | App | TechieRag |
 | Kind | library |
-| Size | Small |
+| Size | Medium |
 | Phase | 3 of 3 |
 | Status | Approved |
 | Date | 2026-10-06 |
@@ -35,6 +35,7 @@ Each row is a public surface this phase extends; the Route column names its entr
 | Built-in model JSON | `LocalLlmProvider`, `LlmCompletionOptions.JsonSchema` | App developer | — (library, no mockup) | JSON schema, answer |
 | LLM streaming | `ChatStreamEventsAsync`, `LlmStreamEvent`, `LlmResponse` | Agent builder | — (library, no mockup) | finish reason, output limit reached, incomplete tool call |
 | Mail actions | `MimeParser`, `ParsedMailMessage`, `ImapMailActions`, `MailActionResult` | App developer | — (library, no mockup) | HTML, new UID, new UIDVALIDITY |
+| Picture and video models | `MediaGenerator`, `PictureRequest`, `VideoRequest`, `MediaProgress`, `MediaResult` (package `TechieRag.Media`) | App developer | — (library, no mockup) | prompt, pictures, voice samples, seconds, output file, progress, Hugging Face key |
 
 **Primary journey:**
 1. A developer builds an app on the packages without naming a database folder; the data lands in the per-user TechieRag folder under the app's own name, and the log says where.
@@ -210,11 +211,30 @@ Images from a prompt, through the same routing as the chat providers.
 - **BRD-234** — A parsed message shall give its decoded HTML part, and a move shall report the target folder's new UID when the server sends `COPYUID` *(REQ-RAG-178, Sevak TR-RAG-066, added 2026-11-28)* *Screen:* Mail actions
   - *Acceptance:* When a developer parses a message and moves it on Mail actions, then Html holds the HTML part and NewUid names the moved message.
 
+### Picture and video models
+
+TechieRag runs picture and video models itself, with no ComfyUI and no separate program (owner, through Jarvis, 2026-12-24 00:50: "Yes, add the line and start the TechieRag run"). Video starts with MiniMax H3, carried as C code inside the package; pictures run on stable-diffusion.cpp, carried the same way. TrStudio will use it through TechieRag.
+
+- **BRD-235** — An app shall ask TechieRag for a picture with one call, `MediaGenerator.GeneratePictureAsync(PictureRequest)`, and get back a PNG file and progress, made in its own process by stable-diffusion.cpp *(owner, 2026-12-24)* *Screen:* Picture and video models
+  - *Acceptance:* When a developer calls GeneratePictureAsync on Picture and video models with a prompt, then a PNG is written and progress reported.
+- **BRD-236** — An app shall ask TechieRag for a talking clip with one call, `MediaGenerator.GenerateVideoAsync(VideoRequest)`, giving a line of direction, the pictures of the people and their voice samples, and get back an MP4 with sound and progress, made in its own process by the MiniMax H3 engine *(owner, 2026-12-24)* *Screen:* Picture and video models
+  - *Acceptance:* When a developer calls GenerateVideoAsync on Picture and video models with pictures and a voice sample, then an MP4 with sound is written.
+- **BRD-237** — TechieRag shall download a media model's files from Hugging Face itself, into its own model folder (`<model root>/media/<model>`), signed in when a key is given, resumable, each file checked by size and SHA-256, and a file shared by two folders of the model fetched once *(owner, 2026-12-24)* *Screen:* Picture and video models
+  - *Acceptance:* When a developer calls EnsureModelAsync on Picture and video models with a key, then the checked files land in the media folder.
+- **BRD-238** — The picture and video engines shall be carried as source inside TechieRag and built into native libraries by the package's own build, never started as a separate program; their origin, version and licence shall be recorded in the Architecture *(owner, 2026-12-24)* *Screen:* Picture and video models
+  - *Acceptance:* When a developer builds TechieRag.Media on a Mac, then both native libraries are built and copied beside the app.
+- **BRD-239** — A small test program shall prove both calls on this Mac with real models: one picture from a small picture model, and one talking clip of the first speaking scene of reel-06, through TechieRag's public calls only *(owner, 2026-12-24)* *Screen:* Picture and video models
+  - *Acceptance:* When the proof program runs on Picture and video models, then a real picture and a real talking clip are written.
+- **BRD-240** — A talking-clip run shall keep memory low by default: the H3 transformer read block by block from disk, one generation at a time per process, and a request refused before any download when it is not valid *(owner, 2026-12-24)* *Screen:* Picture and video models
+  - *Acceptance:* When a developer calls GenerateVideoAsync on Picture and video models without a picture, then it fails at once and nothing downloads.
+- **BRD-241** — `TechieRag.Media` shall ship as a NuGet package with the other TechieRag packages, at the version the tag sets: a macOS (Apple Silicon) job in both publishing workflows builds its native libraries, packs them under `runtimes/osx-arm64/native` and publishes the package with the others, which stay on Ubuntu; a project that references the package gets the native files beside its program with no step of its own; the pack-time version check covers the package and refuses it without its native files *(owner, through Jarvis, 2026-12-24 10:05, for TrStudio; REQ-FN-072)* *Screen:* Picture and video models
+  - *Acceptance:* When a developer references TechieRag.Media from a package folder on Picture and video models, then the native files sit beside the program and MediaGenerator loads them.
+
 ## 5. Development status
 
 Written by the status gate after every build, verify and handoff; not by hand.
 
-**Snapshot as of 2026-11-28.** Live per-requirement status: `PROJECT-STATUS.md` and the Requirements Status table in `docs/TechieRag-P3-Checklist.md`.
+**Snapshot as of 2026-12-24.** Live per-requirement status: `PROJECT-STATUS.md` and the Requirements Status table in `docs/TechieRag-P3-Checklist.md`.
 
 | Screen | Requirements | Verified | Open | Status |
 |---|---|---|---|---|
@@ -228,6 +248,7 @@ Written by the status gate after every build, verify and handoff; not by hand.
 | Image generation (`IImageGenerationProvider`, `GenerateImageAsync`) | 3 | 2 | 1 | Partial |
 | Built-in model JSON | 1 | 1 | 0 | Done |
 | Mail actions | 1 | 1 | 0 | Done |
+| Picture and video models (`MediaGenerator`, `PictureRequest`, `VideoRequest`, `MediaProgress`, `MediaResult`, package `TechieRag.Media`) | 6 | 6 | 0 | Done |
 
 ## 6. Where the rest lives
 

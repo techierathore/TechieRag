@@ -1,6 +1,7 @@
 using TechieRag.Local.Runtime;
 using Xunit;
 using Xunit.Sdk;
+using TechieRag.Tests;
 
 namespace TechieRag.Local.Tests.Live;
 
@@ -9,7 +10,7 @@ namespace TechieRag.Local.Tests.Live;
 /// </summary>
 /// <remarks>
 /// Skipped with a printed reason unless this platform has a runtime and the model under test is fully
-/// downloaded in the model root. The model is <see cref="ModelVariable"/> when set, otherwise the
+/// downloaded in the model root. The model is <see cref="ModelKey"/> when set, otherwise the
 /// platform default. The tests never download: staging a multi-gigabyte model is the host's choice.
 /// A test the memory gate refuses (<see cref="LocalModelMemoryException"/>) is reported as skipped
 /// with the gate's message, since a machine short of memory is not a defect.
@@ -17,8 +18,8 @@ namespace TechieRag.Local.Tests.Live;
 [XunitTestCaseDiscoverer("TechieRag.Local.Tests.Conformance.ShortMemorySkippingFactDiscoverer", "TechieRag.Local.Tests")]
 public sealed class LiveLocalLlmFactAttribute : FactAttribute
 {
-    /// <summary>Environment variable naming the model id to test (default: the platform default model).</summary>
-    public const string ModelVariable = "TechieRagLiveLocalModel";
+    /// <summary>Test setting naming the model id to test (default: the platform default model).</summary>
+    public const string ModelKey = "Live:TechieRagLiveLocalModel";
 
     /// <summary>Initializes a new instance of the <see cref="LiveLocalLlmFactAttribute"/> class.</summary>
     public LiveLocalLlmFactAttribute()
@@ -32,7 +33,7 @@ public sealed class LiveLocalLlmFactAttribute : FactAttribute
 
     /// <summary>Gets the model the live tests run.</summary>
     public static LocalModel ModelToTest =>
-        LocalModel.FromId(Environment.GetEnvironmentVariable(ModelVariable)) ?? LocalModel.PlatformDefault;
+        LocalModel.FromId(TestSettings.Get(ModelKey)) ?? LocalModel.PlatformDefault;
 
     /// <summary>Works out why the live tests cannot run here, or null when they can.</summary>
     /// <returns>The reason, or null.</returns>
@@ -55,6 +56,6 @@ public sealed class LiveLocalLlmFactAttribute : FactAttribute
         return variant.IsOnDisk(directory)
             ? null
             : $"Live local-model test. '{model.Id}' is not downloaded at {directory}. Download it once (UseLocalLlm with terms accepted) "
-              + $"or set {ModelVariable} to a model that is, then run the suite again.";
+              + $"or set {ModelKey} to a model that is, then run the suite again.";
     }
 }

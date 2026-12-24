@@ -33,6 +33,7 @@
   <ItemGroup>
     <!-- Sevak TR-RAG-049: the shared public-overload release check, run against this package's assembly. -->
     <Compile Include="..\TechieRag.Tests\PublicApi\OverloadShapeCheck.cs" Link="PublicApi\OverloadShapeCheck.cs" />
+    <Compile Include="..\TechieRag.Tests\TestSettings.cs" Link="TestSettings.cs" />
   </ItemGroup>
 
 </Project>

@@ -9,17 +9,17 @@
 
 ## Test users
 
-The library has no users of its own; tests use credentials from the environment.
+The library has no users of its own. Live tests read their switches and credentials from the git-ignored `tests/verify/testsettings.Local.json` (laid over the committed `tests/verify/testsettings.json`), under the `Live` section, never from environment variables (24 Dec 2026). Example: `{ "Live": { "TechieRagLiveNetworkTests": "1" } }`.
 
 | # | User | Password source | Role | Exists |
 |---|---|---|---|---|
 | 1 | none (library; no sign-in) | — | Developer running the test project | n/a |
-| 2 | `TechieRagLiveNetworkTests=1` | environment variable, enables the live web tests | Maintainer | set per machine |
+| 2 | `Live:TechieRagLiveNetworkTests` = 1 | test setting, enables the live web tests | Maintainer | set per machine |
 | 3 | `tests/TechieRag.Tests/livetests.settings.json` | git-ignored settings file holding `Postgres:ConnectionString`; written by `tests/TechieRag.Tests/livetests/start-postgres.sh`, which starts PostgreSQL 18 + pgvector in Docker with its own password; enables the `LivePostgres` tests (REQ-RAG-152). Also holds `ImageGeneration:*Key` and `Anthropic:ApiKey` (the `LiveImages` and `LiveAnthropic` tests, REQ-RAG-155, REQ-RAG-158). Never an environment variable | Maintainer | yes (Anthropic key added 2026-11-12) |
 | 4 | staged weights under `~/.cache/techierag-models/bge-reranker-v2-m3` and `bge-m3` | files on disk; enable the live reranker and embedder tests | Maintainer | ask owner |
-| 5 | `TechieRagLiveLocalModel` (optional model id) and a local model downloaded under the model root | environment variable plus files on disk; enable the live `TechieRag.Local` tests once a runtime is chosen for the platform | Maintainer | set per machine |
-| 6 | `TechieRagOpenCodeGoKey` | environment variable holding an OpenCode Go key; enables `LiveOpenCodeGoTests` (test-only: apps pass keys in code) | Maintainer | set per machine |
-| 7 | `TechieRagTestGmailUser` + `TechieRagTestGmailAppPassword` | environment variables: a DEDICATED Gmail test account (at least three INBOX messages) and its app password; enable `LiveGmailMailActionsTests`, which moves, labels and trashes real messages and puts them back | Maintainer | ask owner |
+| 5 | `Live:TechieRagLiveLocalModel` (optional model id) and a local model downloaded under the model root | test setting plus files on disk; enable the live `TechieRag.Local` tests once a runtime is chosen for the platform | Maintainer | set per machine |
+| 6 | `Live:TechieRagOpenCodeGoKey` | test setting (Local file only) holding an OpenCode Go key; enables `LiveOpenCodeGoTests` (test-only: apps pass keys in code) | Maintainer | set per machine |
+| 7 | `Live:TechieRagTestGmailUser` + `Live:TechieRagTestGmailAppPassword` | test settings (Local file only): a DEDICATED Gmail test account (at least three INBOX messages) and its app password; enable `LiveGmailMailActionsTests`, which moves, labels and trashes real messages and puts them back | Maintainer | ask owner |
 
 ## Execution guide
 
@@ -146,7 +146,7 @@ There is no URL to open: the library is exercised through its tests, `samples/Te
 - **Covers:** REQ-RAG-012, REQ-RAG-013, REQ-NFR-002
 
 ### Data connectors and web ingestion
-- **Sign in as:** user 2 (`TechieRagLiveNetworkTests=1`) for the live cases
+- **Sign in as:** user 2 (`Live:TechieRagLiveNetworkTests` = 1) for the live cases
 - **Steps:** 1) run `ConnectorRunner` with a `RepositoryConnector` against a public GitHub repository, branch `main`, glob `*.md` 2) run an `EmailConnector` against an `.mbox` file 3) ingest one URL and crawl one site with depth 1 4) attempt a fetch to `http://127.0.0.1/` through the guarded handler
 - **Expected:** per-item results and sync state for the repository run; messages ingested from the mbox with replies trimmed; the page and the crawled pages become documents; the loopback fetch is refused by the SSRF guard. A run stopped by a limit carries a code (see "Connector stop codes" under How to call it).
 - **Covers:** REQ-RAG-074 to REQ-RAG-083
@@ -281,17 +281,18 @@ There is no URL to open: the library is exercised through its tests, `samples/Te
 
 ```
 bash .tfcore/utils/tf-build.sh test tests/TechieRag.Tests/TechieRag.Tests.csproj
-TechieRagLiveNetworkTests=1 dotnet test tests/TechieRag.Tests --filter "Category=LiveNetwork"
+dotnet test tests/TechieRag.Tests --filter "Category=LiveNetwork"   # Live:TechieRagLiveNetworkTests = 1
 bash tests/TechieRag.Tests/livetests/start-postgres.sh && dotnet test tests/TechieRag.Tests --filter "Category=LivePostgres"   # writes livetests.settings.json; stop-postgres.sh removes both
 bash .tfcore/utils/tf-build.sh test tests/TechieRag.Agents.Tests/TechieRag.Agents.Tests.csproj
-TechieRagLiveLmStudioModel=qwen3-8b dotnet test tests/TechieRag.Agents.Tests --filter "Category=LiveLmStudio"   # optional TechieRagLiveLmStudioEndpoint
+dotnet test tests/TechieRag.Agents.Tests --filter "Category=LiveLmStudio"   # Live:TechieRagLiveLmStudioModel = qwen3-8b; optional Live:TechieRagLiveLmStudioEndpoint
 bash .tfcore/utils/tf-build.sh test tests/TechieRag.Local.Tests/TechieRag.Local.Tests.csproj
-TechieRagLiveLocalModel=qwen2.5-0.5b-instruct dotnet test tests/TechieRag.Local.Tests --filter LiveLocalLlmTests
-TechieRagLiveHuggingFace=1 dotnet test tests/TechieRag.Local.Tests --filter LiveHuggingFaceTests   # downloads about 900 MB
-TechieRagOpenCodeGoKey=... dotnet test tests/TechieRag.Tests --filter "Category=LiveOpenCodeGo"
+dotnet test tests/TechieRag.Local.Tests --filter LiveLocalLlmTests   # optional Live:TechieRagLiveLocalModel = qwen2.5-0.5b-instruct
+dotnet test tests/TechieRag.Local.Tests --filter LiveHuggingFaceTests   # Live:TechieRagLiveHuggingFace = 1; downloads about 900 MB
+dotnet test tests/TechieRag.Tests --filter "Category=LiveOpenCodeGo"   # Live:TechieRagOpenCodeGoKey in the Local file
+dotnet test tests/TechieRag.Media.Tests --filter "DisplayName~REQ-RAG-180|DisplayName~REQ-RAG-183"   # Live:TechieRagLiveClipRun = 1; real talking clips, about 6 minutes, only with over 50% memory free
 dotnet test tests/TechieRag.Tests --filter "Category=LiveImages"   # keys in livetests.settings.json, ImageGeneration section; billed
 ```
-Local-model live tests skip until a model is downloaded and never download; agents' LM Studio tests skip unless `TechieRagLiveLmStudioModel` is set.
+Local-model live tests skip until a model is downloaded and never download; agents' LM Studio tests skip unless `Live:TechieRagLiveLmStudioModel` is set.
 1,534 xUnit tests across the three test projects (1,317 core, 184 local model, 33 agents); live tests skip with a reason when their environment is absent. All three PASS on 2026-11-13, each project run on its own, with the LivePostgres tests against PostgreSQL 18 + pgvector 0.8.6 and the live bge-m3 tests on the staged weights. The local-model conformance and live tests need about 4.6 GB of free memory for phi-3-mini; below that they are skipped with the memory gate's message, not failed.
 
 ## Known limitations
@@ -395,7 +396,7 @@ Both engines count three fixed sentences identically (Qwen2.5 10 / 13 / 12, Phi-
 | 10,000 | 384 | 177.8 | 27.1 | 6.6x | identical |
 | 50,000 | 384 | 690.4 | 108.6 | 6.4x | identical |
 
-Raw output: `tests/.artifacts/benchmarks/sqlite-search.md` and `.json`. Re-run: `TechieRagSearchBenchmark=1 dotnet test tests/TechieRag.Tests --filter SqliteSearchBenchmarkTests`.
+Raw output: `tests/.artifacts/benchmarks/sqlite-search.md` and `.json`. Re-run: set `Live:TechieRagSearchBenchmark` to 1 in `tests/verify/testsettings.Local.json`, then `dotnet test tests/TechieRag.Tests --filter SqliteSearchBenchmarkTests`.
 
 ### The probe app (REQ-FN-056)
 

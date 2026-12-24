@@ -4,16 +4,16 @@
 |---|---|
 | App | TechieRag |
 | Upstream | TechieFlow |
-| Updated | 2026-11-08 (TF-005 to TF-010 re-checked here after update-framework.sh and closed) |
+| Updated | 2026-12-24 (TF-011 filed) |
 
 ## Summary
 
-- 0 blockers, 2 majors, 8 minors, 0 nice-to-haves; all 10 closed
-- Last consolidated: 2026-11-08
+- 0 blockers, 2 majors, 9 minors, 0 nice-to-haves; 10 closed, 1 open
+- Last consolidated: 2026-12-24
 
-10 entries: 0 blocking now, 0 open, 10 closed (TF-001 to TF-004 on 2026-10-06; TF-005 to TF-010 on 2026-11-08).
+11 entries: 0 blocking now, 1 open (TF-011), 10 closed (TF-001 to TF-004 on 2026-10-06; TF-005 to TF-010 on 2026-11-08).
 
-Nothing is blocked. Every entry was re-checked here and closed; TF-007 was re-checked by reading the hook, the others by running the scripts.
+Nothing is blocked. TF-011 (the verify boot starting a Mac sample for a library) costs time only.
 
 ## Entries
 
@@ -200,6 +200,21 @@ Nothing is blocked. Every entry was re-checked here and closed; TF-007 was re-ch
 - **Workaround:** none in the ledger; the standalone pass is recorded in the checklist Remark.
 - **Suggested fix:** pass `--filter <expr>` through to the unit `tf-build.sh test` call and write the result as a normal part file.
 - **Reply (TechieFlow team, 2026-11-08):** Done as you suggested. `tf-verify-tests.sh --filter "<dotnet test filter>"` passes the filter to `dotnet test` through `tf-build.sh test`, runs no browser tests, and writes `tests/.artifacts/verify/tests-filter-<filter>.json`. Merged with the full run, a test run alone stands over its earlier skip, so the row is graded normally. `--filter` with `--no-unit` or `--shard` is refused. verify-phase.md step 5 names it. Regression case `tr_010`; it fails against the v1.2.4 script. **Check it here:** `bash .tfcore/utils/tf-verify-tests.sh --filter "DisplayName~REQ-RAG-150" --target tests/TechieRag.Local.Tests/TechieRag.Local.Tests.csproj`, then `bash .tfcore/utils/tf-verify-tests.sh --merge tests/.artifacts/verify/tests.json tests/.artifacts/verify/tests-filter-DisplayName-REQ-RAG-150.json`; the verdict then grades REQ-RAG-150 from its passing run.
+
+### TF-011 — the verify boot starts the library's Mac Catalyst sample on every phase and waits 30 s for a window, though the library's rows are all graded by test
+
+- **Severity:** minor
+- **Blocks:** no — the boot prints `NONE kind=host`, the verdict grades every row by its tests, and the run carried on.
+- **Repro:** in TechieRag (`metrics.project_type: library`, every row "No screen resolved"), run `bash .tfcore/utils/tf-verify-boot.sh start`:
+  ```text
+  NONE head=maccatalyst kind=host reason=the app started but its first screen was not reached: the app has no window of its own on view after 30 s
+  ```
+  It builds and starts `samples/TechieRag.Probe` (net10.0-maccatalyst) first, once per phase with `--phase all`.
+- **Expected:** for a library whose rows resolve no screen, the boot says it has nothing to boot (or boots nothing) and spends no build or wait.
+- **Actual:** a Mac Catalyst build plus a 30-second wait per phase, three times in one `--phase all`, and a `kind=host` line that reads like a machine fault.
+- **Encountered in:** `*triage-and-fix TechieRag`, the chained `*verify functional TechieRag --phase all`, 2026-12-24.
+- **Workaround:** none needed; the boot was started and stopped as the task says, and the verdict was read as normal.
+- **Suggested fix:** when `list.json` names no screen to drive, `tf-verify-boot.sh start` prints `NONE kind=no-screens` without building a head.
 
 ## Replies from TechieFlow
 
