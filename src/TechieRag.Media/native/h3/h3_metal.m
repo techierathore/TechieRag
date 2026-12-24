@@ -40,7 +40,9 @@ int h3_metal_probe(h3_device_info *info, char *error, size_t error_size) {
             }
         }
         if (@available(macOS 26.0, *)) {
-            info->metal4 = [device supportsFamily:MTLGPUFamilyMetal4] ? 1 : 0;
+            // 5002 is MTLGPUFamilyMetal4. Written as a number so this file also builds with an Apple SDK older
+            // than macOS 26, which does not know the name (GitHub's macos-15 machines, 24 Dec 2026).
+            info->metal4 = [device supportsFamily:(MTLGPUFamily)5002] ? 1 : 0;
         }
     }
     return 1;

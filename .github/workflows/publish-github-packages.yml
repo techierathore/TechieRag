@@ -131,9 +131,9 @@ jobs:
   # package on Apple Silicon at the version the build job decided; publish-github pushes it with the others.
   build-media:
     needs: build
-    # On macos-15 (Xcode 16.4) the build failed on 24 Dec 2026 with "undeclared identifier MTLGPUFamilyMetal4".
-    # macos-26, not macos-15: the video engine names MTLGPUFamilyMetal4, which only the macOS 26 SDK (Xcode 26) has.
-    runs-on: macos-26
+    # macos-15, not macos-26: on 24 Dec 2026 GitHub gave macos-26 jobs no machine for hours, while macos-15
+    # jobs started at once. The video engine no longer names MTLGPUFamilyMetal4 (h3_metal.m), so Xcode 16.4 builds it.
+    runs-on: macos-15
 
     env:
       # The picture library is built with cmake; naming it makes a missing cmake fail the build, not skip.

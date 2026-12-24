@@ -70,9 +70,9 @@ jobs:
   # and pushes it with the others. Nothing is pushed from here.
   media:
     name: Pack TechieRag.Media on macOS
-    # On macos-15 (Xcode 16.4) the build failed on 24 Dec 2026 with "undeclared identifier MTLGPUFamilyMetal4".
-    # macos-26, not macos-15: the video engine names MTLGPUFamilyMetal4, which only the macOS 26 SDK (Xcode 26) has.
-    runs-on: macos-26
+    # macos-15, not macos-26: on 24 Dec 2026 GitHub gave macos-26 jobs no machine for hours, while macos-15
+    # jobs started at once. The video engine no longer names MTLGPUFamilyMetal4 (h3_metal.m), so Xcode 16.4 builds it.
+    runs-on: macos-15
 
     permissions:
       contents: read
