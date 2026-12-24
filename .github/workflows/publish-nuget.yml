@@ -70,9 +70,11 @@ jobs:
   # and pushes it with the others. Nothing is pushed from here.
   media:
     name: Pack TechieRag.Media on macOS
-    # macos-15, not macos-26: on 24 Dec 2026 GitHub gave macos-26 jobs no machine for hours, while macos-15
-    # jobs started at once. The video engine no longer names MTLGPUFamilyMetal4 (h3_metal.m), so Xcode 16.4 builds it.
-    runs-on: macos-15
+    # macos-26: the run of 24 Dec 2026 16:09 IST built there in 23 min 44 s. On macos-15 the same Build step
+    # was still running after 2 h 45 min that evening, so macos-15 is not used.
+    runs-on: macos-26
+    # GitHub's own limit is 6 hours. Twice the normal time is enough to call the job stuck.
+    timeout-minutes: 60
 
     permissions:
       contents: read
@@ -105,9 +107,28 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Build
+        timeout-minutes: 45
         run: |
           dotnet build "$MEDIA_PROJECT"      --configuration Release -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.version }}
           dotnet build "$MEDIA_TEST_PROJECT" --configuration Release -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Show where the native build stopped
+        # The picture library's build writes to a file on the machine, not to this page. When the Build step
+        # fails or passes its time limit, this prints the last lines here and as a note on the run page.
+        if: failure()
+        run: |
+          found=0
+          for f in $(find src/TechieRag.Media -name 'sd-configure.log' -o -name 'sd-build.log'); do
+            found=1
+            echo "::group::last 80 lines of $f"
+            tail -n 80 "$f"
+            echo "::endgroup::"
+            last=$(tail -n 6 "$f" | tr '\n' ' ' | cut -c1-900)
+            echo "::error title=Native build stopped in $(basename "$f")::$last"
+          done
+          if [ "$found" = "0" ]; then
+            echo "::error title=Native build stopped early::No picture library log was written, so the build stopped in the video engine (make) or before it."
+          fi
 
       - name: Test
         # The live picture and clip tests skip here: no model is in the runner's model folder.

@@ -24,6 +24,12 @@ permissions:
   contents: read
   packages: write
 
+# A newer push to the same pull request cancels the older run of this workflow, so a run for an old commit
+# never sits for hours. A run on main or on a tag is never cancelled: each one gets a group of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -131,9 +137,15 @@ jobs:
   # package on Apple Silicon at the version the build job decided; publish-github pushes it with the others.
   build-media:
     needs: build
-    # macos-15, not macos-26: on 24 Dec 2026 GitHub gave macos-26 jobs no machine for hours, while macos-15
-    # jobs started at once. The video engine no longer names MTLGPUFamilyMetal4 (h3_metal.m), so Xcode 16.4 builds it.
-    runs-on: macos-15
+    # Not on a pull request. This job compiles two native libraries from source, about 24 minutes on GitHub's
+    # Mac, and a pull request does not publish anything. It runs where a package is made: a push to main,
+    # a v* tag, or a manual run (a manual run on a branch is the way to try it before a merge).
+    if: github.event_name != 'pull_request'
+    # macos-26: the run of 24 Dec 2026 16:09 IST built here in 23 min 44 s. On macos-15 the same Build step
+    # was still running after 2 h 45 min that evening, so macos-15 is not used.
+    runs-on: macos-26
+    # GitHub's own limit is 6 hours. Twice the normal time is enough to call the job stuck.
+    timeout-minutes: 60
 
     env:
       # The picture library is built with cmake; naming it makes a missing cmake fail the build, not skip.
@@ -153,9 +165,29 @@ jobs:
         run: echo "version=${{ needs.build.outputs.version }}" >> $GITHUB_OUTPUT
 
       - name: Build
+        timeout-minutes: 45
         run: |
           dotnet build src/TechieRag.Media/TechieRag.Media.csproj --configuration Release -p:Version=${{ steps.version.outputs.version }}
           dotnet build tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj --configuration Release -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Show where the native build stopped
+        # The picture library's build writes to a file on the machine, not to this page. When the Build step
+        # fails or passes its time limit, this prints the last lines here and as a note on the run page,
+        # which can be read without signing in.
+        if: failure()
+        run: |
+          found=0
+          for f in $(find src/TechieRag.Media -name 'sd-configure.log' -o -name 'sd-build.log'); do
+            found=1
+            echo "::group::last 80 lines of $f"
+            tail -n 80 "$f"
+            echo "::endgroup::"
+            last=$(tail -n 6 "$f" | tr '\n' ' ' | cut -c1-900)
+            echo "::error title=Native build stopped in $(basename "$f")::$last"
+          done
+          if [ "$found" = "0" ]; then
+            echo "::error title=Native build stopped early::No picture library log was written, so the build stopped in the video engine (make) or before it."
+          fi
 
       - name: Run tests
         # --no-build for the same reason as the build job (TR-RAG-048 / REQ-FN-071). The live picture and clip
