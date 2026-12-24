@@ -75,19 +75,12 @@ public sealed class UsePostgresTests
         Assert.NotNull(LiveTestSettings.ParsePostgres(File.ReadAllText(example)));
     }
 
-    /// <summary>Finds the committed example by walking up from the binaries.</summary>
+    /// <summary>Finds the committed example in the test project's folder under the repository root.</summary>
     /// <returns>The example's path.</returns>
-    private static string FindExample()
-    {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
-        {
-            var candidate = Path.Combine(folder.FullName, "livetests.settings.example.json");
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        return "livetests.settings.example.json";
-    }
+    /// <remarks>
+    /// Read from the repository root, not by walking up from the binaries: the build writes them under
+    /// <c>tests/.artifacts/build</c>, whose parents never pass through <c>tests/TechieRag.Tests</c>.
+    /// </remarks>
+    private static string FindExample() =>
+        Path.Combine(LibraryRepoFiles.Root(), "tests", "TechieRag.Tests", "livetests.settings.example.json");
 }

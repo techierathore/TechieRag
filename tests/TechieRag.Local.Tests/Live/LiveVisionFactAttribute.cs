@@ -1,6 +1,7 @@
 using TechieRag.Local.Runtime;
 using Xunit;
 using Xunit.Sdk;
+using TechieRag.Tests;
 
 namespace TechieRag.Local.Tests.Live;
 
@@ -38,20 +39,20 @@ public sealed class LiveVisionFactAttribute : FactAttribute
         return variant.IsOnDisk(directory)
             ? null
             : $"Live local picture test. '{model.Id}' is not downloaded at {directory}. Run the download test once with "
-              + $"{LiveVisionDownloadFactAttribute.OptInVariable}=1, then run the suite again.";
+              + $"{LiveVisionDownloadFactAttribute.OptInKey} set to 1, then run the suite again.";
     }
 }
 
 /// <summary>
 /// The live download of the local picture model through the library (REQ-RAG-145 / BRD-203). It fetches about
-/// 3.2 GB from huggingface.co, so it runs only when <see cref="OptInVariable"/> is <c>1</c>, the way the live
+/// 3.2 GB from huggingface.co, so it runs only when <see cref="OptInKey"/> is <c>1</c>, the way the live
 /// Hugging Face test is opted into.
 /// </summary>
 [XunitTestCaseDiscoverer("TechieRag.Local.Tests.Conformance.ShortMemorySkippingFactDiscoverer", "TechieRag.Local.Tests")]
 public sealed class LiveVisionDownloadFactAttribute : FactAttribute
 {
-    /// <summary>The environment variable that opts into the download.</summary>
-    public const string OptInVariable = "TechieRagLiveVisionDownload";
+    /// <summary>The test setting that opts into the download.</summary>
+    public const string OptInKey = "Live:TechieRagLiveVisionDownload";
 
     /// <summary>Creates the attribute, skipping unless the download is opted into.</summary>
     public LiveVisionDownloadFactAttribute()
@@ -60,9 +61,9 @@ public sealed class LiveVisionDownloadFactAttribute : FactAttribute
         {
             Skip = "Live local picture download. " + LocalRuntimeSelector.NoRuntimeMessage;
         }
-        else if (Environment.GetEnvironmentVariable(OptInVariable) != "1")
+        else if (TestSettings.Get(OptInKey) != "1")
         {
-            Skip = $"Live local picture download. It downloads about 3.2 GB from huggingface.co; set {OptInVariable}=1 to run it.";
+            Skip = $"Live local picture download. It downloads about 3.2 GB from huggingface.co; set {OptInKey} to 1 in tests/verify/testsettings.Local.json to run it.";
         }
     }
 }

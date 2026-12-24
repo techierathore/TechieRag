@@ -29,7 +29,7 @@ public sealed class LivePostgresEndToEndTests
     [LivePostgresFact(DisplayName = "REQ-RAG-152 UsePostgresRoundTripsVectorsConversationsAndWorkspacesInOneDatabase")]
     public async Task UsePostgresRoundTripsInOneDatabase()
     {
-        var connectionString = LivePostgresFactAttribute.ConnectionString!;
+        var connectionString = TestDatabase.ConnectionString!;
         var user = $"techierag-test-{Guid.NewGuid():N}";
         var rag = new TechieRagBuilder()
             .UsePostgres(connectionString, defaultUserId: user)
@@ -87,7 +87,7 @@ public sealed class LivePostgresEndToEndTests
     [LivePostgresFact(DisplayName = "REQ-RAG-152 PostgresConversationStoreRoundTripsAThread")]
     public async Task PostgresConversationStoreRoundTripsAThread()
     {
-        var store = new PostgresConversationStore(LivePostgresFactAttribute.ConnectionString!);
+        var store = new PostgresConversationStore(TestDatabase.ConnectionString!);
         await store.InitializeAsync();
         var user = $"techierag-test-{Guid.NewGuid():N}";
 
@@ -117,7 +117,7 @@ public sealed class LivePostgresEndToEndTests
     [LivePostgresFact(DisplayName = "REQ-RAG-152 PostgresWorkspaceStoreRoundTripsAWorkspaceAndItsDocuments")]
     public async Task PostgresWorkspaceStoreRoundTripsAWorkspace()
     {
-        var store = new PostgresWorkspaceStore(LivePostgresFactAttribute.ConnectionString!);
+        var store = new PostgresWorkspaceStore(TestDatabase.ConnectionString!);
         await store.InitializeAsync();
         var workspace = await store.CreateWorkspaceAsync(new Workspace { Name = $"techierag-test-{Guid.NewGuid():N}", SystemPrompt = "be brief" });
         var documentId = $"techierag-test-{Guid.NewGuid():N}";

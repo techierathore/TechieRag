@@ -6,7 +6,7 @@ namespace TechieRag.Tests;
 
 /// <summary>
 /// Structural guards over the two publishing workflows and the packable projects they ship
-/// (REQ-FN-005 / BRD-86, REQ-FN-065 / BRD-156, REQ-FN-067 / BRD-160).
+/// (REQ-FN-005 / BRD-86, REQ-FN-065 / BRD-156, REQ-FN-067 / BRD-160, REQ-FN-072 / BRD-241).
 /// </summary>
 /// <remarks>
 /// <para>A workflow cannot be run from a test, but the two regressions that matter can be caught by
@@ -175,9 +175,10 @@ public class PublishingWorkflowTests
     }
 
     /// <summary>
-    /// REQ-FN-071 (Sevak TR-RAG-048): both workflows run the assembly-version check on the packed
-    /// folder after the last pack and before anything is pushed (or, on the public feed, before the
-    /// OIDC login), and the check script exists.
+    /// REQ-FN-071 (Sevak TR-RAG-048): in both workflows every job that packs runs the assembly-version
+    /// check on its packed folder after its last pack, the job that pushes waits for every job that packs,
+    /// and in the job that pushes the check runs before the push and before the OIDC login. Read job by job
+    /// since REQ-FN-072 added a macOS job that packs TechieRag.Media.
     /// </summary>
     [Fact(DisplayName = "REQ-FN-071 BothWorkflowsCheckAssemblyVersionsBeforePush")]
     public void BothWorkflowsCheckAssemblyVersionsBeforePush()
@@ -185,19 +186,112 @@ public class PublishingWorkflowTests
         const string script = ".github/workflows/scripts/check-package-assembly-versions.cs";
         Assert.True(File.Exists(Path.Combine(RepoRoot(), script)), script + " is missing");
 
-        foreach (var (path, folder) in new[] { (InternalWorkflow, "./nupkgs"), (PublicWorkflow, "./artifacts") })
+        foreach (var path in new[] { InternalWorkflow, PublicWorkflow })
         {
-            var workflow = ReadRepoFile(path);
-            var check = workflow.IndexOf($"dotnet run {script} -- {folder} ${{{{ steps.version.outputs.version }}}}", StringComparison.Ordinal);
-            var lastPack = workflow.LastIndexOf("dotnet pack ", StringComparison.Ordinal);
-            var firstPush = workflow.IndexOf("dotnet nuget push", StringComparison.Ordinal);
-            var login = workflow.IndexOf("uses: NuGet/login", StringComparison.Ordinal);
+            var jobs = Jobs(ReadRepoFile(path));
+            var packing = jobs.Where(job => job.Value.Contains("dotnet pack ", StringComparison.Ordinal)).ToList();
+            var pushing = Assert.Single(jobs, job => job.Value.Contains("dotnet nuget push", StringComparison.Ordinal));
+            Assert.NotEmpty(packing);
+            foreach (var (name, job) in packing)
+            {
+                var check = job.IndexOf($"dotnet run {script} -- ", StringComparison.Ordinal);
+                Assert.True(check > job.LastIndexOf("dotnet pack ", StringComparison.Ordinal), $"{path} {name}: the version check must run after the last pack");
+                Assert.Contains("${{ steps.version.outputs.version }}", job[check..job.IndexOf('\n', check)]);
+                Assert.True(name == pushing.Key || Needs(pushing.Value).Contains(name), $"{path}: {pushing.Key} must wait for {name}");
+            }
 
-            Assert.True(check > lastPack, $"{path}: the version check must run after the last pack");
-            Assert.True(check < firstPush, $"{path}: the version check must run before the push");
-            Assert.True(login < 0 || check < login, $"{path}: the version check must run before the OIDC login");
+            var push = pushing.Value.IndexOf("dotnet nuget push", StringComparison.Ordinal);
+            var ownCheck = pushing.Value.IndexOf($"dotnet run {script} -- ", StringComparison.Ordinal);
+            var login = pushing.Value.IndexOf("uses: NuGet/login", StringComparison.Ordinal);
+            Assert.True(ownCheck < push, $"{path}: the version check must run before the push");
+            Assert.True(login < 0 || ownCheck < login, $"{path}: the version check must run before the OIDC login");
         }
     }
+
+    /// <summary>
+    /// REQ-FN-072 / BRD-241: in both workflows TechieRag.Media is built, tested and packed by a job of its own
+    /// on macOS, at the version the workflow decided; the Ubuntu job never packs it; and the job that pushes
+    /// waits for the macOS job and takes its package into the folder it pushes from.
+    /// </summary>
+    [Fact(DisplayName = "REQ-FN-072 MediaIsPackedOnMacOsAndPushedWithTheOthers")]
+    public void MediaIsPackedOnMacOsAndPushedWithTheOthers()
+    {
+        const string mediaProject = "src/TechieRag.Media/TechieRag.Media.csproj";
+        foreach (var (path, mediaJobName, artifact, pushFolder) in new[]
+        {
+            (InternalWorkflow, "build-media", "nuget-packages-media", "./nupkgs"),
+            (PublicWorkflow, "media", "techierag-media", "./artifacts"),
+        })
+        {
+            var workflow = ReadRepoFile(path);
+            var jobs = Jobs(workflow);
+            var media = jobs[mediaJobName];
+            var pushing = Assert.Single(jobs, job => job.Value.Contains("dotnet nuget push", StringComparison.Ordinal));
+
+            Assert.Matches(new Regex(@"runs-on: macos-\d+"), media);
+            Assert.Contains("TECHIERAG_CMAKE: cmake", media);
+            var mediaPack = Regex.Match(media, @"dotnet pack (\S+)").Groups[1].Value;
+            Assert.True(mediaPack is "\"$MEDIA_PROJECT\"" or mediaProject, $"{path}: {mediaJobName} packs {mediaPack}");
+            Assert.Single(Regex.Matches(media, @"dotnet pack "));
+            Assert.Matches(new Regex(@"dotnet test \S*Media\S* .*--no-build"), media.Replace("\"$MEDIA_TEST_PROJECT\"", "TechieRag.Media.Tests"));
+            Assert.Contains("name: " + artifact, media);
+
+            foreach (var (name, job) in jobs.Where(job => job.Key != mediaJobName))
+            {
+                Assert.True(job.Contains("runs-on: ubuntu-latest", StringComparison.Ordinal), $"{path}: {name} must stay on Ubuntu");
+                Assert.DoesNotContain("dotnet pack " + mediaProject, job);
+                Assert.DoesNotContain("dotnet pack \"$MEDIA_PROJECT\"", job);
+            }
+
+            Assert.Contains(mediaJobName, Needs(pushing.Value));
+            var download = Regex.Match(pushing.Value, @"uses: actions/download-artifact@v4\s*\n\s*with:\s*\n((?:\s{10}.*\n)+)").Groups[1].Value;
+            Assert.True(download.Contains("name: " + artifact, StringComparison.Ordinal) || download.Contains("pattern: nuget-packages*", StringComparison.Ordinal),
+                $"{path}: {pushing.Key} does not download {artifact}");
+            Assert.Contains("path: " + pushFolder, pushing.Value);
+        }
+    }
+
+    /// <summary>
+    /// REQ-FN-072 / BRD-241: the TechieRag.Media package carries the three native files under
+    /// <c>runtimes/osx-arm64/native</c> and a <c>buildTransitive</c> targets file that copies them beside the
+    /// referencing program; the pack-time check refuses a media package without them.
+    /// </summary>
+    [Fact(DisplayName = "REQ-FN-072 MediaPackageCarriesItsNativeFiles")]
+    public void MediaPackageCarriesItsNativeFiles()
+    {
+        var project = ReadRepoFile("src/TechieRag.Media/TechieRag.Media.csproj");
+        var natives = XDocument.Parse(project).Descendants("None")
+            .Where(item => (string?)item.Attribute("PackagePath") == "runtimes/osx-arm64/native/")
+            .Select(item => (string?)item.Attribute("Include") ?? string.Empty)
+            .ToList();
+        foreach (var file in new[] { "libtechierag_h3.dylib", "h3_shaders.metal", "libtechierag_sd.dylib" })
+        {
+            Assert.Contains(natives, include => include.Contains(file, StringComparison.Ordinal));
+            Assert.Contains(file, ReadRepoFile(".github/workflows/scripts/check-package-assembly-versions.cs"));
+        }
+
+        Assert.Matches(new Regex(@"<None Update=""buildTransitive/TechieRag\.Media\.targets"" Pack=""true"" PackagePath=""buildTransitive/TechieRag\.Media\.targets"" />"), project);
+        var targets = XDocument.Parse(ReadRepoFile("src/TechieRag.Media/buildTransitive/TechieRag.Media.targets"));
+        var copy = Assert.Single(targets.Descendants("None"));
+        Assert.Equal("$(MSBuildThisFileDirectory)../runtimes/osx-arm64/native/*", (string?)copy.Attribute("Include"));
+        Assert.Equal("PreserveNewest", (string?)copy.Attribute("CopyToOutputDirectory"));
+        Assert.Equal("%(Filename)%(Extension)", (string?)copy.Attribute("Link"));
+    }
+
+    /// <summary>Splits a workflow into its jobs, by name, each with its own text.</summary>
+    private static Dictionary<string, string> Jobs(string workflow)
+    {
+        var body = workflow[(workflow.IndexOf("\njobs:\n", StringComparison.Ordinal) + 7)..];
+        var heads = Regex.Matches(body, @"^  ([\w-]+):\s*$", RegexOptions.Multiline);
+        return heads.Select((head, index) => (Name: head.Groups[1].Value,
+                Text: body[head.Index..(index + 1 < heads.Count ? heads[index + 1].Index : body.Length)]))
+            .ToDictionary(job => job.Name, job => job.Text);
+    }
+
+    /// <summary>The jobs a job's <c>needs:</c> names.</summary>
+    private static string[] Needs(string job) =>
+        Regex.Match(job, @"^    needs:\s*(.+)$", RegexOptions.Multiline).Groups[1].Value
+            .Split(['[', ']', ',', ' '], StringSplitOptions.RemoveEmptyEntries);
 
     private static IEnumerable<string> ExpectedProjectPaths() =>
         PackableProjects().Select(project => project.Path)

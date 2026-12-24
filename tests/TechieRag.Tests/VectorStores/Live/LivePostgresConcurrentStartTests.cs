@@ -26,7 +26,7 @@ public sealed class LivePostgresConcurrentStartTests
     public async Task StoresStartingTogetherAllSucceed()
     {
         var schema = $"techierag_test_{Guid.NewGuid():N}";
-        var baseConnection = LivePostgresFactAttribute.ConnectionString!;
+        var baseConnection = TestDatabase.ConnectionString!;
         await RunAsync(baseConnection, $"CREATE SCHEMA {schema}");
         var connection = new NpgsqlConnectionStringBuilder(baseConnection) { SearchPath = $"{schema},public" }.ConnectionString;
 

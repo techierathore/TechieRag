@@ -106,7 +106,7 @@ public sealed class MetadataFilterTests : IDisposable
         await ExecuteAsync($"CREATE SCHEMA {schema}");
         try
         {
-            var connection = new NpgsqlConnectionStringBuilder(LivePostgresFactAttribute.ConnectionString!)
+            var connection = new NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString!)
             {
                 SearchPath = schema + ",public",
                 Pooling = false,
@@ -165,7 +165,7 @@ public sealed class MetadataFilterTests : IDisposable
 
     private static async Task ExecuteAsync(string sql)
     {
-        await using var connection = new NpgsqlConnection(LivePostgresFactAttribute.ConnectionString);
+        await using var connection = new NpgsqlConnection(TestDatabase.ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
         command.CommandText = sql;

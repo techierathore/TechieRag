@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Xunit;
 
 namespace TechieRag.Tests;
@@ -78,9 +79,19 @@ public sealed class Net8ConsumerBuildTests : IDisposable
         }
     }
 
+    /// <summary>Finds the dotnet host that runs this test, from the runtime's own folder.</summary>
+    /// <returns>Its full path, or <c>dotnet</c> from the PATH when it is not where the runtime sits.</returns>
+    /// <remarks><c>&lt;dotnet root&gt;/shared/Microsoft.NETCore.App/&lt;version&gt;/</c> is the runtime folder, so the host is three folders up.</remarks>
+    private static string DotnetHost()
+    {
+        var root = Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
+        var host = Path.Combine(root, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet");
+        return File.Exists(host) ? host : "dotnet";
+    }
+
     private static (int ExitCode, string Output) RunDotnet(string arguments)
     {
-        var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") is { Length: > 0 } host ? host : "dotnet", arguments)
+        var start = new ProcessStartInfo(DotnetHost(), arguments)
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,

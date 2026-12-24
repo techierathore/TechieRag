@@ -26,7 +26,7 @@ internal static class LegacySqliteSimilaritySearch
         int topK,
         string? documentFilter = null)
     {
-        using var connection = new SqliteConnection(connectionString);
+        using var connection = new SqliteConnection(TestDatabase.CheckedSqlite(connectionString));
         await connection.OpenAsync();
 
         var sql = documentFilter is null

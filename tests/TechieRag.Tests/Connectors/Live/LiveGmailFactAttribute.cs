@@ -19,25 +19,25 @@ public sealed class LiveGmailFactAttribute : FactAttribute
     /// <summary>The trait value these tests are filtered by.</summary>
     public const string CategoryName = "LiveGmail";
 
-    /// <summary>Environment variable holding the Gmail address of the test account.</summary>
-    public const string UserVariable = "TechieRagTestGmailUser";
+    /// <summary>Test setting holding the Gmail address of the test account.</summary>
+    public const string UserKey = "Live:TechieRagTestGmailUser";
 
-    /// <summary>Environment variable holding a Gmail app password for that account.</summary>
-    public const string AppPasswordVariable = "TechieRagTestGmailAppPassword";
+    /// <summary>Test setting (Local file only) holding a Gmail app password for that account.</summary>
+    public const string AppPasswordKey = "Live:TechieRagTestGmailAppPassword";
 
     /// <summary>Initializes a new instance of the <see cref="LiveGmailFactAttribute"/> class.</summary>
     public LiveGmailFactAttribute()
     {
         if (User.Length == 0 || AppPassword.Length == 0)
         {
-            Skip = $"No Gmail test account is configured for this host. Set {UserVariable} and "
-                + $"{AppPasswordVariable} (a Gmail app password) for a dedicated test account with at least three messages in INBOX.";
+            Skip = $"No Gmail test account is configured for this host. Set {UserKey} and "
+                + $"{AppPasswordKey} (a Gmail app password) in tests/verify/testsettings.Local.json for a dedicated test account with at least three messages in INBOX.";
         }
     }
 
     /// <summary>Gets the test account's address, or an empty string.</summary>
-    public static string User => Environment.GetEnvironmentVariable(UserVariable)?.Trim() ?? string.Empty;
+    public static string User => TestSettings.Get(UserKey) ?? string.Empty;
 
     /// <summary>Gets the test account's app password, or an empty string.</summary>
-    public static string AppPassword => Environment.GetEnvironmentVariable(AppPasswordVariable)?.Trim() ?? string.Empty;
+    public static string AppPassword => TestSettings.Get(AppPasswordKey) ?? string.Empty;
 }

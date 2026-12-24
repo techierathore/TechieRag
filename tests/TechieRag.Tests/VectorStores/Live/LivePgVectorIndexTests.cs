@@ -181,7 +181,7 @@ public sealed class LivePgVectorIndexTests
         /// <returns>The store; the caller initialises it.</returns>
         public PgVectorStore NewStore(bool indexOnly)
         {
-            var builder = new NpgsqlConnectionStringBuilder(LivePostgresFactAttribute.ConnectionString!)
+            var builder = new NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString!)
             {
                 SearchPath = name + ",public",
                 Pooling = false
@@ -228,7 +228,7 @@ public sealed class LivePgVectorIndexTests
 
         private async Task<NpgsqlConnection> OpenAsync()
         {
-            var builder = new NpgsqlConnectionStringBuilder(LivePostgresFactAttribute.ConnectionString!)
+            var builder = new NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString!)
             {
                 SearchPath = name + ",public",
                 Pooling = false

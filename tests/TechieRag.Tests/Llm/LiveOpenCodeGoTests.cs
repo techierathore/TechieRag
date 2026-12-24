@@ -8,7 +8,7 @@ namespace TechieRag.Tests.Llm;
 /// Live check of REQ-RAG-109 against OpenCode Go (Chatur TR-RAG-003): the <c>opencode-go</c> connector
 /// answers instead of 400 <c>MissingSessionID</c>.
 /// </summary>
-/// <remarks>The key is read from <see cref="LiveOpenCodeGoFactAttribute.KeyVariable"/> only; it is never
+/// <remarks>The key is read from <see cref="LiveOpenCodeGoFactAttribute.KeySetting"/> only; it is never
 /// written to the repository.</remarks>
 [Trait("Category", LiveOpenCodeGoFactAttribute.CategoryName)]
 public class LiveOpenCodeGoTests
@@ -44,18 +44,18 @@ public sealed class LiveOpenCodeGoFactAttribute : FactAttribute
     /// <summary>The trait value these tests are filtered by.</summary>
     public const string CategoryName = "LiveOpenCodeGo";
 
-    /// <summary>Environment variable holding the OpenCode Go key.</summary>
-    public const string KeyVariable = "TechieRagOpenCodeGoKey";
+    /// <summary>Test setting holding the OpenCode Go key (Local file only).</summary>
+    public const string KeySetting = "Live:TechieRagOpenCodeGoKey";
 
     /// <summary>Initializes a new instance of the <see cref="LiveOpenCodeGoFactAttribute"/> class.</summary>
     public LiveOpenCodeGoFactAttribute()
     {
         if (string.IsNullOrWhiteSpace(Key))
         {
-            Skip = $"Live OpenCode Go needs a subscription key. Set {KeyVariable} to run it.";
+            Skip = $"Live OpenCode Go needs a subscription key. Set {KeySetting} in tests/verify/testsettings.Local.json to run it.";
         }
     }
 
     /// <summary>Gets the key, or an empty string when none is set.</summary>
-    public static string Key => Environment.GetEnvironmentVariable(KeyVariable) ?? string.Empty;
+    public static string Key => TestSettings.Get(KeySetting) ?? string.Empty;
 }

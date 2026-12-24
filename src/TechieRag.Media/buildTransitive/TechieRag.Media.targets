@@ -1,0 +1,7 @@
+<Project>
+  <!-- REQ-FN-072 / BRD-241: put the package's native files beside the program, where MediaGenerator looks for
+       h3_shaders.metal. An osx-* runtime identifier already gets them there from NuGet, so it is skipped. -->
+  <ItemGroup Condition="!$(RuntimeIdentifier.StartsWith('osx'))">
+    <None Include="$(MSBuildThisFileDirectory)../runtimes/osx-arm64/native/*" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" Visible="false" Pack="false" />
+  </ItemGroup>
+</Project>

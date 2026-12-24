@@ -21,7 +21,7 @@ public sealed class LivePostgresTokenUsageLogTests
     public async Task PostgresLogKeepsUsageAcrossRestart()
     {
         var schema = "trusage" + Guid.NewGuid().ToString("N")[..12];
-        var connectionString = new NpgsqlConnectionStringBuilder(LivePostgresFactAttribute.ConnectionString!)
+        var connectionString = new NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString!)
         {
             SearchPath = schema,
             Pooling = false

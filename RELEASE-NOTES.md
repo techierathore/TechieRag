@@ -2,6 +2,12 @@
 
 Paste the section for a release into its GitHub Release when you publish it. All packages ship together at one version: five up to 1.2.0 (TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Local, TechieRag.Agents), seven from 1.3.0 (adding TechieRag.PgVector and TechieRag.Qdrant). The newest release is first.
 
+## New in the next release
+
+### New
+
+- **Pictures and talking video made by TechieRag itself** (REQ-RAG-179 to REQ-RAG-184, owner 2026-12-24, for TrStudio). New project `TechieRag.Media`: `MediaGenerator.GeneratePictureAsync(PictureRequest)` writes a PNG (stable-diffusion.cpp, SD-Turbo by default) and `GenerateVideoAsync(VideoRequest)` writes a talking MP4 with sound from pictures, a line and voice samples (MiniMax H3 through antirez/h3.c). Both engines are carried as source and built by the project's own build; no ComfyUI and no separate model program. Model files download from Hugging Face into `<model root>/media/<model>`, signed in when a key is given. macOS on Apple Silicon. Not packed to NuGet in this release: reference the project.
+
 ## 1.3.0
 
 All seven packages are set to 1.3.0 in their project files: TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Agents, TechieRag.Local, and two new ones, TechieRag.PgVector and TechieRag.Qdrant. It follows 1.2.0, which was published from the section headed 1.1.10 below. The published version still comes from the tag (`publish-nuget.yml`, which now packs all seven). A minor version, not a patch: an app that uses PostgreSQL or Qdrant must add a package (see "Behaviour, stated plainly").

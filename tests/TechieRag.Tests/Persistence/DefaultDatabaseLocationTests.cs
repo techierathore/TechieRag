@@ -59,7 +59,7 @@ public sealed class DefaultDatabaseLocationTests : IDisposable
 
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         Assert.Equal(Path.Combine(localAppData, "TechieRag", "data"), DataRoot.DefaultPath);
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(ModelRoot.EnvironmentVariable)))
+        if (ModelRoot.Current == ModelRoot.DefaultPath)
         {
             Assert.Equal(Path.Combine(localAppData, "TechieRag", "data", "SomeApp"), DataRoot.AppDirectory);
         }

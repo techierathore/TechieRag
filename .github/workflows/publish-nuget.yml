@@ -57,13 +57,101 @@ env:
   QDRANT_PROJECT: src/TechieRag.Qdrant/TechieRag.Qdrant.csproj
   TEST_PROJECT: tests/TechieRag.Tests/TechieRag.Tests.csproj
   # Package IDs whose published versions gate the increment check (lower-case, as the flat
-  # container API keys them). All seven ship together at the same version (REQ-FN-005, REQ-FN-065);
+  # container API keys them). All eight ship together at the same version (REQ-FN-005, REQ-FN-065);
   # a package never published yet (404) simply has no latest version to beat.
-  PACKAGE_IDS: techierag techierag.embedded techierag.telemetry techierag.agents techierag.local techierag.pgvector techierag.qdrant
+  # techierag.media is packed by the macOS job below (REQ-FN-072).
+  PACKAGE_IDS: techierag techierag.embedded techierag.telemetry techierag.agents techierag.local techierag.pgvector techierag.qdrant techierag.media
+  MEDIA_PROJECT: src/TechieRag.Media/TechieRag.Media.csproj
+  MEDIA_TEST_PROJECT: tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj
 
 jobs:
+  # REQ-FN-072 / BRD-241: TechieRag.Media carries Mac native libraries, which Ubuntu cannot build. This job
+  # builds, tests and packs that one package on Apple Silicon; the publish job checks it has the same version
+  # and pushes it with the others. Nothing is pushed from here.
+  media:
+    name: Pack TechieRag.Media on macOS
+    # macos-26: the run of 24 Dec 2026 16:09 IST built there in 23 min 44 s. On macos-15 the same Build step
+    # was still running after 2 h 45 min that evening, so macos-15 is not used.
+    runs-on: macos-26
+    # GitHub's own limit is 6 hours. Twice the normal time is enough to call the job stuck.
+    timeout-minutes: 60
+
+    permissions:
+      contents: read
+
+    env:
+      # The picture library is built with cmake; naming it makes a missing cmake fail the build, not skip.
+      TECHIERAG_CMAKE: cmake
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout ${{ inputs.ref }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Determine version
+        id: version
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          bash .github/workflows/scripts/determine-version.sh
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        timeout-minutes: 45
+        run: |
+          dotnet build "$MEDIA_PROJECT"      --configuration Release -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.version }}
+          dotnet build "$MEDIA_TEST_PROJECT" --configuration Release -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Show where the native build stopped
+        # The picture library's build writes to a file on the machine, not to this page. When the Build step
+        # fails or passes its time limit, this prints the last lines here and as a note on the run page.
+        if: failure()
+        run: |
+          found=0
+          for f in $(find src/TechieRag.Media -name 'sd-configure.log' -o -name 'sd-build.log'); do
+            found=1
+            echo "::group::last 80 lines of $f"
+            tail -n 80 "$f"
+            echo "::endgroup::"
+            last=$(tail -n 6 "$f" | tr '\n' ' ' | cut -c1-900)
+            echo "::error title=Native build stopped in $(basename "$f")::$last"
+          done
+          if [ "$found" = "0" ]; then
+            echo "::error title=Native build stopped early::No picture library log was written, so the build stopped in the video engine (make) or before it."
+          fi
+
+      - name: Test
+        # The live picture and clip tests skip here: no model is in the runner's model folder.
+        run: dotnet test "$MEDIA_TEST_PROJECT" --configuration Release --no-build --verbosity normal
+
+      - name: Pack
+        run: dotnet pack "$MEDIA_PROJECT" --configuration Release --no-build -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.version }} --output ./media
+
+      - name: Check assembly versions and native files
+        run: dotnet run .github/workflows/scripts/check-package-assembly-versions.cs -- ./media ${{ steps.version.outputs.version }}
+
+      - name: Upload TechieRag.Media package
+        uses: actions/upload-artifact@v4
+        with:
+          name: techierag-media
+          path: |
+            ./media/*.nupkg
+            ./media/*.snupkg
+          retention-days: 30
+
   publish:
     name: Pack and publish to NuGet.org
+    needs: media
     runs-on: ubuntu-latest
 
     permissions:
@@ -138,15 +226,25 @@ jobs:
           dotnet pack "$PGVECTOR_PROJECT" --configuration Release --no-build -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.version }} --output ./artifacts
           dotnet pack "$QDRANT_PROJECT"   --configuration Release --no-build -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.version }} --output ./artifacts
 
+      - name: Add TechieRag.Media from the macOS job
+        uses: actions/download-artifact@v4
+        with:
+          name: techierag-media
+          path: ./artifacts
+
       - name: Confirm packed version
         id: pkg
         # The packed file names must carry exactly the version `Determine version` decided on.
         # A mismatch here means a csproj property fought the -p:Version override - stop.
         env:
           EXPECTED: ${{ steps.version.outputs.version }}
+          MEDIA_VERSION: ${{ needs.media.outputs.version }}
         run: |
           set -euo pipefail
-          for id in TechieRag TechieRag.Embedded TechieRag.Telemetry TechieRag.Agents TechieRag.Local TechieRag.PgVector TechieRag.Qdrant; do
+          if [ "$MEDIA_VERSION" != "$EXPECTED" ]; then
+            echo "::error::The macOS job packed TechieRag.Media $MEDIA_VERSION, this job $EXPECTED"; exit 1
+          fi
+          for id in TechieRag TechieRag.Embedded TechieRag.Telemetry TechieRag.Agents TechieRag.Local TechieRag.PgVector TechieRag.Qdrant TechieRag.Media; do
             pkg="./artifacts/${id}.${EXPECTED}.nupkg"
             if [ ! -f "$pkg" ]; then
               echo "::error::Expected $pkg but the pack step produced:"; ls -1 ./artifacts/; exit 1
@@ -155,7 +253,7 @@ jobs:
           echo "version=$EXPECTED" >> "$GITHUB_OUTPUT"
 
           echo "=============================================="
-          echo "  PUBLISHING TechieRag, .Embedded, .Telemetry, .Agents, .Local VERSION $EXPECTED"
+          echo "  PUBLISHING TechieRag, .Embedded, .Telemetry, .Agents, .Local, .PgVector, .Qdrant, .Media VERSION $EXPECTED"
           echo "  from ${{ inputs.ref }} ($(git rev-parse --short HEAD))"
           echo "  dry_run = ${{ inputs.dry_run }}"
           echo "=============================================="

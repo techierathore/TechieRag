@@ -321,21 +321,23 @@ repository on 2026-09-24).
 **It is excluded from the default run and must stay that way.** These tests depend on third-party
 hosts that can be slow, rate-limited, unreachable from a build agent, or simply free to change their
 markup — none of which is a defect in this repository. They are skipped unless the
-`TechieRagLiveNetworkTests` environment variable is set, and they additionally carry
+test setting `Live:TechieRagLiveNetworkTests` is 1 in `tests/verify/testsettings.Local.json` (never an
+environment variable, 24 Dec 2026), and they additionally carry
 `[Trait("Category", "LiveNetwork")]` so they can be selected by filter.
 
 ```bash
 # Default: hermetic, no network, live tests reported as Skipped.
 dotnet test
 
-# Live network suite only.
-TechieRagLiveNetworkTests=1 dotnet test --filter "Category=LiveNetwork"
+# Live network suite only, after setting { "Live": { "TechieRagLiveNetworkTests": "1" } }
+# in tests/verify/testsettings.Local.json.
+dotnet test --filter "Category=LiveNetwork"
 
 # This project only.
-TechieRagLiveNetworkTests=1 dotnet test tests/TechieRag.Tests --filter "Category=LiveNetwork"
+dotnet test tests/TechieRag.Tests --filter "Category=LiveNetwork"
 ```
 
-On Windows PowerShell, set the variable first: `$env:TechieRagLiveNetworkTests = "1"`.
+The same settings file works on Windows, macOS and Linux.
 
 ### What they need
 

@@ -16,21 +16,19 @@ public sealed class LiveChatGptSubscriptionFactAttribute : FactAttribute
     /// <summary>The trait value these tests are filtered by.</summary>
     public const string CategoryName = "LiveSubscription";
 
-    /// <summary>Environment variable that enables the live test.</summary>
-    public const string OptInVariable = "TechieRagLiveChatGptSubscription";
+    /// <summary>Test setting that enables the live test.</summary>
+    public const string OptInKey = "Live:TechieRagLiveChatGptSubscription";
 
     /// <summary>Initializes a new instance of the <see cref="LiveChatGptSubscriptionFactAttribute"/> class.</summary>
     public LiveChatGptSubscriptionFactAttribute()
     {
         if (!IsEnabled)
         {
-            Skip = $"Live ChatGPT subscription sign-in needs a person to approve it in a browser. Set {OptInVariable}=1 to run it.";
+            Skip = $"Live ChatGPT subscription sign-in needs a person to approve it in a browser. Set {OptInKey} to 1 in tests/verify/testsettings.Local.json to run it.";
         }
     }
 
     /// <summary>Gets a value indicating whether the live test was opted into.</summary>
     public static bool IsEnabled =>
-        Environment.GetEnvironmentVariable(OptInVariable) is { Length: > 0 } value
-        && !value.Equals("0", StringComparison.Ordinal)
-        && !value.Equals("false", StringComparison.OrdinalIgnoreCase);
+        TestSettings.IsOn(OptInKey);
 }

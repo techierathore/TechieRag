@@ -12,6 +12,8 @@ namespace TechieRag.Tests.VectorStores.Live;
 /// environment variable (owner's rule, 2026-11-07). The harness writes that file when it starts the server
 /// in Docker with its own password: <c>tests/TechieRag.Tests/livetests/start-postgres.sh</c>. This suite does
 /// NOT go looking for a server on <c>localhost:5432</c>.</para>
+/// <para><b>Never the configured database itself.</b> A test opens only its run's own test database,
+/// <see cref="TestDatabase.ConnectionString"/>, which refuses the owner's databases.</para>
 /// <para><b>Skipped, not silently absent.</b> Without the file these report as skipped with the reason
 /// below, so "PgVector has never run against a real Postgres" stays visible in the test output.</para>
 /// </remarks>
@@ -23,14 +25,11 @@ public sealed class LivePostgresFactAttribute : FactAttribute
     /// <summary>Initializes a new instance of the <see cref="LivePostgresFactAttribute"/> class.</summary>
     public LivePostgresFactAttribute()
     {
-        if (ConnectionString is null)
+        if (LiveTestSettings.PostgresConnectionString is null)
         {
             Skip = $"No Postgres is configured for this host: {LiveTestSettings.FileName} beside the tests "
                 + "is absent or names no Postgres:ConnectionString. Start the server with "
                 + "tests/TechieRag.Tests/livetests/start-postgres.sh, which writes the file.";
         }
     }
-
-    /// <summary>Gets the configured connection string, or null when this host offers no Postgres.</summary>
-    public static string? ConnectionString => LiveTestSettings.PostgresConnectionString;
 }

@@ -23,6 +23,9 @@
          uses only SQLite carries no server client. -->
     <Project Path="src/TechieRag.PgVector/TechieRag.PgVector.csproj" />
     <Project Path="src/TechieRag.Qdrant/TechieRag.Qdrant.csproj" />
+    <!-- REQ-RAG-179..184 / BRD-235..240: pictures and talking video made in the app's process from carried native
+         engines (stable-diffusion.cpp, antirez/h3.c), a sibling package so the core never carries them. -->
+    <Project Path="src/TechieRag.Media/TechieRag.Media.csproj" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/TechieRag-BRD.md" />
@@ -47,5 +50,6 @@
     <Project Path="tests/TechieRag.Tests/TechieRag.Tests.csproj" />
     <Project Path="tests/TechieRag.Agents.Tests/TechieRag.Agents.Tests.csproj" />
     <Project Path="tests/TechieRag.Local.Tests/TechieRag.Local.Tests.csproj" />
+    <Project Path="tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj" />
   </Folder>
 </Solution>

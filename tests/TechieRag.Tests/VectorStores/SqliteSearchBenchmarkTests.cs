@@ -9,19 +9,19 @@ namespace TechieRag.Tests.VectorStores;
 
 /// <summary>
 /// Gate for the SQLite search benchmark (REQ-RAG-056): it seeds 50,000 chunks, so it runs only when
-/// <see cref="VariableName"/> is set to <c>1</c>.
+/// <see cref="SettingKey"/> is set to <c>1</c>.
 /// </summary>
 public sealed class SearchBenchmarkFactAttribute : FactAttribute
 {
-    /// <summary>The environment variable that switches the benchmark on.</summary>
-    public const string VariableName = "TechieRagSearchBenchmark";
+    /// <summary>The test setting that switches the benchmark on.</summary>
+    public const string SettingKey = "Live:TechieRagSearchBenchmark";
 
     /// <summary>Initializes a new instance of the <see cref="SearchBenchmarkFactAttribute"/> class.</summary>
     public SearchBenchmarkFactAttribute()
     {
-        if (Environment.GetEnvironmentVariable(VariableName) != "1")
+        if (TestSettings.Get(SettingKey) != "1")
         {
-            Skip = $"The SQLite search benchmark seeds 50,000 chunks; set {VariableName}=1 to run it.";
+            Skip = $"The SQLite search benchmark seeds 50,000 chunks; set {SettingKey} to 1 in tests/verify/testsettings.Local.json to run it.";
         }
     }
 }
