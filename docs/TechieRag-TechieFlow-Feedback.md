@@ -280,3 +280,13 @@ All three fixes ship in **TechieFlow v1.2.0**. They are already in this project'
 - **Actual:** the file stays (`NSWindow Frame MainSceneWindow` only); the Stop hook keeps refusing, and `forget` would record a removal that did not happen.
 - **Encountered in:** `*triage-and-fix TechieRag` (TechieRag.Media package, REQ-FN-072), the chained `*verify`, 2026-12-24.
 - **Workaround:** none taken; the file is left in place and named in the closing message.
+
+### TF-013 — tf-ci-repro skips the step that sets the version, so every job that builds with `-p:Version=${{ steps.version.outputs.version }}` fails on an empty version
+
+- **Severity:** minor
+- **Blocks:** no — the fix was checked another way (the job's Build step run by hand on the repro's kept copy, with the version filled in); the run carried on.
+- **Repro:** in TechieRag, `bash .tfcore/utils/tf-ci-repro.sh .github/workflows/publish-github-packages.yml --job build` (and `--job build-media`). It prints `skip 4 Determine version — uses ${{ github.ref }}, which this script cannot know here` (build-media: `skip 3 … ${{ needs.build.outputs.version }}`), then `FAIL … Build … error MSB4044: The "GetAssemblyVersion" task was not given a value for the required parameter "NuGetVersion"`.
+- **Expected:** a skipped step's outputs get a stand-in (for a version, e.g. `1.0.0-ci-repro`, or a value named with a flag such as `--output version=1.0.0`), so the steps after it run as on the runner.
+- **Actual:** the output expands to nothing, `-p:Version=` is empty, and the job fails at its Build step in 0-10 s. A job that passes on GitHub (run 51622599539, build job, success) reads FAIL here, so the repro cannot prove a fix to a workflow that versions its build.
+- **Encountered in:** `*triage-and-fix TechieRag` (CI run 51622599539, REQ-FN-072), 2026-12-24.
+- **Workaround:** none in the framework; the Build step was run by hand from `tests/.artifacts/tmp/media-step.sh` on the kept copy.

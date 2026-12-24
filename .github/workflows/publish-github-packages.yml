@@ -166,15 +166,21 @@ jobs:
 
       - name: Build
         timeout-minutes: 45
+        # The native build writes to files on the machine; watch-native-build.sh prints where it is every two
+        # minutes, so a slow or stuck build shows its place on the run page while it runs.
         run: |
+          set -e
+          bash .github/workflows/scripts/watch-native-build.sh src/TechieRag.Media 120 &
+          watcher=$!
+          trap 'kill $watcher 2>/dev/null || true' EXIT
           dotnet build src/TechieRag.Media/TechieRag.Media.csproj --configuration Release -p:Version=${{ steps.version.outputs.version }}
           dotnet build tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj --configuration Release -p:Version=${{ steps.version.outputs.version }}
 
       - name: Show where the native build stopped
         # The picture library's build writes to a file on the machine, not to this page. When the Build step
         # fails or passes its time limit, this prints the last lines here and as a note on the run page,
-        # which can be read without signing in.
-        if: failure()
+        # which can be read without signing in. cancelled() too: a job that passes its own time limit is cancelled.
+        if: failure() || cancelled()
         run: |
           found=0
           for f in $(find src/TechieRag.Media -name 'sd-configure.log' -o -name 'sd-build.log'); do
@@ -210,8 +216,12 @@ jobs:
   publish-github:
     needs: [build, build-media]
     runs-on: ubuntu-latest
-    # Run on push to main/master or on tags, also allow manual trigger
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    # Run on push to main/master or on tags, also allow manual trigger.
+    # always(): the seven packages built on Ubuntu are published even when the Mac job got no machine or
+    # failed (run 51622599539, 24 Dec 2026, published nothing because GitHub had no macos-26 for it). The last
+    # step then fails the run and says why TechieRag.Media is missing; retry-mac-jobs.yml re-runs the Mac job
+    # and this one, and the try that gets a machine publishes TechieRag.Media at the same version.
+    if: always() && needs.build.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
 
     permissions:
       packages: write
@@ -246,6 +256,18 @@ jobs:
             echo "Publishing $package..."
             dotnet nuget push "$package" --source "github" --skip-duplicate --api-key ${{ secrets.GITHUB_TOKEN }}
           done
+
+      - name: Say whether TechieRag.Media was published
+        # The run is green only when all eight packages went out. Otherwise this names the reason on the run page.
+        env:
+          MEDIA: ${{ needs.build-media.result }}
+        run: |
+          case "$MEDIA" in
+            success) echo "All eight packages published." ;;
+            cancelled) echo "::error title=TechieRag.Media not published::The Mac job was cancelled: GitHub gave it no macos-26 machine within 15 minutes, or it passed its 60-minute limit (its Show where the native build stopped step says which). The other seven packages were published. A job that got no machine is started again by retry-mac-jobs.yml."; exit 1 ;;
+            failure) echo "::error title=TechieRag.Media not published::The Mac job failed; its run page notes name the step. The other seven packages were published."; exit 1 ;;
+            *) echo "::error title=TechieRag.Media not published::The Mac job did not run ($MEDIA). The other seven packages were published."; exit 1 ;;
+          esac
 
   # There is deliberately NO nuget.org job in this workflow (REQ-FN-067 / BRD-160, DECISIONS.md
   # 2026-09-03 second entry). A v* tag lands on GitHub Packages only; nuget.org receives a version

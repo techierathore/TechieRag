@@ -8,21 +8,23 @@
      cost-per-miss across live/backfilled, across project_type, across attribution
      confidence, or across cost attribution. -->
 
-**Snapshot as of 2026-12-24** · schema v1 · stream counts refreshed inside the `triage-and-fix` run for REQ-FN-072 (TechieRag.Media as a package); the sections below keep their 2026-11-28 figures
+**Snapshot as of 2026-12-24** · schema v1 · stream counts, first-pass rate and escape rate refreshed inside the evening `triage-and-fix` run for REQ-FN-072 (CI run 51622599539); the other sections keep their 2026-11-28 figures
 
 | Stream | Records |
 |---|---|
-| `runs.jsonl` | 165 runs |
-| `gates.jsonl` | 1055 (0 backfilled) |
-| `sessions.jsonl` | 32 sessions |
-| `commits.jsonl` | 106 commits |
-| `misses.jsonl` | 53 misses (3 open), 54 fix records |
+| `runs.jsonl` | 170 runs |
+| `gates.jsonl` | 1057 (0 backfilled) |
+| `sessions.jsonl` | 33 sessions |
+| `commits.jsonl` | 114 commits |
+| `misses.jsonl` | 54 misses, 55 fix records |
 
 **This repo is counted as two kinds of project.** `core-config.yaml` says `library`; ten records were written while it said `app`. The streams are never rewritten, so the two periods are reported in separate rows and never added together.
 
 **Four runs are left out of every figure**, each named void by a later record: a `build-phase` of 2026-09-25 (start time guessed), a `fix-issues` of 2026-10-29 (superseded by its full record), a `metrics-report` of 2026-11-11 (written with the handoff's start time), and a `triage-and-fix` tail of 2026-11-13 06:41:41 (written by a fix close before this run's misses were logged; the close that followed carries the fix records). All stay on the stream.
 
 ## Since the last snapshot (2026-11-13)
+
+- **2026-12-24 evening, REQ-FN-072, miss MISS-TechieRag-20261224-01.** The owner's merge to main published nothing: GitHub gave the Mac job no machine (run 51622599539). Logged as an escape (`spec`: the row never said what happens without a Mac). Fixed in the workflows and graded `Verified` by the chained verify. Discovery 1.1k output tokens, 0.1 min (the mark was set after the fix had started, so this understates it); fix 32.8k output tokens, measured.
 
 - **2026-12-24, REQ-FN-072.** `triage-and-fix` added one row by owner request (new scope, not a miss): TechieRag.Media packed by a macOS job in both publishing workflows. REQ-FN-072 and REQ-FN-071 (its test now reads job by job) graded `Verified` by the chained verify. No miss logged.
 
@@ -32,7 +34,7 @@
 
 | project_type | records | REQs scored | first-pass rate |
 |---|---|---|---|
-| `library` | 911 | 150 | 86% |
+| `library` | 1047 | 157 | 87% |
 | `app` (an earlier period of the same project) | 10 | 5 | 0% |
 
 The two rows are periods of one project and are not combined. No backfilled records exist.
@@ -41,7 +43,7 @@ The two rows are periods of one project and are not combined. No backfilled reco
 
 | project_type | failures | caught by a gate | escaped | escape rate |
 |---|---|---|---|---|
-| `library` | 32 | 1 (acceptance) | 31 | 97% |
+| `library` | 33 | 1 (acceptance) | 32 | 97% |
 | `app` | 5 | 0 | 5 | 100% |
 
 All but one failure on record here was found by a person or a later run rather than by a gate. The perf, assets and mockup-parity gates have not run on this data (a library has no screens); the test-users gate ran on 217 `library` records and caught 0, and on 3 `app` records (insufficient data, n=3).

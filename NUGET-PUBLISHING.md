@@ -316,6 +316,24 @@ Checklist on the nuget.org listing page:
 
 ## 6. Troubleshooting
 
+**A push to main or a tag: "TechieRag.Media not published" (REQ-FN-072).** `TechieRag.Media` is built
+on a GitHub Mac (`macos-26`), the seven other packages on Ubuntu. GitHub is sometimes short of Macs and
+cancels a job that waits 15 minutes for one ("The job was not acquired by Runner of type hosted"; run
+51622599539, 24 Dec 2026). Since that run:
+
+- `publish-github` publishes the seven Ubuntu packages whatever happened to the Mac job, then fails the
+  run with a note naming why `TechieRag.Media` is missing.
+- `.github/workflows/retry-mac-jobs.yml` sees a run of the publish or Probe workflow, after a push, that
+  ended with a job GitHub gave no machine. It waits five minutes and re-runs that run's failed jobs, up
+  to three times. The try that gets a Mac publishes `TechieRag.Media` at the same version. After the
+  third try it writes "No Mac machine after 4 tries" on its own run page; then press **Re-run failed
+  jobs** on the publish run when GitHub has Macs again. A job that ran and failed is never retried.
+- While the native build runs, its Build step prints a line every two minutes with the picture
+  library's percent. When the build fails or passes its time limit, **Show where the native build
+  stopped** prints the last lines of `sd-configure.log` / `sd-build.log` as a note on the run page.
+
+`retry-mac-jobs.yml` runs from main only (GitHub runs `workflow_run` workflows from the default branch).
+
 **`Determine version` failed: "already on nuget.org" / "is not greater than the latest published
 version".** The tag's version has already shipped, or it is lower than / equal to what is live. This
 is the increment guard working, not a bug. A published version is permanent (see "unlist, not

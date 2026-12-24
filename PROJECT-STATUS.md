@@ -10,7 +10,7 @@ last_verified_date: 2026-12-24
 
 ## Where I am
 
-Phase 3 of 3 (Consumer feedback from Sevak). `TechieRag.Media` is now a NuGet package (REQ-FN-072, Verified): a macOS job in both publishing workflows packs it at the tag's version with its native files. Proven on this Mac: eight packages packed, and a console program fed only from them loads both native libraries. The macOS jobs have not run on GitHub yet; the first tag proves them. Nothing is committed.
+Phase 3 of 3 (Consumer feedback from Sevak). The owner's merge to main (CI run 51622599539) published nothing because GitHub gave the Mac job no machine. Fixed in the workflows (REQ-FN-072, Verified): the seven Ubuntu packages now publish without the Mac, a new workflow restarts a Mac job that got no machine (up to three tries), and the native build shows its progress on the run page. The Mac job passed on a clean copy here. Nothing is committed.
 
 ## Next command to run
 
@@ -38,7 +38,8 @@ Why: every row in this phase's scope is terminal and the shipped documents were 
 
 ## Known blockers
 
-- The macOS publish jobs (REQ-FN-072) cannot run on this Mac; they are unproven until the owner's first tag.
+- The CI fix for run 51622599539 is proven only on this Mac; the next merge to main is the real check. `retry-mac-jobs.yml` works only once it is on main.
+- One push to main still asks GitHub for three macos-26 machines at once (Media job, Probe iOS, Probe Mac Catalyst); the question is in `docs/TechieRag-Decision-Request.md`.
 - REQ-RAG-044 (phase 2) fell to Needs re-verify: its live PostgreSQL tests skip on this Mac (no PostgreSQL, no Docker), so the new per-run test database (`TestDatabase`) has not yet run against a real server.
 - Building `TechieRag.Media` locally needs cmake (`TECHIERAG_CMAKE`, the binary at `tests/.artifacts/tools/cmake-py/cmake/data/bin/cmake`).
 - Values once set as environment variables for live tests must now go in `tests/verify/testsettings.Local.json` under `Live` (see the UsageGuide test users table).
@@ -50,17 +51,17 @@ Last five passes; older passes live in `docs/metrics/gates.jsonl`.
 
 | Date | Phase | Result | Status table |
 |---|---|---|---|
-| 2026-11-19 | amend-docs | 40/41 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-11-28 | triage-and-fix + handoff + amend-docs | 43/44 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-12-24 | amend-docs | 43/50 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-12-24 | triage-and-fix | 49/50 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-24 | triage-and-fix | 50/51 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-12-24 | triage-and-fix | 50/51 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
 
 ## Library feedback summary
 
 - OnnxRuntime: 1 open · 0 closed — docs/TechieRag-OnnxRuntime-Feedback.md
 - OnnxRuntimeGenAI: 3 open · 0 closed — docs/TechieRag-OnnxRuntimeGenAI-Feedback.md
-- TechieFlow: 1 open · 10 closed — docs/TechieRag-TechieFlow-Feedback.md
+- TechieFlow: 3 open · 10 closed — docs/TechieRag-TechieFlow-Feedback.md
 
 ## Standards compliance
 

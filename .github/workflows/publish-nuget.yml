@@ -108,14 +108,19 @@ jobs:
 
       - name: Build
         timeout-minutes: 45
+        # watch-native-build.sh prints where the native build is every two minutes, on the run page.
         run: |
+          set -e
+          bash .github/workflows/scripts/watch-native-build.sh src/TechieRag.Media 120 &
+          watcher=$!
+          trap 'kill $watcher 2>/dev/null || true' EXIT
           dotnet build "$MEDIA_PROJECT"      --configuration Release -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.version }}
           dotnet build "$MEDIA_TEST_PROJECT" --configuration Release -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.version }}
 
       - name: Show where the native build stopped
         # The picture library's build writes to a file on the machine, not to this page. When the Build step
         # fails or passes its time limit, this prints the last lines here and as a note on the run page.
-        if: failure()
+        if: failure() || cancelled()
         run: |
           found=0
           for f in $(find src/TechieRag.Media -name 'sd-configure.log' -o -name 'sd-build.log'); do
