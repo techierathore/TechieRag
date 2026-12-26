@@ -1,0 +1,61 @@
+// REQ-RAG-189: a program that knows only TechieRag.Media's published public calls. It is built against the
+// published package, run, then run again unchanged with the new TechieRag.Media.dll beside it.
+//   <model-root> [picture]
+using System.Reflection;
+using TechieRag.Media;
+
+var root = args[0];
+var generator = new MediaGenerator(new MediaGeneratorOptions { ModelRoot = root });
+Console.WriteLine($"LOADED {typeof(MediaGenerator).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0]}");
+
+foreach (var seconds in new[] { 0.1, 1, 4.45, 4.5, 6, 60 })
+{
+    Console.WriteLine($"frames {seconds} {MediaGenerator.FramesFor(seconds)}");
+}
+
+foreach (var model in new[] { MediaModel.SdTurbo, MediaModel.MiniMaxH3Talking })
+{
+    Console.WriteLine($"model {model.Name} {model.Kind} {model.Repository} {model.Revision} {string.Join(',', model.Folders)}");
+    Console.WriteLine($"folder {Path.GetRelativePath(root, generator.GetModelDirectory(model))}");
+}
+
+var output = Path.Combine(root, "out.bin");
+var picture = Path.Combine(root, "person.png");
+File.WriteAllBytes(picture, [0]);
+var clip = new VideoRequest { Prompt = "x", Pictures = [picture], OutputPath = output };
+Console.WriteLine($"video defaults {clip.Width} {clip.Height} {clip.Seconds} {clip.Steps} {clip.Seed} {clip.LowMemory} {clip.Model.Name} {clip.Voices.Count}");
+var still = new PictureRequest { Prompt = "x", OutputPath = output };
+Console.WriteLine($"picture defaults {still.Width} {still.Height} {still.Steps} {still.GuidanceScale} {still.Seed} {still.Model.Name}");
+
+await Refused("no picture", () => generator.GenerateVideoAsync(new VideoRequest { Prompt = "x", Pictures = [], OutputPath = output }));
+await Refused("missing voice", () => generator.GenerateVideoAsync(new VideoRequest { Prompt = "x", Pictures = [picture], Voices = [Path.Combine(root, "no.wav")], OutputPath = output }));
+await Refused("four voices", () => generator.GenerateVideoAsync(new VideoRequest { Prompt = "x", Pictures = [picture], Voices = [picture, picture, picture, picture], OutputPath = output }));
+await Refused("width", () => generator.GenerateVideoAsync(new VideoRequest { Prompt = "x", Pictures = [picture], OutputPath = output, Width = 500 }));
+await Refused("picture model for video", () => generator.GenerateVideoAsync(new VideoRequest { Prompt = "x", Pictures = [picture], OutputPath = output, Model = MediaModel.SdTurbo }));
+await Refused("video model for picture", () => generator.GeneratePictureAsync(new PictureRequest { Prompt = "x", OutputPath = output, Model = MediaModel.MiniMaxH3Talking }));
+await Refused("picture size", () => generator.GeneratePictureAsync(new PictureRequest { Prompt = "x", OutputPath = output, Width = 500 }));
+await Refused("steps", () => generator.GeneratePictureAsync(new PictureRequest { Prompt = "x", OutputPath = output, Steps = 0 }));
+
+if (args.Length > 1)
+{
+    // The default model folder, where the model already is.
+    var made = await new MediaGenerator().GeneratePictureAsync(
+        new PictureRequest { Prompt = "a red apple on a wooden table", OutputPath = Path.Combine(root, "picture.png") });
+    var header = File.ReadAllBytes(made.FilePath)[1..4];
+    Console.WriteLine($"picture {System.Text.Encoding.ASCII.GetString(header)}");
+}
+
+Console.WriteLine("DONE");
+
+static async Task Refused(string what, Func<Task> call)
+{
+    try
+    {
+        await call();
+        Console.WriteLine($"{what}: not refused");
+    }
+    catch (ArgumentException error)
+    {
+        Console.WriteLine($"{what}: {error.GetType().Name} {error.ParamName}");
+    }
+}

@@ -97,6 +97,11 @@ public interface ILlmProvider
 /// <summary>Event arguments for LLM completion telemetry.</summary>
 public class LlmCompletionEventArgs : EventArgs
 {
+    /// <summary>Gets the usage record the call returns, when the provider passes it on.</summary>
+    /// <remarks>A tracker that records this instance prices the call's own
+    /// <see cref="LlmResponse.Usage"/>, the host's configured prices included (REQ-RAG-164).</remarks>
+    public TokenUsage? Usage { get; init; }
+
     /// <summary>Gets the number of input/prompt tokens.</summary>
     public required int InputTokens { get; init; }
 

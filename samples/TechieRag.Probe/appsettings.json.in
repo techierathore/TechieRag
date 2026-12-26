@@ -1,0 +1,9 @@
+{
+  "Probe": {
+    "Launch": {
+      "AutoRun": "off",
+      "LaunchFolder": "",
+      "AllowModelDownload": false
+    }
+  }
+}

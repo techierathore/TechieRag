@@ -3,6 +3,9 @@ namespace TechieRag.Models;
 /// <summary>Token usage metrics from a single LLM operation.</summary>
 public class TokenUsage
 {
+    private bool? isPriceKnown;
+    private decimal estimatedCostUsd;
+
     /// <summary>Gets or sets the number of input/prompt tokens.</summary>
     public int InputTokens { get; set; }
 
@@ -50,18 +53,40 @@ public class TokenUsage
     /// <summary>Gets or sets the estimated cost in USD.</summary>
     /// <remarks>Read it together with <see cref="IsPriceKnown"/>: 0 with <see cref="IsPriceKnown"/> false means
     /// the price is not known, not that the call was free (REQ-RAG-164).</remarks>
-    public decimal EstimatedCostUsd { get; set; }
+    public decimal EstimatedCostUsd
+    {
+        get => estimatedCostUsd;
+        set
+        {
+            estimatedCostUsd = value;
+            // Whoever writes a cost owns it: a tracker does not replace it, and a cost above 0 is a known price.
+            IsBuiltInPriced = false;
+            if (value > 0 && isPriceKnown == false)
+            {
+                isPriceKnown = null;
+            }
+        }
+    }
 
     /// <summary>
     /// Gets or sets whether <see cref="EstimatedCostUsd"/> comes from a known price (REQ-RAG-164, Sevak TR-RAG-064).
     /// </summary>
     /// <remarks>
+    /// The built-in providers set it on each call's own usage. A usage nobody priced, one with tokens and no
+    /// cost, reads <see langword="false"/>, so it is never taken for a free call.
     /// <see cref="Services.TokenUsageTracker.RecordUsage"/> sets it to <see langword="false"/> when the usage
     /// carried no cost and the tracker has no price for <see cref="ModelName"/>; the cost then stays 0 and is
     /// counted in <see cref="TokenUsageSummary.UnpricedOperationCount"/>, never as a free call. A usage the
     /// host priced itself (a cost above 0) is known.
     /// </remarks>
-    public bool IsPriceKnown { get; set; } = true;
+    public bool IsPriceKnown
+    {
+        get => isPriceKnown ?? (EstimatedCostUsd != 0 || TotalTokens == 0);
+        set => isPriceKnown = value;
+    }
+
+    /// <summary>Gets or sets whether the cost came from the library's built-in table, so a tracker's own price may replace it.</summary>
+    internal bool IsBuiltInPriced { get; set; }
 
     /// <summary>Gets or sets the model name.</summary>
     public string ModelName { get; set; } = string.Empty;

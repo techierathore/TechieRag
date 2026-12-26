@@ -22,6 +22,9 @@ public class TokenUsageTracker : ITokenTracker
     private readonly ITokenUsageLog? usageLog;
     private UsageBudget? currentBudget;
 
+    /// <summary>A tracker holding only the built-in prices.</summary>
+    private static readonly Lazy<TokenUsageTracker> BuiltIn = new(() => new TokenUsageTracker());
+
     /// <inheritdoc/>
     public event EventHandler<BudgetAlertEventArgs>? OnBudgetAlert;
 
@@ -95,7 +98,8 @@ public class TokenUsageTracker : ITokenTracker
 
         // REQ-RAG-164: a cost the host supplied stands; otherwise the price table decides, and a model it
         // has no price for is marked "price not known" rather than priced at $0.
-        if (usage.EstimatedCostUsd == 0)
+        // A price the library took from its built-in table is not the host's: this tracker's table decides.
+        if (usage.EstimatedCostUsd == 0 || usage.IsBuiltInPriced)
         {
             var pricing = FindPricing(usage.ModelName);
             usage.IsPriceKnown = pricing is not null || usage.TotalTokens == 0;
@@ -386,6 +390,23 @@ public class TokenUsageTracker : ITokenTracker
     {
         pricing = FindPricing(modelName);
         return pricing is not null;
+    }
+
+    /// <summary>
+    /// Gives a call's own usage its price from the built-in table, or marks it "price not known"
+    /// (REQ-RAG-164, TrStudio TR-RAG-007). A tracker that records it later applies its own table.
+    /// </summary>
+    /// <param name="usage">The usage a provider built.</param>
+    internal static void PriceFromBuiltInTable(TokenUsage usage)
+    {
+        if (usage.EstimatedCostUsd != 0 || usage.TotalTokens == 0) return;
+
+        var pricing = BuiltIn.Value.FindPricing(usage.ModelName);
+        usage.IsPriceKnown = pricing is not null;
+        if (pricing is null) return;
+
+        usage.EstimatedCostUsd = CalculateCost(pricing, usage);
+        usage.IsBuiltInPriced = true;
     }
 
     /// <summary>Prices one usage, using the long-prompt price when its prompt is above the model's threshold.</summary>

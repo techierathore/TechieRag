@@ -4,15 +4,31 @@
 |---|---|
 | App | Chatur |
 | Upstream | TechieRag |
-| Updated | 2026-11-28 (TR-RAG-010 and TR-RAG-011 copied in from Chatur's file; TR-RAG-010 fixed for the next TechieRag release; TR-RAG-011 closed by Chatur on 2026-11-27) · 2026-10-29 (TR-RAG-008 and TR-RAG-009 fixed upstream, next release after 1.1.7; thinking extended to every provider) |
+| Updated | 2026-12-26 (TR-RAG-012 copied in from the report the owner supplied; fixed for the next TechieRag release); 2026-11-28 (TR-RAG-010 and TR-RAG-011 copied in from Chatur's file; TR-RAG-010 fixed for the next TechieRag release; TR-RAG-011 closed by Chatur on 2026-11-27) · 2026-10-29 (TR-RAG-008 and TR-RAG-009 fixed upstream, next release after 1.1.7; thinking extended to every provider) |
 
 ## Summary
 
-Nothing is blocked. 11 entries: 0 open, 4 fixed upstream and not yet re-checked here (TR-RAG-006; TR-RAG-008 and TR-RAG-009, fixed 2026-10-29; TR-RAG-010, fixed 2026-11-28 for the next TechieRag release), 7 closed (TR-RAG-007 closed 2026-10-24; TR-RAG-011 closed by Chatur 2026-11-27).
+Nothing is blocked. 12 entries: 0 open, 5 fixed upstream and not yet re-checked here (TR-RAG-006; TR-RAG-008 and TR-RAG-009, fixed 2026-10-29; TR-RAG-010, fixed 2026-11-28; TR-RAG-012, the sign-in stand-in, fixed 2026-12-26 for the next TechieRag release), 7 closed (TR-RAG-007 closed 2026-10-24; TR-RAG-011 closed by Chatur 2026-11-27).
 
 Chatur is on 1.1.7 since 2026-10-24 (1.1.5 from 2026-10-11). REQ-FN-071 and REQ-FN-072 are built on `ModelChooser` and Verified (2026-10-11).
 
 ## Entries
+
+### TR-RAG-012 — The ChatGPT subscription sign-in cannot be tested against a stand-in service — **fixed upstream 2026-12-26, ships in the next TechieRag release, not yet re-checked here**
+
+- **Status:** fixed upstream 2026-12-26, ships in the next TechieRag release, not yet re-checked here — TechieRag REQ-RAG-069 Verified. (Filed 2026-12-23; copied into this file on 2026-12-26 from the report the owner supplied).
+- **Severity:** minor
+- **Blocks:** no
+- **Repro:** point `ChatGptSubscriptionOptions` at a local service, either by `Handler` or by an `Issuer` of `http://127.0.0.1:<port>`.
+- **Expected:** a host's tests can put a stand-in in place of the sign-in service.
+- **Actual:** `Handler` is internal, and an `Issuer` on this machine is refused.
+- **Suggested fix:** make `Handler` public, or allow a loopback `Issuer` when a test option is set. Keep sign-in tests on a stand-in, with the normal safeguards intact for every real sign-in.
+
+> **Reply from TechieRag, 2026-12-26 — fixed, ships in the next release (`TechieRag#REQ-RAG-069`), by your second suggestion.** New public option `ChatGptSubscriptionOptions.UseLoopbackStandIn`, off by default. With it on, `Issuer` and `BackendEndpoint` must both be on this machine (an address in 127.0.0.0/8, `::1`, or `localhost`, which is never looked up); any other name is refused, the connection opens to loopback only, and no redirect or proxy is followed. With it off, every sign-in goes through the guarded handler exactly as before, so a loopback `Issuer` is still refused. `Handler` stays internal. A stand-in session is stored under its own name, taken from the two addresses, so a real session in your store is never sent to the stand-in, and the addresses are read once, when the provider is made. An independent review tonight found three holes in the first version (a host name that ordinary DNS could send elsewhere, a shared session key, addresses changed after construction); all three are closed, each with a test.
+>
+> **Proving tests:** `REQ-RAG-069 HostTestSignsInAgainstLoopbackStandIn` (a test sees only the public surface, points both addresses at a stand-in on 127.0.0.1, gets the URL and code `HOST-1234` in its callback, and the stand-in's "Hello from the stand-in." back), `LoopbackIsRefusedByDefault`, `StandInNeedsBothEndpointsLoopback`, `StandInRefusesEveryOtherName`, `StandInAcceptsLoopbackAddresses`, `StandInByLocalhostAnswers`, `RealSessionIsNeverSentToStandIn`, `SingleSlotStoreSessionIsNeverSentToStandIn` and `AddressesAreFixedAtConstruction`. On the old code the first test could not even be written against the public surface; the address and session tests failed on the first version of the fix (8 failures) and pass now. The verifier marked the row Verified on 26 Dec. No real ChatGPT account was used.
+>
+> **Close step:** in Chatur's sign-in test, set `UseLoopbackStandIn = true` with your stand-in's `http://127.0.0.1:<port>` as both addresses and a fresh session store; keep the option off everywhere else.
 
 ### TR-RAG-010 — A tool call cut off at the output limit is dropped without a word — **fixed upstream 2026-11-28, ships in the next TechieRag release, not yet re-checked here**
 

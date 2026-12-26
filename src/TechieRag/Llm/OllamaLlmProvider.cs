@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TechieRag.Abstractions;
 using TechieRag.Diagnostics;
 using TechieRag.Models;
+using TechieRag.Services;
 
 namespace TechieRag.Llm;
 
@@ -164,9 +165,10 @@ public class OllamaLlmProvider : ILlmProvider, IMultimodalLlmProvider
             IsEstimated = ollamaResponse.PromptEvalCount is null && ollamaResponse.EvalCount is null,
             Route = Route,
             CallerTag = options?.CallerTag,
-            ModelName = ModelName,
+            ModelName = options?.Model ?? ModelName,
             ProviderName = Name
         };
+        TokenUsageTracker.PriceFromBuiltInTable(usage);
 
         var llmResponse = new LlmResponse
         {
@@ -257,7 +259,7 @@ public class OllamaLlmProvider : ILlmProvider, IMultimodalLlmProvider
             yield return LlmStreamEvent.FromToolCall(toolCall);
         }
 
-        var context = new StreamReadContext(Name, ModelName, messages, EstimateTokenCount, (_, _) => { }, Route, options?.CallerTag);
+        var context = new StreamReadContext(Name, options?.Model ?? ModelName, messages, EstimateTokenCount, (_, _) => { }, Route, options?.CallerTag);
         var usage = context.BuildUsage(totalInputTokens, totalOutputTokens, 0, outputText.ToString());
         sw.Stop();
         RaiseCompletionEvent(usage, sw.Elapsed, true, toolCalls.Count > 0);
@@ -461,7 +463,8 @@ public class OllamaLlmProvider : ILlmProvider, IMultimodalLlmProvider
             ReasoningTokens = usage.ReasoningTokens,
             IsEstimated = usage.IsEstimated,
             Duration = duration,
-            ModelName = ModelName,
+            ModelName = usage.ModelName,
+            Usage = usage,
             ProviderName = Name,
             Route = Route,
             CallerTag = usage.CallerTag,

@@ -35,6 +35,8 @@ public sealed class ChatGptSubscriptionLlmProvider : ILlmProvider, IDisposable
     private readonly Func<SubscriptionSignInPrompt, CancellationToken, Task> signInCallback;
     private readonly ChatGptSubscriptionOptions options;
     private readonly ISubscriptionSessionStore sessionStore;
+    private readonly string sessionName;
+    private readonly Uri backendEndpoint;
     private readonly HttpClient httpClient;
     private readonly ChatGptDeviceSignIn signIn;
     private readonly SemaphoreSlim sessionGate = new(1, 1);
@@ -47,6 +49,8 @@ public sealed class ChatGptSubscriptionLlmProvider : ILlmProvider, IDisposable
     /// <param name="logger">Logger; never receives a token.</param>
     /// <param name="requestTimeout">Optional default timeout for model calls from this provider; null uses 120 seconds.</param>
     /// <exception cref="ArgumentNullException"><paramref name="signInCallback"/> is null.</exception>
+    /// <exception cref="ArgumentException"><see cref="ChatGptSubscriptionOptions.UseLoopbackStandIn"/> is on and
+    /// an endpoint is not a loopback address.</exception>
     public ChatGptSubscriptionLlmProvider(
         Func<SubscriptionSignInPrompt, CancellationToken, Task> signInCallback,
         ChatGptSubscriptionOptions? options = null,
@@ -60,13 +64,26 @@ public sealed class ChatGptSubscriptionLlmProvider : ILlmProvider, IDisposable
         this.logger = logger ?? NullLogger<ChatGptSubscriptionLlmProvider>.Instance;
         configuredTimeout = requestTimeout;
         sessionStore = this.options.SessionStore ?? new InMemorySubscriptionSessionStore();
-        httpClient = new HttpClient(this.options.Handler ?? HttpWebContentFetcher.CreateGuardedHandler(), disposeHandler: this.options.Handler is null)
+        // Both addresses and the mode are read once: the options object stays the host's to change.
+        var issuer = this.options.Issuer;
+        backendEndpoint = this.options.BackendEndpoint;
+        var isStandIn = this.options.UseLoopbackStandIn;
+        if (isStandIn && !(LoopbackStandIn.IsThisMachine(issuer) && LoopbackStandIn.IsThisMachine(backendEndpoint)))
+        {
+            throw new ArgumentException(
+                "UseLoopbackStandIn needs Issuer and BackendEndpoint to both be loopback IP addresses or localhost.", nameof(options));
+        }
+
+        sessionName = isStandIn ? LoopbackStandIn.SessionName(issuer, backendEndpoint) : SubscriptionConnectorRows.ChatGptName;
+        var handler = this.options.Handler
+            ?? (isStandIn ? LoopbackStandIn.CreateHandler() : HttpWebContentFetcher.CreateGuardedHandler());
+        httpClient = new HttpClient(handler, disposeHandler: this.options.Handler is null)
         {
             // The effective timeout for model calls is enforced per-call through a linked cancellation token,
             // so the HttpClient timeout must never truncate a host token that allows more time (TR-RAG-010).
             Timeout = Timeout.InfiniteTimeSpan
         };
-        signIn = new ChatGptDeviceSignIn(httpClient, this.options);
+        signIn = new ChatGptDeviceSignIn(httpClient, this.options, issuer);
         ModelName = this.options.Model;
     }
 
@@ -101,7 +118,7 @@ public sealed class ChatGptSubscriptionLlmProvider : ILlmProvider, IDisposable
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A task that completes when the session is cleared from the store.</returns>
     public Task SignOutAsync(CancellationToken cancellationToken = default) =>
-        sessionStore.ClearAsync(SubscriptionConnectorRows.ChatGptName, cancellationToken);
+        sessionStore.ClearAsync(sessionName, cancellationToken);
 
     /// <inheritdoc/>
     public Task<LlmResponse> CompleteAsync(string prompt, LlmCompletionOptions? options = null, CancellationToken cancellationToken = default) =>
@@ -218,7 +235,7 @@ public sealed class ChatGptSubscriptionLlmProvider : ILlmProvider, IDisposable
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
             response.Dispose();
-            await sessionStore.ClearAsync(SubscriptionConnectorRows.ChatGptName, cancellationToken).ConfigureAwait(false);
+            await sessionStore.ClearAsync(sessionName, cancellationToken).ConfigureAwait(false);
             throw new SubscriptionSignInException(SubscriptionSignInException.CodeSessionRejected, "The ChatGPT subscription session was refused after renewal.");
         }
 
@@ -228,7 +245,7 @@ public sealed class ChatGptSubscriptionLlmProvider : ILlmProvider, IDisposable
 
     private async Task<HttpResponseMessage> SendAsync(string body, SubscriptionSession session, CancellationToken cancellationToken)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, new Uri(options.BackendEndpoint.ToString().TrimEnd('/') + "/responses"))
+        var request = new HttpRequestMessage(HttpMethod.Post, new Uri(backendEndpoint.ToString().TrimEnd('/') + "/responses"))
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json")
         };
@@ -249,11 +266,14 @@ public sealed class ChatGptSubscriptionLlmProvider : ILlmProvider, IDisposable
         await sessionGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var session = await sessionStore.LoadAsync(SubscriptionConnectorRows.ChatGptName, cancellationToken).ConfigureAwait(false);
+            var session = await sessionStore.LoadAsync(sessionName, cancellationToken).ConfigureAwait(false);
+
+            // A store that ignores the name must not hand a real session to a stand-in, or the reverse.
+            if (!string.Equals(session?.ConnectorName, sessionName, StringComparison.OrdinalIgnoreCase)) session = null;
             var needsRenewal = forceRenewal || session?.IsExpired(options.Clock(), RefreshMargin) == true;
             if (session is not null && !needsRenewal) return session;
 
-            session = await RenewAsync(session, cancellationToken).ConfigureAwait(false);
+            session = await RenewAsync(session, cancellationToken).ConfigureAwait(false) with { ConnectorName = sessionName };
             await sessionStore.SaveAsync(session, cancellationToken).ConfigureAwait(false);
             return session;
         }
@@ -305,6 +325,7 @@ public sealed class ChatGptSubscriptionLlmProvider : ILlmProvider, IDisposable
 
         OnCompletionCompleted?.Invoke(this, new LlmCompletionEventArgs
         {
+            Usage = usage,
             InputTokens = usage.InputTokens,
             OutputTokens = usage.OutputTokens,
             ReasoningTokens = usage.ReasoningTokens,

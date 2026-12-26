@@ -6,83 +6,82 @@ using Xunit;
 namespace TechieRag.Media.Tests;
 
 /// <summary>
-/// REQ-RAG-180 and REQ-RAG-183 with the real models: a talking clip with sound, through the public call and through
-/// the proof program. Each run is short (one second, few steps) and guarded by free memory.
+/// REQ-RAG-180 and REQ-RAG-183 with the real models: the talking scene of 24 December, with its pictures and its real
+/// voice sample, through the public call and through the proof program. A clip passes only when the clip check hears
+/// the asked words with their times and finds no sound that was not asked for; a sound stream alone proves nothing.
 /// </summary>
 public sealed class LiveClipTests
 {
-    private const string Direction = "A smiling man looks at the camera and says hello in a bright living room.";
-
     /// <summary>
-    /// <see cref="MediaGenerator.GenerateVideoAsync"/> with a picture and a voice sample writes an MP4 that holds a
-    /// video stream and a sound stream, and reports progress.
+    /// <see cref="MediaGenerator.GenerateVideoAsync"/> with the scene's pictures and voice sample writes an MP4 with
+    /// picture and sound, reports progress, and speaks the asked line.
     /// </summary>
     /// <returns>A task.</returns>
-    [LiveClipRunFact(DisplayName = "REQ-RAG-180 TalkingClipIsWrittenWithSound")]
-    public async Task TalkingClipIsWrittenWithSound()
+    [LiveClipRunFact(DisplayName = "REQ-RAG-180 TalkingClipSpeaksTheAskedLine")]
+    public async Task TalkingClipSpeaksTheAskedLine()
     {
-        var folder = NewFolder();
-        var generator = new MediaGenerator();
-        var picture = Path.Combine(folder, "person.png");
-        await generator.GeneratePictureAsync(new PictureRequest { Prompt = "Portrait of a smiling man, front view, plain room", OutputPath = picture });
-        var voice = Path.Combine(folder, "voice.wav");
-        WriteTone(voice, seconds: 2.5);
+        var scene = ClipScene.Read();
+        AssertModelOnDisk(MediaModel.MiniMaxH3Talking);
+        using var speech = await ClipScene.OpenSpeechAsync();
+        var folder = TestFolder.New("media-factory");
+        var generator = new MediaGenerator(new MediaGeneratorOptions(), new NoDownloadHandler(), null);
         var stages = new List<string>();
         using var guard = MemoryGuard.StopBelow(25);
 
         var result = await generator.GenerateVideoAsync(
-            new VideoRequest { Prompt = Direction, Pictures = [picture], Voices = [voice], OutputPath = Path.Combine(folder, "clip.mp4"), Seconds = 1, Steps = 4 },
+            new VideoRequest
+            {
+                Prompt = scene.Direction,
+                Pictures = [scene.Picture1, scene.Picture2],
+                Voices = [scene.Voice],
+                OutputPath = Path.Combine(folder, "clip.mp4"),
+                Seconds = scene.Seconds,
+            },
             new Progress<MediaProgress>(p => stages.Add(p.Stage)),
             guard.Token);
 
         Assert.Equal(["audio", "video"], Streams(result.FilePath));
         Assert.NotEmpty(stages);
+        await AssertSpokenAsync(speech, result.FilePath, scene);
     }
 
-    /// <summary>The proof program, run as a program, writes a real PNG picture and then a real MP4 clip with sound from it.</summary>
-    [LiveClipRunFact(DisplayName = "REQ-RAG-183 ProofProgramWritesPictureAndClip")]
-    public void ProofProgramWritesPictureAndClip()
+    /// <summary>The proof program, run as a program, writes a real PNG picture and then the talking clip, which speaks the asked line.</summary>
+    /// <returns>A task.</returns>
+    [LiveClipRunFact(DisplayName = "REQ-RAG-183 ProofProgramClipSpeaksTheAskedLine")]
+    public async Task ProofProgramClipSpeaksTheAskedLine()
     {
         var proof = ProofProgram();
         Assert.True(File.Exists(proof), $"The proof program is not built at {proof}: build samples/TechieRag.MediaProof first (bash .tfcore/utils/tf-build.sh build samples/TechieRag.MediaProof/TechieRag.MediaProof.csproj).");
-        var folder = NewFolder();
+        var scene = ClipScene.Read();
+        AssertModelOnDisk(MediaModel.SdTurbo);
+        AssertModelOnDisk(MediaModel.MiniMaxH3Talking);
+        using var speech = await ClipScene.OpenSpeechAsync();
+        var folder = TestFolder.New("media-factory");
         var picture = Path.Combine(folder, "picture.png");
         var clip = Path.Combine(folder, "clip.mp4");
         var direction = Path.Combine(folder, "direction.txt");
-        var voice = Path.Combine(folder, "voice.wav");
-        File.WriteAllText(direction, Direction);
-        WriteTone(voice, seconds: 2.5);
+        File.WriteAllText(direction, scene.Direction);
 
         Run(proof, "picture", picture, "Portrait of a smiling man, front view, plain room");
         Assert.Equal("PNG", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(picture), 1, 3));
 
         using var guard = MemoryGuard.StopBelow(25);
-        Run(proof, guard.Token, "video", clip, "1", direction, picture, "--", voice);
+        var seconds = scene.Seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Run(proof, guard.Token, "video", clip, seconds, direction, scene.Picture1, scene.Picture2, "--", scene.Voice);
         Assert.Equal(["audio", "video"], Streams(clip));
+        await AssertSpokenAsync(speech, clip, scene);
     }
 
-    /// <summary>Writes a mono 16-bit WAV holding a 220 Hz tone, the stand-in for a voice sample (the engine wants 2 s or more).</summary>
-    internal static void WriteTone(string path, double seconds)
+    private static void AssertModelOnDisk(MediaModel model)
     {
-        const int Rate = 24000;
-        var samples = (int)(Rate * seconds);
-        using var writer = new BinaryWriter(File.Create(path));
-        writer.Write("RIFF"u8);
-        writer.Write(36 + (samples * 2));
-        writer.Write("WAVEfmt "u8);
-        writer.Write(16);
-        writer.Write((short)1);
-        writer.Write((short)1);
-        writer.Write(Rate);
-        writer.Write(Rate * 2);
-        writer.Write((short)2);
-        writer.Write((short)16);
-        writer.Write("data"u8);
-        writer.Write(samples * 2);
-        for (var i = 0; i < samples; i++)
-        {
-            writer.Write((short)(Math.Sin(2 * Math.PI * 220 * i / Rate) * 8000));
-        }
+        var missing = ModelFiles.Missing(model);
+        Assert.True(missing.Count == 0, $"Required model files are missing and nothing is downloaded: {string.Join(", ", missing)}");
+    }
+
+    private static async Task AssertSpokenAsync(SpeechCheckServiceSpeechToText speech, string clip, ClipScene scene)
+    {
+        var check = await ClipChecker.CheckAsync(speech, clip, scene.Line, scene.Language);
+        Assert.True(check.Verdict == ClipVerdict.Pass, check.Table());
     }
 
     /// <summary>Lists an MP4's stream kinds with ffprobe, sorted.</summary>
@@ -131,8 +130,6 @@ public sealed class LiveClipTests
         var host = Path.Combine(root, "dotnet");
         return File.Exists(host) ? host : "dotnet";
     }
-
-    private static string NewFolder() => Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "techierag-clip-" + Guid.NewGuid().ToString("N"))).FullName;
 }
 
 /// <summary>
@@ -159,6 +156,10 @@ public sealed class LiveClipRunFactAttribute : FactAttribute
         else if (new LivePictureFactAttribute().Skip is { } picture)
         {
             Skip = picture;
+        }
+        else if (ClipScene.SkipReason() is { } scene)
+        {
+            Skip = scene;
         }
         else if (MemoryGuard.FreePercent() is var free and <= 50)
         {

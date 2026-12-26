@@ -718,7 +718,13 @@ public sealed class ChatGptSubscriptionOptions
     public Uri BackendEndpoint { get; set; } = new("https://chatgpt.com/backend-api/codex");
     public TimeSpan SignInTimeout { get; set; } = TimeSpan.FromMinutes(15);
     public string DefaultInstructions { get; set; } = "You are a helpful assistant.";
+    public bool UseLoopbackStandIn { get; set; }                         // host tests only, see below
 }
+
+// Host tests: run your own HTTP stand-in on this machine, point Issuer and BackendEndpoint at it
+// (http://127.0.0.1:<port>) and set UseLoopbackStandIn = true, with its own SessionStore. Both must be a
+// loopback IP or "localhost", no other name (ArgumentException otherwise); no redirect or proxy is used.
+// The stand-in session has its own connector name, so a real one is never sent to it. Never set it in production.
 
 // TechieRag.Abstractions.ISubscriptionSessionStore - implement over the platform's secure store
 Task<SubscriptionSession?> LoadAsync(string connectorName, CancellationToken cancellationToken = default);
@@ -1321,7 +1327,7 @@ var groqIds = await LlmProviderFactory.ListModelsAsync(ModelRouter.Require("groq
 
 ### Local model: will it run and fit, before the download
 
-Package `TechieRag.Local`; namespace `TechieRag.Local` (REQ-RAG-125, Sevak TR-RAG-047). Nothing here touches the network. `LocalLlmProvider.IsRuntimeAvailable` is false where there is no local runtime (an Intel Mac, a browser), where `LoadAsync` would throw `PlatformNotSupportedException`. `LocalModel.EstimateRequiredMemoryBytes(int? contextSize = null)` returns the free memory the load needs (weights + context cache + 256 MB runtime), the same figure the load checks; null when the weight size is not known yet (a Hugging Face model before `GetTermsAsync`, a missing host folder). For a Hugging Face model the context cache is counted only once its `genai_config.json` is on disk, so the figure before download is a lower bound. `AvailableMemory.Read()` returns the free memory the library measures, or null. `LoadAsync` now refuses a model that cannot fit with `LocalModelMemoryException` before the terms are asked and before the first byte, and checks again after the download. `LocalLlmOptions.DownloadProgress` (`IProgress<ModelDownloadProgress>?`) receives this provider's download alone, each report a copy.
+Package `TechieRag.Local`; namespace `TechieRag.Local` (REQ-RAG-125, Sevak TR-RAG-047). Nothing here touches the network. `LocalLlmProvider.IsRuntimeAvailable` is false where there is no local runtime (an Intel Mac, a browser), where `LoadAsync` would throw `PlatformNotSupportedException`. `LocalModel.EstimateRequiredMemoryBytes(int? contextSize = null)` returns the free memory the load needs (weights + context cache + 256 MB runtime), the same figure the load checks; null when the weight size is not known yet (a Hugging Face model before `GetTermsAsync`, a missing host folder). For a Hugging Face model the context cache is counted only once its `genai_config.json` is on disk, so the figure before download is a lower bound. `AvailableMemory.Read()` returns the free memory the library measures, or null (on macOS and Mac Catalyst: the free, speculative and inactive pages). `LoadAsync` now refuses a model that cannot fit with `LocalModelMemoryException` before the terms are asked and before the first byte, and checks again after the download. `LocalLlmOptions.DownloadProgress` (`IProgress<ModelDownloadProgress>?`) receives this provider's download alone, each report a copy.
 
 ```csharp
 using var provider = new LocalLlmProvider(new LocalLlmOptions
@@ -1728,6 +1734,9 @@ var health = new { Downloaded = EmbeddedEmbeddingProvider.IsModelDownloaded(), F
 - A key prices the plain id, a dated id (`claude-opus-4-5-20251101`), a Vertex id (`claude-haiku-4-5@20251001`) and a Bedrock id (`us.anthropic.claude-sonnet-4-5-20250929-v1:0`). It never prices another version: `claude-opus-5` does not price `claude-opus-5-7`, which stays "price not known" until it is added. The longest fitting key wins.
 - Claude Haiku 5.5's prompt length counts input, cache read and cache write tokens. Cache reads and writes themselves are not priced by the table.
 - **Telling "price not known" from $0:** `TokenUsage.IsPriceKnown` is false (a known price that came to $0 stays true); `TokenUsageSummary.UnpricedOperationCount`, `UnpricedTokens` and `UnpricedModels` count them apart from `TotalEstimatedCostUsd`, and `IsCostComplete` is false; `BudgetStatus.IsCostIncomplete` is true; `TokenUsageTracker.OnPriceNotKnown` fires for each one; `TryGetPricing(model, out pricing)` asks before a call. The usage log keeps the mark.
+- **The call's own usage:** `LlmResponse.Usage` and a stream's completed usage carry the price too, with tracking on including your configured prices. `LlmCompletionEventArgs.Usage` is that same record; a custom provider should set it so a configured price reaches its response.
+- **Default when nobody priced a usage:** a `TokenUsage` with tokens and no cost reads `IsPriceKnown = false`, a host-built one included, and so do calls on models with no price (Ollama, LM Studio, `LocalLlmProvider`, ChatGPT subscription models missing from the table). Give a free model a price of 0 (`WithModelPricing(model, 0, 0)`) to have it read as $0. A cost above 0 written onto a usage is a known price and a tracker keeps it.
+- **Structured output on an OpenAI-compatible service:** `LlmCompletionOptions.JsonSchema` is sent as `response_format: json_schema`, and one that is not valid JSON throws `ArgumentException` before anything is sent; a `response_format` in the connector's `RequestBodyFields` is never overwritten; `CompleteAsync<T>` falls back to a schema built from `T` when the service refuses `json_object` (LM Studio does), remembered per model.
 
 ```csharp
 var tracker = (TokenUsageTracker)rag.GetTokenTracker();
@@ -2132,7 +2141,7 @@ public class TokenUsage
     public int CacheReadTokens { get; set; }
     public int CacheWriteTokens { get; set; }
     public decimal EstimatedCostUsd { get; set; }
-    public bool IsPriceKnown { get; set; }            // false: no price for the model, cost 0 is NOT "free" (1.1.10)
+    public bool IsPriceKnown { get; set; }            // false: no price known (the default for tokens with no cost), cost 0 is NOT "free"
     public string ModelName { get; set; }
     public string ProviderName { get; set; }
     public DateTime Timestamp { get; set; }

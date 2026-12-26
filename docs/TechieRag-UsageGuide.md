@@ -243,8 +243,8 @@ There is no URL to open: the library is exercised through its tests, `samples/Te
 
 ### Sevak and AstroLyfe fixes of 13 November for 1.1.10
 - **Sign in as:** user 1
-- **Steps:** 1) `bash tests/TechieRag.Tests/livetests/start-postgres.sh`, then `dotnet test tests/TechieRag.Tests --filter "Category=LivePostgres"` 2) build with `.UsePgVector(cs).WithPersistence(StoreProvider.Postgres, cs)` on a new database, `InitializeAsync`, ingest two short texts, `SearchAsync(question, 2)` five times 3) open a database an older version created, with its IVFFlat index, and call `InitializeAsync` 4) build with `.WithPersistence(StoreProvider.Sqlite, "Data Source=usage.db")`, make one model call, build a second client on the same file and call `GetTokenTracker().GetUsageByDay(today, today)` and `GetUsageByMonth(today, today)` 5) with bge-m3 staged in a folder of your own, `new EmbeddedEmbeddingProvider(folder)`, embed one text, then `EmbeddedEmbeddingProvider.IsModelDownloaded()` and `GetModelDirectory()`
-- **Expected:** 1) every LivePostgres test passes 2) two results every time 3) a warning that the IVFFlat index is replaced; `IdxChunksEmbedding` is now `hnsw` 4) the first client's call is in today's and this month's totals 5) `true`, and your folder.
+- **Steps:** 1) `start-postgres.sh`, then the `LivePostgres` tests 2) `.UsePgVector(cs).WithPersistence(StoreProvider.Postgres, cs)` on a new database, ingest two texts, `SearchAsync(question, 2)` five times 3) `InitializeAsync` on an older database with an IVFFlat index 4) `WithPersistence(StoreProvider.Sqlite, ...)`, one call, then a second client reads `GetUsageByDay` and `GetUsageByMonth` 5) `new EmbeddedEmbeddingProvider(folder)` with bge-m3 in your folder, embed, then `IsModelDownloaded()` and `GetModelDirectory()`
+- **Expected:** 1) all pass 2) two results each time 3) a replacement warning; `IdxChunksEmbedding` is `hnsw` 4) the call is in both totals 5) `true`, and your folder.
 - **Covers:** REQ-RAG-161, REQ-RAG-162, REQ-RAG-163
 
 ### Claude prices for 1.1.10
@@ -277,6 +277,12 @@ There is no URL to open: the library is exercised through its tests, `samples/Te
 - **Expected:** 1) `Html` holds the anchors and their `href`s; `Body` is the readable text 2) `NewUid` and `NewUidValidity` are set 3) the message is back in the inbox, no search.
 - **Covers:** REQ-RAG-178
 
+### JSON schema, call price, Mac memory, sign-in stand-in, untrimmed Catalyst Release (26 December, next release)
+- **Sign in as:** user 1
+- **Steps:** 1) LM Studio, `CompleteAsync<City>` 2) a model with no price, `ChatAsync` 3) on a Mac, load phi-3 mini with little memory free 4) host test, `UseLoopbackStandIn = true`, both addresses a `127.0.0.1` stand-in 5) Probe, Catalyst Release, `-p:MtouchLink=None`
+- **Expected:** 1) a filled `City` via `json_schema` 2) `Usage.IsPriceKnown` false, not $0 3) refused, short by the gap to `vm_stat`'s free figure 4) the stand-in's code and answer; other hosts refused 5) links, no `_RegisterCustomOps`.
+- **Covers:** REQ-RAG-008, REQ-RAG-164, REQ-RAG-060, REQ-RAG-069, REQ-FN-055
+
 ## Automated tests
 
 ```
@@ -293,7 +299,7 @@ dotnet test tests/TechieRag.Media.Tests --filter "DisplayName~REQ-RAG-180|Displa
 dotnet test tests/TechieRag.Tests --filter "Category=LiveImages"   # keys in livetests.settings.json, ImageGeneration section; billed
 ```
 Local-model live tests skip until a model is downloaded and never download; agents' LM Studio tests skip unless `Live:TechieRagLiveLmStudioModel` is set.
-1,534 xUnit tests across the three test projects (1,317 core, 184 local model, 33 agents); live tests skip with a reason when their environment is absent. All three PASS on 2026-11-13, each project run on its own, with the LivePostgres tests against PostgreSQL 18 + pgvector 0.8.6 and the live bge-m3 tests on the staged weights. The local-model conformance and live tests need about 4.6 GB of free memory for phi-3-mini; below that they are skipped with the memory gate's message, not failed.
+1,745 xUnit tests across the four test projects (1,457 core, 194 local model, 61 media, 33 agents); live tests skip with a reason when their environment is absent. Run 2026-12-26, each project on its own: 1,658 passed, 87 skipped, 0 failed. Local-model tests need about 4.6 GB free for phi-3-mini; below that the memory gate skips them.
 
 ## Known limitations
 
@@ -322,6 +328,7 @@ Local-model live tests skip until a model is downloaded and never download; agen
 - The Mac guidance fallback is proven with a stand-in, not on a Mac (REQ-RAG-174).
 - `MailActionResult.NewUid` is null on a server without UIDPLUS (REQ-RAG-178).
 - The graphics-card picture model (Phi-4 multimodal) is refused, not loaded: no GPU runtime is chosen (REQ-RAG-146, ORTGENAI-003).
+- Next release: an unpriced call, free local models included, reads `IsPriceKnown` false (REQ-RAG-164); `JsonMode` without `JsonSchema` still fails on LM Studio (REQ-RAG-008); the Mac memory figure counts inactive pages (REQ-RAG-060); the untrimmed Release link fix has no iOS run yet (REQ-FN-055).
 - Connector documents are keyed `connector:<type>:<source name>:<item id>`; documents ingested by an older package have no key, so the first re-sync after upgrading adds one copy per item before replacing works (REQ-RAG-120).
 
 ## Platform notes
@@ -383,7 +390,7 @@ Both engines count three fixed sentences identically (Qwen2.5 10 / 13 / 12, Phi-
 - **Download size and progress (REQ-RAG-055).** `ModelDownloadService.Instance.DownloadSizeKnown` fires once per download with the bytes still to fetch, before the first byte; set `e.Decline = true` to stop (for example off Wi-Fi) and the call throws `ModelDownloadDeclinedException`. `ProgressChanged` then reports `BytesDownloaded` of `TotalBytes`. Interrupted downloads resume from `<file>.part`. The reranker uses the same service.
 - **Local model (REQ-RAG-057 to REQ-RAG-066).** `UseLocalLlm()` picks Qwen2.5 0.5B Instruct (Apache-2.0) on Android and iOS with a 2,048-token context, and Phi-3 mini 4k Instruct (MIT) elsewhere with 4,096; `UseLocalLlm("phi-3-mini-4k-instruct")` on a phone throws `NotSupportedException`. Nothing downloads until the host accepts the model's terms (`LocalLlmOptions.TermsAccepted` or `ConfirmTermsAsync`, which receives the licence, its URL and the download size); the files then come once from Hugging Face (Qwen: `techierathore/Qwen2.5-0.5B-Instruct-onnx-genai`; each pinned to a commit) through `ModelDownloadService` (size first, resumable, `TECHIERAG_MODEL_BASE_URL` as `<mirror>/<model>-<format>/<file>`) into `<ModelRoot>/<model>-<format>`, SHA-256 checked; then it works offline. Free memory below weights + context + 256 MB throws `LocalModelMemoryException` before loading.
 - **Any Hugging Face model (REQ-RAG-108).** `UseLocalLlm(LocalModel.FromHuggingFace("Arm/gemma-3-1b-instruct-onnx-genai-int4-emb-int8"))` runs any public ONNX Runtime GenAI model by name (optional `folder` and `version`). The model card's licence, terms URL and size reach `ConfirmTermsAsync` (or `GetTermsAsync()`) before any file; only the engine's files download, each checked against Hugging Face's fingerprint (SHA-256, or the git SHA-1 of a small file). An unpinned name is pinned once, so later starts are offline. Gated or private models are refused (no token); `TECHIERAG_MODEL_BASE_URL` does not apply. The model's own chat template and `genai_config.json` limits are used.
-- **Native ONNX Runtime (REQ-FN-055).** `TechieRag.Embedded` ships `buildTransitive/TechieRag.Embedded.targets`: on Mac Catalyst it links ONNX Runtime's static xcframework (ONNX Runtime's own package links nothing there); on iOS and Mac Catalyst Debug builds it compiles a `RegisterCustomOps` stub; on Android it checks ONNX Runtime's `.aar` (arm64-v8a, x86_64) arrived. A consuming app writes no native wiring. Properties: `TechieRagOnnxRuntimeVersion` (when the app pins another ONNX Runtime), `TechieRagDisableOnnxNativeWiring`, `TechieRagDisableOnnxCustomOpsStub`.
+- **Native ONNX Runtime (REQ-FN-055).** `TechieRag.Embedded` ships `buildTransitive/TechieRag.Embedded.targets`: on Mac Catalyst it links ONNX Runtime's static xcframework (ONNX Runtime's own package links nothing there); on untrimmed iOS and Mac Catalyst builds (`MtouchLink=None` in any configuration, or Debug with no link mode set) it compiles a `RegisterCustomOps` stub; on Android it checks ONNX Runtime's `.aar` (arm64-v8a, x86_64) arrived. A consuming app writes no native wiring. Properties: `TechieRagOnnxRuntimeVersion` (when the app pins another ONNX Runtime), `TechieRagDisableOnnxNativeWiring`, `TechieRagDisableOnnxCustomOpsStub`.
 - **Native ONNX Runtime GenAI (REQ-FN-058).** `TechieRag.Local` ships `buildTransitive/TechieRag.Local.targets`: on Mac Catalyst it links the `ios-arm64_x86_64-maccatalyst` slice of GenAI's xcframework (GenAI's own package links nothing there); on Android it checks GenAI's `.aar` (arm64-v8a, x86_64) arrived. A consuming app writes no native wiring. Properties: `TechieRagOnnxRuntimeGenAIVersion` (when the app pins another GenAI), `TechieRagDisableLocalNativeWiring`.
 - **SQLite search (REQ-RAG-056).** `SqliteVecStore` search is an exact cosine scan in managed code on every platform, and it is the supported path: SIMD scoring of the vector column and a bounded top-K heap. sqlite-vec is not used (the dead loading code is removed): it is a native extension phones and the Catalyst sandbox do not load. Measured 2026-09-24 with `SqliteSearchBenchmarkTests`, WSL on the Windows 11 laptop, top-10, median of 5; the old path is the pre-2026-09-24 implementation:
 
@@ -400,7 +407,11 @@ Raw output: `tests/.artifacts/benchmarks/sqlite-search.md` and `.json`. Re-run: 
 
 ### The probe app (REQ-FN-056)
 
-`samples/TechieRag.Probe` is a .NET MAUI app (Windows, Mac Catalyst, Android, iOS). Its screen shows the platform, the model `UseEmbedded()` picks and the model root. **Embed, store, search** (`RunEmbedButton`) embeds three sentences, stores them in SQLite, searches "What is the capital of France?" and shows the top result (`TopResultLabel`), load, embed, store and search timings (`TimingsLabel`) and a result line (`ResultLineLabel`; also on the console as `TECHIERAG_PROBE_RESULT:` and in `probe-result.txt` in app data). Pass: `Done`, top result "Paris is the capital city of France." The first press downloads the model; press again for warm timings. **Generate one sentence** (`RunGenerateButton`, REQ-FN-059) loads the platform's default local model through `TechieRag.Local` (terms dialog before the one-time download), writes one sentence about the sea (`GeneratedSentenceLabel`), with load time, time to first token, tokens per second and peak memory (`GenerationTimingsLabel`) and status (`GenerateStatusLabel`); result prefix `OK generate`. Unattended: `TECHIERAG_PROBE_AUTORUN=local` (Android: `--ez autorunlocal true`) presses it; a first run still waits for **Accept** on the terms dialog, pressed through the app's automation, never skipped. Numbers: "Local model: measured per platform".
+`samples/TechieRag.Probe` is a .NET MAUI app (Windows, Mac Catalyst, Android, iOS). **Embed, store, search** (`RunEmbedButton`) embeds three sentences, stores them in SQLite, searches "What is the capital of France?" and shows the top result (`TopResultLabel`), load, embed, store and search timings (`TimingsLabel`) and a result line (`ResultLineLabel`, also logged as `TECHIERAG_PROBE_RESULT:` and in `probe-result.txt`). Pass: `Done` and "Paris is the capital city of France."; the second press gives warm timings. **Generate one sentence** (`RunGenerateButton`, REQ-FN-059) runs the default local model through `TechieRag.Local` (terms dialog first) and shows a sentence (`GeneratedSentenceLabel`), load, first-token, tokens-per-second and peak-memory figures (`GenerationTimingsLabel`) and status (`GenerateStatusLabel`); result prefix `OK generate`. Numbers: "Local model: measured per platform".
+
+**Launch settings (new in the next release).** `Probe:Launch` in `samples/TechieRag.Probe/appsettings.json`, never the environment; the build makes it from `appsettings.json.in` (all off) and embeds it, so edit, then rebuild. `AutoRun`: `off` (default), `embed` or `local` presses that button on start (a first local run still waits for **Accept**, pressed by automation). `LaunchFolder` (Windows, Mac Catalyst, iOS): a new, empty folder in this repository's own `tests/.artifacts`, reached through no link. `AllowModelDownload` (default `false`): otherwise a test launch stays offline, naming the missing files. `-p:ProbeProfile=ci` embeds the CI profile instead (CI's Android build only).
+
+`AutoRun` on or a `LaunchFolder` makes a test launch: it writes only into its folder and is refused before any write when its settings are missing, malformed or inconsistent. Android uses a fresh app-storage folder per launch and the extras `autorun` / `autorunlocal`; a download needs the bundled leave and `--ez allowdownload true` on that same intent, and every launch restarts from the settings. Only a manual launch uses normal app storage.
 
 Recorded runs:
 
@@ -412,7 +423,7 @@ Recorded runs:
 | Android | owner's Galaxy S23 (Android 16) | 2026-09-25 | all-MiniLM-L6-v2 | Paris (0.824) | 8,243 / 53 / 122 / 222 | `tests/.artifacts/probe/android-phone-20260925/` |
 | iOS | owner's iPhone 17 Pro | 2026-10-04 | all-MiniLM-L6-v2 | Paris (0.824) | first press 9,703 (incl. 91 MB download) / 13 / 21 / 16; second press 0 / 29 / 4 / 5 | `tests/.artifacts/probe/ios-device-20261004/` |
 
-CI (`.github/workflows/probe.yml`, REQ-FN-057) builds all four heads on every push (Mac Catalyst and iOS on the macOS runner, iOS for the simulator), presses the button on the Windows runner through UI Automation and on an Android emulator through the `autorun` intent, and ends with a "Probe heads" table on the run page: each head built, failed or not run.
+CI (`.github/workflows/probe.yml`, REQ-FN-057) builds all four heads on every push (Apple heads on macOS, iOS for the simulator), presses the button on Windows (UI Automation) and on an Android emulator (`autorun`; CI profile `-p:ProbeProfile=ci`, `tests/probe/probe.settings.ci.json`), and ends with a "Probe heads" table: each head built, failed or not run.
 
 ### Owner's runbook: build, deploy, run and record the probe (REQ-FN-069, BRD-165)
 
@@ -428,8 +439,8 @@ Run every command from the repository root. Each head needs the .NET 10 SDK and 
 **Mac (Mac Catalyst head)**
 
 1. Once: install the Xcode that matches the .NET iOS workload (Xcode 26 for .NET 10), open it once to accept its licence, then `sudo dotnet workload install maui-maccatalyst`.
-2. Build: `dotnet build samples/TechieRag.Probe/TechieRag.Probe.csproj -f net10.0-maccatalyst`. A Debug build compiles the ONNX custom-ops stub with `xcrun clang`. A link error naming `RegisterCustomOps` or `onnxruntime` means the native wiring failed: copy the error into the Remarks of REQ-FN-055 and stop.
-3. Deploy and run: `dotnet build samples/TechieRag.Probe/TechieRag.Probe.csproj -f net10.0-maccatalyst -t:Run` opens the app. Press **Embed, store, search**, wait for `Done` (the first press downloads 2.3 GB), then press it again.
+2. Build: `dotnet build samples/TechieRag.Probe/TechieRag.Probe.csproj -f net10.0-maccatalyst`. An untrimmed build (a Debug build, or `-p:MtouchLink=None`) compiles the ONNX custom-ops stub with `xcrun clang`. A link error naming `RegisterCustomOps` or `onnxruntime` means the native wiring failed: copy the error into the Remarks of REQ-FN-055 and stop.
+3. Deploy and run: `dotnet build samples/TechieRag.Probe/TechieRag.Probe.csproj -f net10.0-maccatalyst -t:Run`; press **Embed, store, search** twice (first press: 2.3 GB). Unattended: set `AutoRun` and a new `LaunchFolder` (Launch settings above), rebuild and run, then set `AutoRun` back to `off`. Compile-only variants: `bash samples/TechieRag.Probe/scripts/build-matrix.sh tests/.artifacts/<new folder> catDbg android`.
 4. Record: step "Record".
 
 **Android phone**
@@ -437,12 +448,12 @@ Run every command from the repository root. Each head needs the .NET 10 SDK and 
 1. Once: on the phone open Settings, About phone, tap Build number seven times; then in Developer options turn on USB debugging. Connect it by USB, accept the prompt, and check that `adb devices` lists it (`adb` is in the Android SDK's `platform-tools`).
 2. Build: `dotnet build samples/TechieRag.Probe/TechieRag.Probe.csproj -f net10.0-android`
 3. Deploy: `adb install -r samples/TechieRag.Probe/bin/Debug/net10.0-android/com.techierathore.techierag.probe-Signed.apk`
-4. Run: open **TechieRag Probe** on the phone and press **Embed, store, search** (the first press downloads 91 MB, so use Wi-Fi), then press it again. Unattended alternative: `bash samples/TechieRag.Probe/scripts/run-android-emulator.sh <the apk> tests/.artifacts/probe` works against a connected phone too and saves the result line and a screenshot.
+4. Run: open **TechieRag Probe**, press **Embed, store, search** (first press: 91 MB, use Wi-Fi), press again. Unattended: `bash samples/TechieRag.Probe/scripts/run-android-emulator.sh <the apk> tests/.artifacts/probe` (also on a connected phone; saves result and screenshot). Its permissions (`AllowDeviceCommands`, `AllowNetwork`, `AllowModelDownload`, `ModelHost`, `NetworkTimeoutSeconds`) are in `tests/probe/probe.settings.json` (or `--settings <file>`), made all off by `bash samples/TechieRag.Probe/scripts/probe-settings.sh init`. Exit 3: not allowed; 4: download without network; 5: bad settings.
 5. Record: step "Record".
 
 **iPhone**
 
-1. Once, on the Mac: sign Xcode in to your Apple ID (Xcode, Settings, Accounts); `sudo dotnet workload install maui-ios`; connect the iPhone by USB, trust the Mac, and turn on Developer Mode (Settings, Privacy and Security). In Xcode create any iOS app with bundle identifier `com.techierathore.techierag.probe` and run it once on the phone: that creates the provisioning profile the probe signs with. Step by step: `docs/TechieRag-iPhone-Setup.md`.
+1. Once, on the Mac: sign Xcode in to your Apple ID (Xcode, Settings, Accounts); `sudo dotnet workload install maui-ios`; connect the iPhone, trust the Mac, turn on Developer Mode (Settings, Privacy and Security). In Xcode, run any iOS app with bundle identifier `com.techierathore.techierag.probe` once on the phone to create the provisioning profile. Details: `docs/TechieRag-iPhone-Setup.md`.
 2. Build: `dotnet build samples/TechieRag.Probe/TechieRag.Probe.csproj -f net10.0-ios -p:RuntimeIdentifier=ios-arm64`. When the Mac's Xcode is not the one .NET for iOS asks for, add `-p:ValidateXcodeVersion=false`; `bash samples/TechieRag.Probe/scripts/select-xcode.sh ios` says whether you need it.
 3. Deploy and run: `dotnet build samples/TechieRag.Probe/TechieRag.Probe.csproj -f net10.0-ios -p:RuntimeIdentifier=ios-arm64 -t:Run -p:_DeviceName=<UDID from xcrun devicectl list devices>` (same flag as step 2). Signing needs step 1 done. On the phone trust the developer if asked (Settings, General, VPN and Device Management), open **TechieRag Probe**, press **Embed, store, search** (91 MB on the first press), then press it again.
 4. Record: step "Record".
@@ -452,7 +463,7 @@ Run every command from the repository root. Each head needs the .NET 10 SDK and 
 1. Keep the `ResultLineLabel` text of both presses (a screenshot is enough) and note the device model and the date.
 2. Add a row to "Recorded runs" above: head, device, date, model, top result, the four timings of both presses.
 3. When the status is `Done` and the top result is the Paris sentence, change that platform's `TechieRag` and `TechieRag.Embedded` cells in the matrix above and in the phase-1 BRD §9 to `tested (<device>, <date>)`. If it failed, leave `supported` and write the error in the Remarks of REQ-FN-056.
-4. Press **Generate one sentence** (AutomationId `RunGenerateButton`, REQ-FN-059) the same way, accept the model's terms in the dialog, and record the time to first token, tokens per second and peak memory from `GenerationTimingsLabel` in that platform's row of "Local model: measured per platform" above (device, date, model), and set the `TechieRag.Local` cell to `tested (<device>, <date>)`. Phones download Qwen2.5 0.5B (333 MB) from its default address on Hugging Face (`techierathore/Qwen2.5-0.5B-Instruct-onnx-genai`, pinned commit); no `TECHIERAG_MODEL_BASE_URL` is needed.
+4. Press **Generate one sentence** (`RunGenerateButton`, REQ-FN-059) the same way, accept the terms, record time to first token, tokens per second and peak memory from `GenerationTimingsLabel` in "Local model: measured per platform" (device, date, model), and set the `TechieRag.Local` cell to `tested (<device>, <date>)`. Phones download Qwen2.5 0.5B (333 MB) from `techierathore/Qwen2.5-0.5B-Instruct-onnx-genai` (pinned commit); no `TECHIERAG_MODEL_BASE_URL` needed.
 5. Or paste the result lines to an agent with "record this probe run"; it makes the same edits.
 
 ## How to call it

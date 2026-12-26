@@ -904,7 +904,7 @@ public class TechieRagBuilder
             tokenTracker = new TokenUsageTracker(config.UsageTracking, CreateTokenUsageLog());
             if (llmProvider != null)
             {
-                llmProvider.OnCompletionCompleted += (_, args) => tokenTracker.RecordUsage(new Models.TokenUsage
+                llmProvider.OnCompletionCompleted += (_, args) => tokenTracker.RecordUsage(args.Usage ?? new Models.TokenUsage
                 {
                     InputTokens = args.InputTokens,
                     OutputTokens = args.OutputTokens,

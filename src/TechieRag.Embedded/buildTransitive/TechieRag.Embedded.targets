@@ -9,26 +9,27 @@
                    AndroidLibrary (jni/arm64-v8a, jni/x86_64, plus armeabi-v7a and x86). This file
                    checks it arrived and adds it itself when it did not.
       iOS          ORT's own buildTransitive adds the static onnxruntime.xcframework NativeReference
-                   (ForceLoad, -lc++, CoreML weak). This file adds the Debug custom-ops stub below.
+                   (ForceLoad, -lc++, CoreML weak). This file adds the untrimmed-build stub below.
       Mac Catalyst ORT ships an EMPTY placeholder (_._) for maccatalyst, so no native library is
                    linked while the managed assembly still P/Invokes it; the link fails on
                    _RegisterCustomOps. The xcframework DOES carry an ios-arm64_x86_64-maccatalyst
                    slice, so this file declares the same NativeReference ORT declares for iOS, and
-                   the Debug stub.
+                   the stub.
       Windows, macOS, Linux (plain net10.0) need nothing here: runtimes/<rid>/native is copied by
                    NuGet, and OnnxNativeLibraryResolver maps the library name on macOS and Linux.
 
-    The Debug custom-ops stub: ORT's managed assembly declares a P/Invoke to RegisterCustomOps, a
-    symbol no shipped ORT binary defines (it lives in onnxruntime-extensions). Release trims the
-    unused P/Invoke; Debug does not trim, so every P/Invoke becomes a required native symbol and the
-    link fails. The stub (onnx-customops-stub.c beside this file) is compiled with xcrun clang at
+    The custom-ops stub: ORT's managed assembly declares a P/Invoke to RegisterCustomOps, a symbol
+    no shipped ORT binary defines (it lives in onnxruntime-extensions). A trimmed build drops the
+    unused P/Invoke; an untrimmed one keeps every P/Invoke as a required native symbol and the link
+    fails. So the stub is chosen by trimming mode, not by configuration name: link mode None (any
+    configuration, Release included), TrimMode copy, or a Debug build that sets no link mode. The stub (onnx-customops-stub.c beside this file) is compiled with xcrun clang at
     build time and returns NULL, ORT's "OK". The embedding models TechieRag ships use no custom ops.
 
     Knobs a consuming app may set:
       TechieRagOnnxRuntimeVersion      the Microsoft.ML.OnnxRuntime version the app restores when it
                                        overrides the one TechieRag.Embedded references (default below)
       TechieRagDisableOnnxNativeWiring true to switch everything in this file off
-      TechieRagDisableOnnxCustomOpsStub true to skip only the Debug stub (e.g. when the app links
+      TechieRagDisableOnnxCustomOpsStub true to skip only the stub (e.g. when the app links
                                        onnxruntime-extensions for real custom ops)
 
     Moved here from Sevak's csproj, where it was hand-written (REQ-FN-035). Sevak's MtouchInterpreter
@@ -80,10 +81,12 @@
     </ItemGroup>
   </Target>
 
-  <!-- iOS and Mac Catalyst, Debug only: compile the RegisterCustomOps stub and link it. -->
+  <!-- iOS and Mac Catalyst, untrimmed builds: compile the RegisterCustomOps stub and link it.
+       _LinkMode is the .NET for iOS / Mac Catalyst SDK's resolved link mode (MtouchLink or its
+       default); it is read here, in a target, because the SDK sets it after this file is imported. -->
   <Target Name="TechieRagBuildOnnxCustomOpsStub"
           BeforeTargets="_ExpandNativeReferences;_CompileNativeExecutable"
-          Condition="'$(_TechieRagWireOnnx)' == 'true' AND '$(TechieRagDisableOnnxCustomOpsStub)' != 'true' AND '$(Configuration)' == 'Debug' AND ('$(_TechieRagTargetPlatform)' == 'maccatalyst' OR '$(_TechieRagTargetPlatform)' == 'ios')">
+          Condition="'$(_TechieRagWireOnnx)' == 'true' AND '$(TechieRagDisableOnnxCustomOpsStub)' != 'true' AND ('$(_LinkMode)' == 'None' OR '$(MtouchLink)' == 'None' OR '$(TrimMode)' == 'copy' OR ('$(Configuration)' == 'Debug' AND '$(MtouchLink)' == '')) AND ('$(_TechieRagTargetPlatform)' == 'maccatalyst' OR '$(_TechieRagTargetPlatform)' == 'ios')">
     <PropertyGroup>
       <_TechieRagStubArch Condition="$(RuntimeIdentifier.EndsWith('-arm64'))">arm64</_TechieRagStubArch>
       <_TechieRagStubArch Condition="$(RuntimeIdentifier.EndsWith('-x64'))">x86_64</_TechieRagStubArch>

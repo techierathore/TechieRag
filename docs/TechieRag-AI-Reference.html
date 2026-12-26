@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag v3 - AI Agent Reference Guide</h1>
-    <div class="sub">Last rendered: 2026-11-28</div>
+    <div class="sub">Last rendered: 2026-12-26</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#overview">Overview</a></li>
@@ -223,7 +223,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag v3 - AI Agent Reference Guide</h1>
-    <div class="subtitle">Rendered 2026-11-28 &middot; source <code>TechieRag-AI-Reference.md</code></div>
+    <div class="subtitle">Rendered 2026-12-26 &middot; source <code>TechieRag-AI-Reference.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -988,7 +988,13 @@ public sealed class ChatGptSubscriptionOptions
     public Uri BackendEndpoint { get; set; } = new("https://chatgpt.com/backend-api/codex");
     public TimeSpan SignInTimeout { get; set; } = TimeSpan.FromMinutes(15);
     public string DefaultInstructions { get; set; } = "You are a helpful assistant.";
+    public bool UseLoopbackStandIn { get; set; }                         // host tests only, see below
 }
+
+// Host tests: run your own HTTP stand-in on this machine, point Issuer and BackendEndpoint at it
+// (http://127.0.0.1:&lt;port&gt;) and set UseLoopbackStandIn = true, with its own SessionStore. Both must be a
+// loopback IP or "localhost", no other name (ArgumentException otherwise); no redirect or proxy is used.
+// The stand-in session has its own connector name, so a real one is never sent to it. Never set it in production.
 
 // TechieRag.Abstractions.ISubscriptionSessionStore - implement over the platform's secure store
 Task&lt;SubscriptionSession?&gt; LoadAsync(string connectorName, CancellationToken cancellationToken = default);
@@ -1471,7 +1477,7 @@ if (flow.UsesLanguageModel())
 var llm = LlmProviderFactory.CreateForModel($"lmstudio/{ids[0]}", null, endpoint: "http://192.168.1.20:1234");
 var groqIds = await LlmProviderFactory.ListModelsAsync(ModelRouter.Require("groq/llama-3.3-70b-versatile"), groqKey);</code></pre>
 <h3 id="local-model-will-it-run-and-fit-before-the-download">Local model: will it run and fit, before the download<a class="anchor-link" href="#local-model-will-it-run-and-fit-before-the-download">#</a></h3>
-<p>Package <code>TechieRag.Local</code>; namespace <code>TechieRag.Local</code> (REQ-RAG-125, Sevak TR-RAG-047). Nothing here touches the network. <code>LocalLlmProvider.IsRuntimeAvailable</code> is false where there is no local runtime (an Intel Mac, a browser), where <code>LoadAsync</code> would throw <code>PlatformNotSupportedException</code>. <code>LocalModel.EstimateRequiredMemoryBytes(int? contextSize = null)</code> returns the free memory the load needs (weights + context cache + 256 MB runtime), the same figure the load checks; null when the weight size is not known yet (a Hugging Face model before <code>GetTermsAsync</code>, a missing host folder). For a Hugging Face model the context cache is counted only once its <code>genai_config.json</code> is on disk, so the figure before download is a lower bound. <code>AvailableMemory.Read()</code> returns the free memory the library measures, or null. <code>LoadAsync</code> now refuses a model that cannot fit with <code>LocalModelMemoryException</code> before the terms are asked and before the first byte, and checks again after the download. <code>LocalLlmOptions.DownloadProgress</code> (<code>IProgress&lt;ModelDownloadProgress&gt;?</code>) receives this provider's download alone, each report a copy.</p>
+<p>Package <code>TechieRag.Local</code>; namespace <code>TechieRag.Local</code> (REQ-RAG-125, Sevak TR-RAG-047). Nothing here touches the network. <code>LocalLlmProvider.IsRuntimeAvailable</code> is false where there is no local runtime (an Intel Mac, a browser), where <code>LoadAsync</code> would throw <code>PlatformNotSupportedException</code>. <code>LocalModel.EstimateRequiredMemoryBytes(int? contextSize = null)</code> returns the free memory the load needs (weights + context cache + 256 MB runtime), the same figure the load checks; null when the weight size is not known yet (a Hugging Face model before <code>GetTermsAsync</code>, a missing host folder). For a Hugging Face model the context cache is counted only once its <code>genai_config.json</code> is on disk, so the figure before download is a lower bound. <code>AvailableMemory.Read()</code> returns the free memory the library measures, or null (on macOS and Mac Catalyst: the free, speculative and inactive pages). <code>LoadAsync</code> now refuses a model that cannot fit with <code>LocalModelMemoryException</code> before the terms are asked and before the first byte, and checks again after the download. <code>LocalLlmOptions.DownloadProgress</code> (<code>IProgress&lt;ModelDownloadProgress&gt;?</code>) receives this provider's download alone, each report a copy.</p>
 <pre><code class="language-csharp">using var provider = new LocalLlmProvider(new LocalLlmOptions
 {
     Model = LocalModel.Phi3Mini4kInstruct,
@@ -1841,6 +1847,12 @@ var health = new { Downloaded = EmbeddedEmbeddingProvider.IsModelDownloaded(), F
 </li>
 <li><strong>Telling "price not known" from $0:</strong> <code>TokenUsage.IsPriceKnown</code> is false (a known price that came to $0 stays true); <code>TokenUsageSummary.UnpricedOperationCount</code>, <code>UnpricedTokens</code> and <code>UnpricedModels</code> count them apart from <code>TotalEstimatedCostUsd</code>, and <code>IsCostComplete</code> is false; <code>BudgetStatus.IsCostIncomplete</code> is true; <code>TokenUsageTracker.OnPriceNotKnown</code> fires for each one; <code>TryGetPricing(model, out pricing)</code> asks before a call. The usage log keeps the mark.
 </li>
+<li><strong>The call's own usage:</strong> <code>LlmResponse.Usage</code> and a stream's completed usage carry the price too, with tracking on including your configured prices. <code>LlmCompletionEventArgs.Usage</code> is that same record; a custom provider should set it so a configured price reaches its response.
+</li>
+<li><strong>Default when nobody priced a usage:</strong> a <code>TokenUsage</code> with tokens and no cost reads <code>IsPriceKnown = false</code>, a host-built one included, and so do calls on models with no price (Ollama, LM Studio, <code>LocalLlmProvider</code>, ChatGPT subscription models missing from the table). Give a free model a price of 0 (<code>WithModelPricing(model, 0, 0)</code>) to have it read as $0. A cost above 0 written onto a usage is a known price and a tracker keeps it.
+</li>
+<li><strong>Structured output on an OpenAI-compatible service:</strong> <code>LlmCompletionOptions.JsonSchema</code> is sent as <code>response_format: json_schema</code>, and one that is not valid JSON throws <code>ArgumentException</code> before anything is sent; a <code>response_format</code> in the connector's <code>RequestBodyFields</code> is never overwritten; <code>CompleteAsync&lt;T&gt;</code> falls back to a schema built from <code>T</code> when the service refuses <code>json_object</code> (LM Studio does), remembered per model.
+</li>
 </ul>
 <pre><code class="language-csharp">var tracker = (TokenUsageTracker)rag.GetTokenTracker();
 tracker.OnPriceNotKnown += (_, usage) =&gt; logger.LogWarning("No price for {Model}; add it with SetModelPricing", usage.ModelName);
@@ -2142,7 +2154,7 @@ Task&lt;ConnectorIngestionResult&gt; IngestConnectorAsync(IDataConnector connect
     public int CacheReadTokens { get; set; }
     public int CacheWriteTokens { get; set; }
     public decimal EstimatedCostUsd { get; set; }
-    public bool IsPriceKnown { get; set; }            // false: no price for the model, cost 0 is NOT "free" (1.1.10)
+    public bool IsPriceKnown { get; set; }            // false: no price known (the default for tokens with no cost), cost 0 is NOT "free"
     public string ModelName { get; set; }
     public string ProviderName { get; set; }
     public DateTime Timestamp { get; set; }

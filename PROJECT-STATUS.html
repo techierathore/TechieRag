@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag — Status</h1>
-    <div class="sub">Last rendered: 2026-12-24</div>
+    <div class="sub">Last rendered: 2026-12-26</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#where-i-am">Where I am</a></li>
@@ -121,18 +121,18 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag — Status</h1>
-    <div class="subtitle">Rendered 2026-12-24 &middot; source <code>PROJECT-STATUS.md</code></div>
+    <div class="subtitle">Rendered 2026-12-26 &middot; source <code>PROJECT-STATUS.md</code></div>
     <div class="cta-next" style="padding:20px; background:var(--cta-bg); border:2px solid var(--accent); border-radius:10px; margin:20px 0;">
       <div style="font-size:11px; color:var(--muted); letter-spacing:.5px;">NEXT COMMAND TO RUN</div>
-      <div style="font-family:var(--mono); font-size:18px; margin-top:6px;">(owner) commit, then build and publish the package — its shipped documents are current; no agent command</div>
+      <div style="font-family:var(--mono); font-size:18px; margin-top:6px;">/TechieFlow:agents:flow-master *build-phase TechieRag</div>
     </div>
 <table>
 <tbody>
 <tr><th>project</th><td>TechieRag</td></tr>
-<tr><th>last_updated</th><td>2026-12-24</td></tr>
-<tr><th>current_phase</th><td>Phase 3 of 3 (Consumer feedback from Sevak) · Release — handoff done, 50 of 51 verified, 1 not applicable</td></tr>
+<tr><th>last_updated</th><td>2026-12-26</td></tr>
+<tr><th>current_phase</th><td>Phase 3 of 3 (Consumer feedback from Sevak) · Build — 3 not built, 53 of 58 verified, 1 not applicable</td></tr>
 <tr><th>last_verified_build</th><td>PASS</td></tr>
-<tr><th>last_verified_date</th><td>2026-12-24</td></tr>
+<tr><th>last_verified_date</th><td>2026-12-26</td></tr>
 </tbody>
 </table>
     <div class="toc-inline">
@@ -149,13 +149,13 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
       </ol>
     </div>
 <h2 id="where-i-am">Where I am<a class="anchor-link" href="#where-i-am">#</a></h2>
-<p>Phase 3 of 3 (Consumer feedback from Sevak). The owner's merge to main (CI run 51622599539) published nothing because GitHub gave the Mac job no machine. Fixed in the workflows (REQ-FN-072, Verified): the seven Ubuntu packages now publish without the Mac, a new workflow restarts a Mac job that got no machine (up to three tries), and the native build shows its progress on the run page. The Mac job passed on a clean copy here. Nothing is committed.</p>
+<p>Phase 3 of 3 (Consumer feedback from Sevak). Repair 1226-b done: the probe reads its launch settings from JSON files, never the environment, and its launch folder must sit in this project's own <code>tests/.artifacts</code>. REQ-FN-056 and REQ-FN-057 are Verified on their tests; no app was launched. REQ-RAG-180, 183 and 191 keep their measured FAIL; REQ-RAG-190 is Needs re-verify. Nothing is committed.</p>
 <h2 id="next-command-to-run">Next command to run<a class="anchor-link" href="#next-command-to-run">#</a></h2>
 <p>Claude Code:</p>
-<pre><code>(owner) commit, then build and publish the package — its shipped documents are current; no agent command</code></pre>
+<pre><code>/TechieFlow:agents:flow-master *build-phase TechieRag</code></pre>
 <p>OpenCode:</p>
-<pre><code>(owner) commit, then build and publish the package — its shipped documents are current; no agent command</code></pre>
-<p>Why: every row in this phase's scope is terminal and the shipped documents were brought up to date; working docs/TechieRag-P3-Checklist.md.</p>
+<pre><code>/flow-master *build-phase TechieRag</code></pre>
+<p>Why: 3 rows are not built yet: REQ-RAG-180, REQ-RAG-183, REQ-RAG-191; working docs/TechieRag-P3-Checklist.md.</p>
 <h2 id="open-requirements">Open requirements<a class="anchor-link" href="#open-requirements">#</a></h2>
 <table>
 <thead><tr><th>Status</th><th>Count</th></tr></thead>
@@ -163,27 +163,44 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <tr><td>Not Started</td><td>0</td></tr>
 <tr><td>In Progress</td><td>0</td></tr>
 <tr><td>Implemented</td><td>0</td></tr>
-<tr><td>Needs re-verify</td><td>0</td></tr>
+<tr><td>Needs re-verify</td><td>1</td></tr>
 <tr><td>Blocked</td><td>1</td></tr>
+<tr><td>FAIL</td><td>3</td></tr>
 </tbody>
 </table>
 <ul>
-<li>[ ] REQ-RAG-155 — The library shall generate images: an <code>IImageGenerationProvider</code> with <code>GenerateImageAsync(prompt, size, options)</code> returning the image bytes, its media type and the usage, for OpenAI, Gemini and Venice, routed like the chat providers, with no key ever persisted; this re-scopes BRD-161 for images only *(Sevak feedback TR-RAG-058; Sevak BRD-127 and BRD-281; owner, 2026-11-07) (Blocked)
+<li>[ ] REQ-RAG-180 — A talking clip with one call, <code>MediaGenerator.GenerateVideoAsync(VideoRequest)</code> (FAIL)
+</li>
+<li>[ ] REQ-RAG-183 — The proof program writes a real picture and a real talking clip (FAIL)
+</li>
+<li>[ ] REQ-RAG-191 — A clip proven by its spoken words (FAIL)
+</li>
+<li>[ ] REQ-RAG-190 — Refusals before any download; H3 takes at most 9 pictures, 3 voices, 12 files (Needs re-verify)
+</li>
+<li>[ ] REQ-RAG-155 — Image generation for OpenAI, Gemini and Venice (Blocked)
 </li>
 </ul>
 <h2 id="known-blockers">Known blockers<a class="anchor-link" href="#known-blockers">#</a></h2>
 <ul>
-<li>The CI fix for run 51622599539 is proven only on this Mac; the next merge to main is the real check. <code>retry-mac-jobs.yml</code> works only once it is on main.
+<li>The next command selects REQ-RAG-180, 183 and 191, which the owner's plan gives to later repair jobs: wait.
 </li>
-<li>One push to main still asks GitHub for three macos-26 machines at once (Media job, Probe iOS, Probe Mac Catalyst); the question is in <code>docs/TechieRag-Decision-Request.md</code>.
+<li>REQ-RAG-190 is regraded in the next repair job.
 </li>
-<li>REQ-RAG-044 (phase 2) fell to Needs re-verify: its live PostgreSQL tests skip on this Mac (no PostgreSQL, no Docker), so the new per-run test database (<code>TestDatabase</code>) has not yet run against a real server.
+<li>The end check holds on the probe's <code>~/Library/Preferences</code> file: Decision 12.
 </li>
-<li>Building <code>TechieRag.Media</code> locally needs cmake (<code>TECHIERAG_CMAKE</code>, the binary at <code>tests/.artifacts/tools/cmake-py/cmake/data/bin/cmake</code>).
+<li>Probe press, top hit and timings unproved; MAUI files not compiled; <code>probe.yml</code> not run with the new settings: later simulator job.
 </li>
-<li>Values once set as environment variables for live tests must now go in <code>tests/verify/testsettings.Local.json</code> under <code>Live</code> (see the UsageGuide test users table).
+<li>Scripts outside this repository that set <code>TECHIERAG_PROBE_*</code> no longer have any effect.
 </li>
-<li>REQ-RAG-155 waits on OpenAI and Gemini keys in the live-test settings file.
+<li>An offline test launch has an empty model folder (Decision 13).
+</li>
+<li><code>.gitignore</code> lines 85–87 and <code>TechieRag.Media.local.props</code> are the owner's to remove.
+</li>
+<li>Intermittent, cause not found: REQ-RAG-071 (passed 3 of 3 alone and in today's full run); <code>DeletesWorkspaceAndMemberships</code> (failed once, passed alone).
+</li>
+<li>Version above tag v1.2.3: Decision 11.
+</li>
+<li>REQ-RAG-155 waits on OpenAI and Gemini keys.
 </li>
 </ul>
 <h2 id="verification-log">Verification log<a class="anchor-link" href="#verification-log">#</a></h2>
@@ -191,11 +208,11 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <table>
 <thead><tr><th>Date</th><th>Phase</th><th>Result</th><th>Status table</th></tr></thead>
 <tbody>
-<tr><td>2026-11-28</td><td>triage-and-fix + handoff + amend-docs</td><td>43/44 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
-<tr><td>2026-12-24</td><td>amend-docs</td><td>43/50 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
-<tr><td>2026-12-24</td><td>triage-and-fix</td><td>49/50 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
-<tr><td>2026-12-24</td><td>triage-and-fix</td><td>50/51 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
-<tr><td>2026-12-24</td><td>triage-and-fix</td><td>50/51 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
+<tr><td>2026-12-26</td><td>build-phase</td><td>54/58 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
+<tr><td>2026-12-26</td><td>triage-and-fix + handoff</td><td>54/58 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
+<tr><td>2026-12-26</td><td>triage-and-fix + handoff</td><td>54/58 Verified, 1 N/A; 4 of 4 repaired rows Verified</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
+<tr><td>2026-12-26</td><td>amend-docs</td><td>53/58 Verified, 1 N/A</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
+<tr><td>2026-12-26</td><td>triage-and-fix + handoff</td><td>53/58 Verified, 1 N/A; phase 2: 2 of 2 repaired rows Verified</td><td>docs/TechieRag-P2-Checklist.md#requirements-status</td></tr>
 </tbody>
 </table>
 <h2 id="library-feedback-summary">Library feedback summary<a class="anchor-link" href="#library-feedback-summary">#</a></h2>
@@ -204,29 +221,29 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </li>
 <li>OnnxRuntimeGenAI: 3 open · 0 closed — docs/TechieRag-OnnxRuntimeGenAI-Feedback.md
 </li>
-<li>TechieFlow: 3 open · 10 closed — docs/TechieRag-TechieFlow-Feedback.md
+<li>TechieFlow: 6 open · 10 closed — docs/TechieRag-TechieFlow-Feedback.md
 </li>
 </ul>
 <h2 id="standards-compliance">Standards compliance<a class="anchor-link" href="#standards-compliance">#</a></h2>
 <ul>
-<li>Last check 2026-12-24: 0 findings (database reach check and standards scan both PASS), see the checklist Remarks.
+<li>Last check 2026-12-26: 0 findings, see the checklist Remarks.
 </li>
 </ul>
 <h2 id="deferred-future"><a id="deferred--future"></a>Deferred / future<a class="anchor-link" href="#deferred-future">#</a></h2>
 <ul>
+<li>Video editing (<code>IMediaEditor</code>, eight steps) and a Wan text-to-video implementation: Architecture §3.3 roadmap, decisions 2 and 3.
+</li>
 <li><code>TechieRag.Media</code> on Windows, Linux and Intel Macs; a Mac Catalyst head consuming the package is untried.
 </li>
-<li>A first-picture clip (H3 FL2VA): 66 GB more, or a smaller GGUF form; see the 24 Dec delivery page.
-</li>
-<li>A voice sample under 2 seconds is refused only once the run starts.
-</li>
-<li>Cancelling a picture mid-run (no stop hook in the engine).
+<li>Reference pictures, FLUX.2 klein, silent first-to-last shots, balance controls, a file-status call: Decisions 5 to 9.
 </li>
 <li>The core targets <code>net8.0</code>, out of support since 10 Nov 2026.
 </li>
-<li>Anthropic still sends <code>budget_tokens</code> and <code>tool_choice</code> <code>any</code>, which Opus 5.5 and Sonnet 5.5 refuse.
+<li>Anthropic sends <code>budget_tokens</code> and <code>tool_choice</code> <code>any</code>, refused by Opus and Sonnet 5.5.
 </li>
 <li>The default Anthropic model <code>claude-sonnet-4-5-20250929</code> is marked deprecated.
+</li>
+<li><code>*devguide TechieRag --update</code> for the media part, after the build.
 </li>
 </ul>
   </main>

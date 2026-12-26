@@ -61,6 +61,24 @@
   </ItemGroup>
 
   <!--
+    REQ-FN-056, repair 1226-b (26 Dec 2026): the build stamps this project's repository root into the
+    app, so a host test launch accepts a launch folder only under this project's own tests/.artifacts
+    (ProbeLaunchFolder.ProjectArtifactsRoot), never a look-alike tree elsewhere on the disk.
+  -->
+  <ItemGroup>
+    <AssemblyMetadata Include="TechieRagRepoRoot" Value="$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))" />
+  </ItemGroup>
+
+  <!--
+    REQ-FN-056, repair 1226-b: the launch settings (auto-run, launch folder, leave to download) come from
+    appsettings.json, made from the committed appsettings.json.in when missing and embedded; the CI
+    profile only with -p:ProbeProfile=ci (CI's Android build). Never from the process environment.
+    ProbeSettings.targets is brought in by this folder's Directory.Build.targets, which MSBuild imports
+    on its own: this file keeps REQ-FN-055's rule that its only imports are the libraries' buildTransitive
+    targets.
+  -->
+
+  <!--
     REQ-FN-055: the ONLY native wiring line, and it is not wiring: a NuGet consumer gets
     TechieRag.Embedded.targets automatically from the package's buildTransitive folder. A
     ProjectReference carries no NuGet build assets, so the probe imports the same file by path.

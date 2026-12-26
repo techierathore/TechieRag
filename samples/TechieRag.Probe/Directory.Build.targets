@@ -1,0 +1,12 @@
+<Project>
+
+  <!--
+    REQ-FN-056, repair 1226-b (26 Dec 2026): MSBuild imports this file by itself for every project in this
+    folder (the probe only; no Directory.Build.targets exists above it). It brings in the probe's launch
+    settings (ProbeSettings.targets: appsettings.json from its committed template, the CI profile only with
+    -p:ProbeProfile=ci) without an Import line in TechieRag.Probe.csproj, whose only imports stay the
+    libraries' own buildTransitive targets (REQ-FN-055).
+  -->
+  <Import Project="ProbeSettings.targets" />
+
+</Project>

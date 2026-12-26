@@ -82,3 +82,6 @@ tests/verify/testsettings.Local.json
 # never commit it. The example beside it is the committed shape (*.json above would hide it).
 livetests.settings.json
 !tests/TechieRag.Tests/livetests.settings.example.json
+
+# Optional per-machine build settings (TechieRag.Media.local.props names this machine's cmake); never committed.
+*.local.props

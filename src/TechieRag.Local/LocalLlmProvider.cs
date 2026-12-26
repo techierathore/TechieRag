@@ -867,6 +867,7 @@ public sealed class LocalLlmProvider : ILlmProvider, IMultimodalLlmProvider, IDi
     private void RaiseCompleted(TokenUsage usage, TimeSpan duration, bool isStreaming) =>
         OnCompletionCompleted?.Invoke(this, new LlmCompletionEventArgs
         {
+            Usage = usage,
             InputTokens = usage.InputTokens,
             OutputTokens = usage.OutputTokens,
             Duration = duration,

@@ -35,6 +35,27 @@
     <NativeIsMac Condition="$([MSBuild]::IsOSPlatform('OSX'))">true</NativeIsMac>
   </PropertyGroup>
 
+  <!-- REQ-RAG-182: the cmake that builds the picture library, chosen in this order:
+       1. TechieRagCmake from this machine's optional settings file, .verify/tools/cmake/TechieRag.Media.local.props
+          at the repository root. It sits beside a kept copy of cmake: .verify/ is git-ignored and the folder holds
+          .tf-keep, so the TechieFlow sweep leaves it. TechieRagMediaLocalSettings names another file (tests use it).
+       2. TECHIERAG_CMAKE, the value the CI jobs set (no settings file exists on a runner).
+       3. cmake on PATH.
+       MediaCmakeNamed means a cmake was named (1 or 2), so the picture library is expected and declared below. -->
+  <PropertyGroup>
+    <TechieRagMediaLocalSettings Condition="'$(TechieRagMediaLocalSettings)' == ''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', '..', '.verify', 'tools', 'cmake', 'TechieRag.Media.local.props'))</TechieRagMediaLocalSettings>
+  </PropertyGroup>
+  <Import Project="$(TechieRagMediaLocalSettings)" Condition="Exists('$(TechieRagMediaLocalSettings)')" />
+  <PropertyGroup>
+    <MediaCmake Condition="Exists('$(TechieRagMediaLocalSettings)')">$(TechieRagCmake)</MediaCmake>
+    <MediaCmakeSource Condition="'$(MediaCmake)' != ''">local settings ($(TechieRagMediaLocalSettings))</MediaCmakeSource>
+    <MediaCmake Condition="'$(MediaCmake)' == ''">$(TECHIERAG_CMAKE)</MediaCmake>
+    <MediaCmakeSource Condition="'$(MediaCmakeSource)' == '' And '$(MediaCmake)' != ''">TECHIERAG_CMAKE</MediaCmakeSource>
+    <MediaCmakeNamed Condition="'$(MediaCmake)' != ''">true</MediaCmakeNamed>
+    <MediaCmake Condition="'$(MediaCmake)' == ''">cmake</MediaCmake>
+    <MediaCmakeSource Condition="'$(MediaCmakeSource)' == ''">PATH</MediaCmakeSource>
+  </PropertyGroup>
+
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <!-- Copies the native files beside the referencing program (H3 reads its shader from the program folder). -->
@@ -58,22 +79,20 @@
   <!-- Declared at evaluation, not inside the target, so a project that references this one also copies them. -->
   <ItemGroup Condition="'$(NativeIsMac)' == 'true'">
     <None Include="$(NativeOut)/h3/libtechierag_h3.dylib;$(NativeOut)/h3/h3_shaders.metal" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" Pack="true" PackagePath="runtimes/osx-arm64/native/" />
-    <None Include="$(NativeOut)/sd/libtechierag_sd.dylib" Condition="'$(TECHIERAG_CMAKE)' != '' Or Exists('$(NativeOut)/sd/libtechierag_sd.dylib')" CopyToOutputDirectory="PreserveNewest" Link="libtechierag_sd.dylib" Pack="true" PackagePath="runtimes/osx-arm64/native/" />
+    <None Include="$(NativeOut)/sd/libtechierag_sd.dylib" Condition="'$(MediaCmakeNamed)' == 'true' Or Exists('$(NativeOut)/sd/libtechierag_sd.dylib')" CopyToOutputDirectory="PreserveNewest" Link="libtechierag_sd.dylib" Pack="true" PackagePath="runtimes/osx-arm64/native/" />
   </ItemGroup>
 
   <!-- The native parts are built with the package, the way the C sources are carried: h3 with clang and make
-       (no other tool), stable-diffusion.cpp with cmake, which is found on PATH or named by TECHIERAG_CMAKE.
-       Without cmake the picture library is skipped with a warning and GeneratePictureAsync says so. -->
+       (no other tool), stable-diffusion.cpp with cmake: TechieRagCmake from the optional settings file
+       .verify/tools/cmake/TechieRag.Media.local.props, else TECHIERAG_CMAKE, else cmake on PATH. Without cmake the
+       picture library is skipped with a warning and GeneratePictureAsync says so. -->
   <Target Name="BuildTechieRagMediaNative" BeforeTargets="BeforeBuild" Condition="'$(NativeIsMac)' == 'true'">
+    <Message Importance="high" Text="TechieRag.Media: cmake $(MediaCmake) (from $(MediaCmakeSource))" />
     <Exec Command="make -s -j8 -C &quot;$(MSBuildProjectDirectory)/native/h3&quot; OUT=&quot;$(NativeOut)/h3&quot;" />
-    <PropertyGroup>
-      <MediaCmake>$(TECHIERAG_CMAKE)</MediaCmake>
-      <MediaCmake Condition="'$(MediaCmake)' == ''">cmake</MediaCmake>
-    </PropertyGroup>
     <Exec Command="command -v &quot;$(MediaCmake)&quot;" IgnoreExitCode="true" StandardOutputImportance="low">
       <Output TaskParameter="ExitCode" PropertyName="MediaCmakeMissing" />
     </Exec>
-    <Warning Text="TechieRag.Media: cmake was not found (set TECHIERAG_CMAKE), so the picture library libtechierag_sd.dylib was not built." Condition="'$(MediaCmakeMissing)' != '0' And !Exists('$(NativeOut)/sd/libtechierag_sd.dylib')" />
+    <Warning Text="TechieRag.Media: cmake was not found at '$(MediaCmake)' (from $(MediaCmakeSource)); name it as TechieRagCmake in .verify/tools/cmake/TechieRag.Media.local.props at the repository root, set TECHIERAG_CMAKE, or put cmake on PATH. The picture library libtechierag_sd.dylib was not built." Condition="'$(MediaCmakeMissing)' != '0' And !Exists('$(NativeOut)/sd/libtechierag_sd.dylib')" />
     <Exec Command="&quot;$(MediaCmake)&quot; -S &quot;$(MSBuildProjectDirectory)/native/sd&quot; -B &quot;$(NativeOut)/sd-build&quot; -DCMAKE_BUILD_TYPE=Release -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=&quot;$(NativeOut)/sd&quot; &gt; &quot;$(NativeOut)/sd-configure.log&quot; 2&gt;&amp;1"
           Condition="'$(MediaCmakeMissing)' == '0' And !Exists('$(NativeOut)/sd-build/CMakeCache.txt')" />
     <!-- Incremental: a changed source rebuilds, an unchanged tree costs a second or two. -->

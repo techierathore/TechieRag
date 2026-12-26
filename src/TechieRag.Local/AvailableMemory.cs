@@ -13,8 +13,10 @@ namespace TechieRag.Local;
 /// <item><description><b>iOS:</b> <c>os_proc_available_memory()</c>, the amount the app can allocate
 /// before the system ends it — the number that matters on a phone. It reports 0 when the process has no
 /// limit (the simulator); the runtime's estimate below is used then.</description></item>
-/// <item><description><b>Mac Catalyst, macOS and anything else:</b> the memory the .NET runtime reports as available
-/// to the process minus what the process already uses; an estimate.</description></item>
+/// <item><description><b>Mac Catalyst and macOS:</b> <c>host_statistics64(HOST_VM_INFO64)</c>, the free,
+/// speculative and inactive pages times the page size (Sevak TR-RAG-068).</description></item>
+/// <item><description><b>Anything else:</b> the memory the .NET runtime reports as available to the process minus
+/// what the process already uses; an estimate.</description></item>
 /// </list>
 /// Returns null when nothing could be read, and the gate then lets the load proceed.
 /// <para>Public since REQ-RAG-125 (Sevak TR-RAG-047), so a host can compare it with
@@ -23,6 +25,15 @@ namespace TechieRag.Local;
 /// </remarks>
 public static class AvailableMemory
 {
+    private const string SystemLibrary = "/usr/lib/libSystem.dylib";
+    private const int HostVmInfo64 = 4;
+
+    // Positions, in 32-bit words, inside vm_statistics64. The kernel fills as many words as it is offered,
+    // so a buffer larger than any published revision of the structure is safe.
+    private const int FreePagesWord = 0;
+    private const int InactivePagesWord = 2;
+    private const int VmStatisticsWords = 64;
+
     /// <summary>Reads the available memory in bytes, or null when it cannot be read.</summary>
     /// <returns>Bytes, or null.</returns>
     public static long? Read()
@@ -39,7 +50,13 @@ public static class AvailableMemory
                 return ReadWindows();
             }
 
-            if (OperatingSystem.IsIOS() && !OperatingSystem.IsMacCatalyst())
+            // Catalyst also answers true to IsIOS, so the Mac is asked first.
+            if (OperatingSystem.IsMacOS() || OperatingSystem.IsMacCatalyst())
+            {
+                return FromMacPages(ReadMacPages);
+            }
+
+            if (OperatingSystem.IsIOS())
             {
                 return FromIosLimit((ulong)OsProcAvailableMemory(), ReadRuntimeEstimate);
             }
@@ -62,6 +79,32 @@ public static class AvailableMemory
     /// <returns>Bytes, or what the fallback returns.</returns>
     internal static long? FromIosLimit(ulong reported, Func<long?> fallback) =>
         reported == 0 ? fallback() : (long)reported;
+
+    /// <summary>
+    /// Turns the Mac's page counts into the bytes that can be taken now. The kernel's free count already
+    /// holds the speculative pages (<c>vm_stat</c> prints the two apart), so free plus inactive is
+    /// vm_stat's free, speculative and inactive.
+    /// </summary>
+    /// <param name="readPages">Returns the free and inactive page counts and the page size, or null when
+    /// the kernel gave nothing.</param>
+    /// <returns>Bytes, or null.</returns>
+    internal static long? FromMacPages(Func<(uint FreePages, uint InactivePages, ulong PageSize)?> readPages) =>
+        readPages() is { } pages
+            ? (long)(((ulong)pages.FreePages + pages.InactivePages) * pages.PageSize)
+            : null;
+
+    private static (uint FreePages, uint InactivePages, ulong PageSize)? ReadMacPages()
+    {
+        var host = MachHostSelf();
+        var statistics = new int[VmStatisticsWords];
+        var count = (uint)statistics.Length;
+        if (HostStatistics64(host, HostVmInfo64, statistics, ref count) != 0 || HostPageSize(host, out var pageSize) != 0)
+        {
+            return null;
+        }
+
+        return ((uint)statistics[FreePagesWord], (uint)statistics[InactivePagesWord], pageSize);
+    }
 
     private static long? ReadRuntimeEstimate()
     {
@@ -103,8 +146,17 @@ public static class AvailableMemory
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GlobalMemoryStatusEx(ref MemoryStatusEx buffer);
 
-    [DllImport("/usr/lib/libSystem.dylib", EntryPoint = "os_proc_available_memory")]
+    [DllImport(SystemLibrary, EntryPoint = "os_proc_available_memory")]
     private static extern nuint OsProcAvailableMemory();
+
+    [DllImport(SystemLibrary, EntryPoint = "mach_host_self")]
+    private static extern uint MachHostSelf();
+
+    [DllImport(SystemLibrary, EntryPoint = "host_statistics64")]
+    private static extern int HostStatistics64(uint host, int flavor, [Out] int[] statistics, ref uint count);
+
+    [DllImport(SystemLibrary, EntryPoint = "host_page_size")]
+    private static extern int HostPageSize(uint host, out nuint pageSize);
 
     /// <summary>The Win32 <c>MEMORYSTATUSEX</c> structure.</summary>
     [StructLayout(LayoutKind.Sequential)]

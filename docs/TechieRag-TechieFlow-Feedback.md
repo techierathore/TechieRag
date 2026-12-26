@@ -4,16 +4,16 @@
 |---|---|
 | App | TechieRag |
 | Upstream | TechieFlow |
-| Updated | 2026-12-24 (TF-011 filed) |
+| Updated | 2026-12-26 (TF-015 filed) · 2026-12-26 (TF-014 filed) · 2026-12-24 (TF-011 filed) |
 
 ## Summary
 
-- 0 blockers, 2 majors, 10 minors, 0 nice-to-haves; 10 closed, 2 open
-- Last consolidated: 2026-12-24
+- 0 blockers, 3 majors, 13 minors, 0 nice-to-haves; 10 closed, 6 open
+- Last consolidated: 2026-12-26
 
-11 entries: 0 blocking now, 1 open (TF-011), 10 closed (TF-001 to TF-004 on 2026-10-06; TF-005 to TF-010 on 2026-11-08).
+16 entries: 0 blocking now, 6 open (TF-011 to TF-016), 10 closed (TF-001 to TF-004 on 2026-10-06; TF-005 to TF-010 on 2026-11-08).
 
-Nothing is blocked. TF-011 (the verify boot starting a Mac sample for a library) costs time only.
+Nothing is blocked. TF-011 (the verify boot starting a Mac sample for a library) costs time only. TF-014 (a unit run stopped at its time limit reads as zero rows) is worked around by the project's own time limits. TF-015 (a library's own RAG rows sent to a builder that is not deployed here) costs one builder turn. TF-016 (a long symptom cut short before it reaches the builder) is worked around by handing the builder the full text.
 
 ## Entries
 
@@ -290,3 +290,39 @@ All three fixes ship in **TechieFlow v1.2.0**. They are already in this project'
 - **Actual:** the output expands to nothing, `-p:Version=` is empty, and the job fails at its Build step in 0-10 s. A job that passes on GitHub (run 51622599539, build job, success) reads FAIL here, so the repro cannot prove a fix to a workflow that versions its build.
 - **Encountered in:** `*triage-and-fix TechieRag` (CI run 51622599539, REQ-FN-072), 2026-12-24.
 - **Workaround:** none in the framework; the Build step was run by hand from `tests/.artifacts/tmp/media-step.sh` on the kept copy.
+
+### TF-014 — the unit-test wrapper reports a run that its inner build limit stopped as a finished run with zero rows
+
+- **Severity:** major
+- **Blocks:** no — the limits are raised in this project's `core-config.yaml` (`timeLimits: build: 45, unitTests: 55`) and the run carried on.
+- **Repro:** in TechieRag, `bash .tfcore/utils/tf-verify-tests.sh --no-browser --json-out tests/.artifacts/verify/tests-unit.json` with the default limits (build 20 min inside unitTests 25 min). The run holds one test that alone takes 15 min 46 s (it passes). At minute 20 the build wrapper is stopped, and the unit wrapper ends with exit 0 and prints:
+  ```text
+  rows with a test: 0 — 0 PASS, 0 FAIL, 0 NOT-TESTED (every clause skipped) JSON: tests/.artifacts/verify/tests-unit.json
+  ```
+- **Expected:** a run whose build or test step was stopped at its time limit ends with a non-zero exit and says "stopped at the build limit (20 min); no result", and the verdict counts no row as measured from it.
+- **Actual:** exit 0 and a zero-row summary that reads like a finished run with nothing to grade; the stop line is only in `tests/.artifacts/verify/limits.txt`.
+- **Encountered in:** `*build-phase TechieRag`, the chained verifier's unit run, 25–26 Dec 2026.
+- **Workaround:** the two limits budgeted in `core-config.yaml` so the whole run fits; the result is read only when the wrapper's log shows every test project finished.
+- **Suggested fix:** in `tf-verify-tests.sh`, treat exit 124 from the inner `tf-build.sh test` as a stopped run (exit 124, the STOPPED line in the summary, no JSON rows), and have the verdict refuse an empty result that follows a STOPPED line.
+
+### TF-015 — the build list sends a library's own RAG rows to the `techierag` builder, whose persona is only deployed in apps that use the package
+
+- **Severity:** minor
+- **Blocks:** no — the cluster was sent again to the general builder with the same prompt and limits, and the run carried on.
+- **Repro:** in the TechieRag repository itself, `bash .tfcore/utils/tf-build-list.sh TechieRag --phase 3 --prompts` with REQ-RAG-182 open prints `Cluster A [techierag]: REQ-RAG-182`. The `techierag` builder looks for `.claude/commands/techierag.md`, then `.claude/techierag.md`, then `.techierag/TechieRag-AI-Reference.md`, finds none, and stops at once without doing anything.
+- **Expected:** in the library's own repository (`metrics.project_type: library` and the library is the app), `RAG` rows go to the general builder, or the persona lookup also accepts `docs/{App}-AI-Reference.md`.
+- **Actual:** the builder stops, and one builder turn is lost on every RAG cluster.
+- **Encountered in:** `*triage-and-fix TechieRag`, repair job 1, 26 Dec 2026.
+- **Workaround:** the lead sends the RAG cluster again to the general builder, unchanged, naming `docs/TechieRag-AI-Reference.md` as the reference.
+- **Suggested fix:** in `tf-build-list.py`, pick `builder` for the `RAG` prefix when the project is the TechieRag library itself, or let the `techierag` agent fall back to `docs/TechieRag-AI-Reference.md`.
+
+### TF-016 — `tf-triage.sh demote` cuts a long symptom short in the Remarks cell, so the builder's Defect line loses the end of the fault
+
+- **Severity:** minor
+- **Blocks:** no — the lead gave the builder the reporter's full text beside the unchanged prompt, and the run carried on.
+- **Repro:** `bash .tfcore/utils/tf-triage.sh TechieRag demote REQ-FN-056 "<a symptom of about 480 characters>" --phase 2`. The Remarks cell and the miss record's `what` end at about 300 characters with "…"; `tf-build-list.sh --prompts` then prints `Defect: … accepts the nearest tests/.artifacts…`, without the sentence naming the test that let it through.
+- **Expected:** the builder's prompt carries the whole symptom: either the Remarks cell keeps it whole, or the build list reads the full text from the miss record.
+- **Actual:** the end of the fault never reaches the builder; a brief that says "keep the full requirement text" for prompt generation cannot be met by the printed prompt alone.
+- **Encountered in:** `*triage-and-fix TechieRag`, repair 1226-b, 26 Dec 2026.
+- **Workaround:** pass the reporter's full words to the builder with its limits.
+- **Suggested fix:** in `tf-triage.py`, keep the symptom whole in the Remarks cell (or write the full text to the miss record and have `tf-build-list.py` print that as the Defect line).

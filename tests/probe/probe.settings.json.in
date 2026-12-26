@@ -1,0 +1,9 @@
+{
+  "Emulator": {
+    "AllowDeviceCommands": false,
+    "AllowNetwork": false,
+    "AllowModelDownload": false,
+    "ModelHost": "huggingface.co",
+    "NetworkTimeoutSeconds": 300
+  }
+}

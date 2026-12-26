@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout no-toc">
   <main>
     <h1>TechieRag — decisions I need from you</h1>
-    <div class="subtitle">Rendered 2026-12-24 &middot; source <code>TechieRag-Decision-Request.md</code></div>
+    <div class="subtitle">Rendered 2026-12-26 &middot; source <code>TechieRag-Decision-Request.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -114,6 +114,18 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li><a href="#what-happened">What happened</a></li>
         <li><a href="#what-i-need-you-to-decide">What I need you to decide</a></li>
         <li class="h3"><a href="#should-a-merge-to-main-build-the-probe-s-ios-and-mac-catalyst-heads-again">1. Should a merge to main build the Probe&#x27;s iOS and Mac Catalyst heads again?</a></li>
+        <li class="h3"><a href="#which-video-editing-steps-should-the-package-offer">2. Which video editing steps should the package offer?</a></li>
+        <li class="h3"><a href="#should-a-second-family-of-video-model-come-next">3. Should a second family of video model come next?</a></li>
+        <li class="h3"><a href="#how-should-the-sound-after-the-last-word-be-dealt-with-in-the-scene-of-24-december-added-2026-12-25-corrected-and-trial-added-2026-12-26">4. How should the sound after the last word be dealt with in the scene of 24 December? (added 2026-12-25; corrected and trial added 2026-12-26)</a></li>
+        <li class="h3"><a href="#should-a-picture-request-take-kept-pictures-to-follow-added-2026-12-26-from-trstudio">5. Should a picture request take kept pictures to follow? (added 2026-12-26, from TrStudio)</a></li>
+        <li class="h3"><a href="#should-the-package-run-picture-models-that-come-in-separate-files-added-2026-12-26-from-trstudio">6. Should the package run picture models that come in separate files? (added 2026-12-26, from TrStudio)</a></li>
+        <li class="h3"><a href="#should-a-silent-shot-move-from-a-first-picture-to-a-last-picture-added-2026-12-26-from-trstudio">7. Should a silent shot move from a first picture to a last picture? (added 2026-12-26, from TrStudio)</a></li>
+        <li class="h3"><a href="#should-each-call-carry-the-provider-s-balance-and-be-refused-when-the-balance-cannot-pay-added-2026-12-26-from-trstudio">8. Should each call carry the provider&#x27;s balance, and be refused when the balance cannot pay? (added 2026-12-26, from TrStudio)</a></li>
+        <li class="h3"><a href="#should-the-package-say-which-model-files-are-in-place-and-how-should-small-files-be-checked-added-2026-12-26-from-trstudio">9. Should the package say which model files are in place, and how should small files be checked? (added 2026-12-26, from TrStudio)</a></li>
+        <li class="h3"><a href="#how-many-reference-files-may-a-talking-clip-take-added-2026-12-26-answered-a-on-26-december-2026">10. How many reference files may a talking clip take? (added 2026-12-26) — answered A on 26 December 2026</a></li>
+        <li class="h3"><a href="#which-number-does-the-next-release-carry-added-2026-12-26">11. Which number does the next release carry? (added 2026-12-26)</a></li>
+        <li class="h3"><a href="#what-happens-to-the-probe-s-preferences-file-in-your-library-added-2026-12-26-repair-job-1">12. What happens to the probe&#x27;s preferences file in your Library? (added 2026-12-26, repair job 1)</a></li>
+        <li class="h3"><a href="#where-should-an-offline-test-launch-of-the-probe-find-its-model-added-2026-12-26-repair-job-1">13. Where should an offline test launch of the probe find its model? (added 2026-12-26, repair job 1)</a></li>
         <li><a href="#what-i-do-when-you-answer">What I do when you answer</a></li>
         <li><a href="#copy-this-back-to-me">Copy this back to me</a></li>
       </ol>
@@ -123,12 +135,14 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <tbody>
 <tr><td>App</td><td>TechieRag</td></tr>
 <tr><td>Written</td><td>2026-12-24</td></tr>
-<tr><td>Waiting on</td><td>1 decision. Nothing has been changed for it yet; the CI fix itself is done and does not wait on this.</td></tr>
+<tr><td>Waiting on</td><td>Decisions 2 to 9 and 11 to 13 (2 to 4 added 2026-12-25, 5 to 13 added 2026-12-26). Decision 1 was answered on 2026-12-24 and is handled as a separate job. Decision 10 was answered A on 2026-12-26.</td></tr>
 </tbody>
 </table>
 <h2 id="what-happened">What happened<a class="anchor-link" href="#what-happened">#</a></h2>
-<p>Your merge to main this evening (run 51622599539) published no package. GitHub had no free Mac for the job that builds TechieRag.Media, cancelled it after 15 minutes, and the publish job waited for it. That is fixed: the seven other packages now publish without the Mac, and a new workflow starts a Mac job again when GitHub gave it no machine.</p>
+<p>On 24 December your merge to main (run 51622599539) published no package: GitHub had no free Mac for the TechieRag.Media job. That is fixed: the seven other packages publish without the Mac, and a new workflow retries a Mac job that got no machine.</p>
 <p>One thing is left that is yours to choose. The same push to main also starts the Probe workflow, and its iOS and Mac Catalyst builds each want a macos-26 machine too. So every merge asks GitHub for three Macs at once, and tonight only one came. The same Probe builds already ran, green, on the pull request before you merged. Whether main should build them a second time is about what you want the main page to prove, so it is your call.</p>
+<p>On 25 December you asked for video editing and for room to add new video models. Both are in the Architecture page's roadmap, built only after your answer.</p>
+<p>On 26 December nine reports from four apps were answered. Five faults under rules already written were fixed, and the verifier marked all five Verified (REQ-RAG-008, 060, 069, 164 and REQ-FN-055; the last has no iOS run yet). The builder changed the memory and sign-in code before writing their tests. Later sign-in checks caught faults in the first fix. The new requests from TrStudio, a limit the written rule gets wrong, and the release number are below. Nothing of them was built.</p>
 <h2 id="what-i-need-you-to-decide">What I need you to decide<a class="anchor-link" href="#what-i-need-you-to-decide">#</a></h2>
 <h3 id="should-a-merge-to-main-build-the-probe-s-ios-and-mac-catalyst-heads-again"><a id="1-should-a-merge-to-main-build-the-probes-ios-and-mac-catalyst-heads-again"></a>1. Should a merge to main build the Probe's iOS and Mac Catalyst heads again?<a class="anchor-link" href="#should-a-merge-to-main-build-the-probe-s-ios-and-mac-catalyst-heads-again">#</a></h3>
 <p>The Probe's two Apple builds run on the pull request and again on the push to main. Running them only on the pull request leaves the one Mac a merge needs to the package job.</p>
@@ -140,16 +154,170 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </tbody>
 </table>
 <p><strong>My recommendation: A</strong> — the pull request already built the same code on the same Mac image, and fewer Macs per merge means the package job gets one sooner.</p>
+<h3 id="which-video-editing-steps-should-the-package-offer"><a id="2-which-video-editing-steps-should-the-package-offer"></a>2. Which video editing steps should the package offer?<a class="anchor-link" href="#which-video-editing-steps-should-the-package-offer">#</a></h3>
+<p>Each step runs through the FFmpeg program already on the machine (the package needs it today to write its MP4). Finding FFmpeg moves out of the video engine's part, so editing works even where that engine does not. The steps: cut a part out; join clips; lay a voice or music over a clip; take the sound off; change size or shape; change speed; save frames as pictures; burn subtitles in, after a check that the installed FFmpeg has its subtitle part.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — All eight</strong></td><td>Every step above is built, one row each.</td><td>The most build time; the subtitle step stops with a clear message where FFmpeg cannot do it.</td></tr>
+<tr><td><strong>B — Only the ones you list</strong></td><td>Only the steps you name are built.</td><td>Less work now; the rest wait.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — each step is one FFmpeg command behind one interface, so all eight cost little more than four.</p>
+<h3 id="should-a-second-family-of-video-model-come-next"><a id="3-should-a-second-family-of-video-model-come-next"></a>3. Should a second family of video model come next?<a class="anchor-link" href="#should-a-second-family-of-video-model-come-next">#</a></h3>
+<p>A third implementation would make video through the picture engine the package already carries, whose video call is unused today. The first model would be the small Wan text-to-video model: a short silent clip at 480p. Before anything downloads you would see the exact files with their total size, the free space, the memory at which the run stops itself and a time limit, and the download starts only on your yes.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — Yes, after editing</strong></td><td>Wan is added once the editing steps are built.</td><td>One more download, which you approve first.</td></tr>
+<tr><td><strong>B — Not now</strong></td><td>It stays in the roadmap.</td><td>Only the present engine makes video.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — it proves a new video model is added without changing the interface.</p>
+<h3 id="how-should-the-sound-after-the-last-word-be-dealt-with-in-the-scene-of-24-december-added-2026-12-25-corrected-and-trial-added-2026-12-26"><a id="4-how-should-the-sound-after-the-last-word-be-dealt-with-in-the-scene-of-24-december-added-2026-12-25-corrected-and-trial-added-2026-12-26"></a>4. How should the sound after the last word be dealt with in the scene of 24 December? <em>(added 2026-12-25; corrected and trial added 2026-12-26)</em><a class="anchor-link" href="#how-should-the-sound-after-the-last-word-be-dealt-with-in-the-scene-of-24-december-added-2026-12-25-corrected-and-trial-added-2026-12-26">#</a></h3>
+<p>Every clip of that scene says all six Hindi words, timed; after them the sound check reports "tone or music" from about 3.1 seconds. That sound is already there before FFmpeg writes the file, so it comes from generation. What was measured does not say which part of generation, and it does not single out the wording or the seed. <em>(The first version of this page said more than that.)</em></p>
+<p><strong>The trial of 26 December</strong>, on a separate copy that was not graded: the same scene with only "No music, no other voice" taken out, same seed, pictures and voice. The tone or music was gone, but the words failed: an extra "तीन" was heard at 1.3 to 2.0 seconds, and the first two words could not be settled. The saved scene was not changed.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — Keep the saved scene</strong></td><td>The three clip checks stay failed until something else changes.</td><td>Nothing now.</td></tr>
+<tr><td><strong>B — Save the shorter direction anyway</strong></td><td>The trial direction is saved and the three proofs run again; they fail on the words unless the next renders differ.</td><td>About 50 minutes, likely failed.</td></tr>
+<tr><td><strong>C — Change the requirement</strong></td><td>Quiet sound after the words, below a level you set, no longer fails a clip.</td><td>An amendment. Today's sound is about −41 dB on average, −36 dB at its loudest.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — the trial removed the sound but broke the words, so neither direction passes today. The trial clip is beside the original in the 25 December run folder for you to hear.</p>
+<h3 id="should-a-picture-request-take-kept-pictures-to-follow-added-2026-12-26-from-trstudio"><a id="5-should-a-picture-request-take-kept-pictures-to-follow-added-2026-12-26-from-trstudio"></a>5. Should a picture request take kept pictures to follow? <em>(added 2026-12-26, from TrStudio)</em><a class="anchor-link" href="#should-a-picture-request-take-kept-pictures-to-follow-added-2026-12-26-from-trstudio">#</a></h3>
+<p>TrStudio wants the same face and clothes in every scene. Today a picture is made from a line of text only. The picture engine the package carries can already start from a picture with a strength, and can take reference pictures, but neither is passed through, and the small picture model used today does not follow references.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — Yes, with a model that follows references</strong></td><td>A request takes pictures in order and a strength, and a model that supports it is added; nothing downloads before you approve its files and size.</td><td>A build and a download you approve.</td></tr>
+<tr><td><strong>B — Starting picture only</strong></td><td>One starting picture and a strength on today's model.</td><td>Less work; the face can still drift.</td></tr>
+<tr><td><strong>C — Not now</strong></td><td>Text only, as today.</td><td>TrStudio keeps getting a new face each time.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — only a model that follows references gives TrStudio the same face; B alone would not.</p>
+<h3 id="should-the-package-run-picture-models-that-come-in-separate-files-added-2026-12-26-from-trstudio"><a id="6-should-the-package-run-picture-models-that-come-in-separate-files-added-2026-12-26-from-trstudio"></a>6. Should the package run picture models that come in separate files? <em>(added 2026-12-26, from TrStudio)</em><a class="anchor-link" href="#should-the-package-run-picture-models-that-come-in-separate-files-added-2026-12-26-from-trstudio">#</a></h3>
+<p>TrStudio uses FLUX.2 klein on this Mac. It comes as three files (the picture model, a text reader and a picture decoder). The package hands the engine one file only, although the engine has a place for each part. No file list on this machine gives the sizes, so none is quoted.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — Yes, FLUX.2 klein first</strong></td><td>A model made of several files can be named, starting with FLUX.2 klein; its files and size are listed for your yes before any download.</td><td>A build and a download you approve.</td></tr>
+<tr><td><strong>B — Not now</strong></td><td>Only one-file picture models.</td><td>TrStudio stays on its own setup for these pictures.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — the engine already supports it; the gap is on the package's side.</p>
+<h3 id="should-a-silent-shot-move-from-a-first-picture-to-a-last-picture-added-2026-12-26-from-trstudio"><a id="7-should-a-silent-shot-move-from-a-first-picture-to-a-last-picture-added-2026-12-26-from-trstudio"></a>7. Should a silent shot move from a first picture to a last picture? <em>(added 2026-12-26, from TrStudio)</em><a class="anchor-link" href="#should-a-silent-shot-move-from-a-first-picture-to-a-last-picture-added-2026-12-26-from-trstudio">#</a></h3>
+<p>The talking model on this Mac shares its readers and decoders with a second form that moves from an exact first picture to an exact last one, but that form's main model file was never downloaded. No file list here gives its size, so none is quoted. This is the same engine, not the second family of model in decision 3.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — Yes</strong></td><td>A clip request can name the first and last picture and ask for no sound; the missing file is listed with its size for your yes first.</td><td>A large download you approve, and a build.</td></tr>
+<tr><td><strong>B — Not now</strong></td><td>Talking clips only.</td><td>TrStudio cannot make silent linking shots this way.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong>, after decision 4 is settled — the shared files are already here.</p>
+<h3 id="should-each-call-carry-the-provider-s-balance-and-be-refused-when-the-balance-cannot-pay-added-2026-12-26-from-trstudio"><a id="8-should-each-call-carry-the-providers-balance-and-be-refused-when-the-balance-cannot-pay-added-2026-12-26-from-trstudio"></a>8. Should each call carry the provider's balance, and be refused when the balance cannot pay? <em>(added 2026-12-26, from TrStudio)</em><a class="anchor-link" href="#should-each-call-carry-the-provider-s-balance-and-be-refused-when-the-balance-cannot-pay-added-2026-12-26-from-trstudio">#</a></h3>
+<p>Today a call's record has its tokens and an estimated price. TrStudio asks for the balance just before and after the call, the moment it was sent and answered, and a plain refusal before sending when the balance is short. Providers that give no balance would say so, never zero. Tonight I fixed one fault on the price that is already promised; this part is new.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — All of it</strong></td><td>Balance before and after, times, and the refusal, for every provider that tells its balance.</td><td>The most work; each provider's balance call is different.</td></tr>
+<tr><td><strong>B — Times only</strong></td><td>Sent and answered moments on every call.</td><td>Small; no balance.</td></tr>
+<tr><td><strong>C — Not now</strong></td><td>As today.</td><td>A short balance still shows only as the provider's error.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — a refusal before sending is what saves the money.</p>
+<h3 id="should-the-package-say-which-model-files-are-in-place-and-how-should-small-files-be-checked-added-2026-12-26-from-trstudio"><a id="9-should-the-package-say-which-model-files-are-in-place-and-how-should-small-files-be-checked-added-2026-12-26-from-trstudio"></a>9. Should the package say which model files are in place, and how should small files be checked? <em>(added 2026-12-26, from TrStudio)</em><a class="anchor-link" href="#should-the-package-say-which-model-files-are-in-place-and-how-should-small-files-be-checked-added-2026-12-26-from-trstudio">#</a></h3>
+<p>TrStudio wants to show "installed" or the size still to download before any download starts. That is a new call; the sizes come from the model site, so it needs the network but downloads nothing. While checking, I found that the model site gives a fingerprint only for its large files, so small files are checked by size alone, although the written rule says every file is checked by both.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — New call, and small files checked by the site's own short fingerprint</strong></td><td>Each file with its size and an in-place flag; small files are checked by the fingerprint the site does give. The written rule is changed to match.</td><td>A build and a change to the rule.</td></tr>
+<tr><td><strong>B — New call only</strong></td><td>The rule is changed to say small files are checked by size.</td><td>Small.</td></tr>
+<tr><td><strong>C — Not now</strong></td><td>As today.</td><td>A screen cannot say "installed" before the button.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — every file gets a real check.</p>
+<h3 id="how-many-reference-files-may-a-talking-clip-take-added-2026-12-26-answered-a-on-26-december-2026"><a id="10-how-many-reference-files-may-a-talking-clip-take-added-2026-12-26--answered-a-on-26-december-2026"></a>10. How many reference files may a talking clip take? <em>(added 2026-12-26)</em> — <strong>answered A on 26 December 2026</strong><a class="anchor-link" href="#how-many-reference-files-may-a-talking-clip-take-added-2026-12-26-answered-a-on-26-december-2026">#</a></h3>
+<p><strong>Your answer: A — twelve.</strong> The written rule now says at most 9 pictures, at most 3 voices and at most 12 reference files in all (BRD-247, REQ-RAG-190, the Architecture page). The engine is unchanged.</p>
+<p>The written rule says 16 files together. The engine itself refuses more than 12 (9 pictures and 3 voices), and only its outer wrapper allows 16. Tonight the package keeps 9, 3 and 12.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — Twelve</strong></td><td>The written rule is changed to 9 pictures, 3 voices, 12 in all, as the engine runs.</td><td>One amendment; no code.</td></tr>
+<tr><td><strong>B — Sixteen</strong></td><td>The engine is changed to take 16.</td><td>A change to carried code the model was not made for; no promise it works.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — 16 cannot run in this engine today.</p>
+<h3 id="which-number-does-the-next-release-carry-added-2026-12-26"><a id="11-which-number-does-the-next-release-carry-added-2026-12-26"></a>11. Which number does the next release carry? <em>(added 2026-12-26)</em><a class="anchor-link" href="#which-number-does-the-next-release-carry-added-2026-12-26">#</a></h3>
+<p>Seven project files carry a version one minor step above the last release tag (v1.2.3), and seven places in the documents name that same number ("since …", "for …"). The packages split out under that heading already shipped under 1.2 tags. This page does not repeat the number, because the document check refuses any number above the last tag. I changed none of them: the old reports and package names stay as written.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — The next tag is the files' number</strong></td><td>Nothing changes now; the check passes once you tag it.</td><td>The documents' "since …" stays wrong for the split packages, which shipped earlier.</td></tr>
+<tr><td><strong>B — You name the number</strong></td><td>I write "new in the next release" where a number is guessed and set the project files to your number.</td><td>One short pass.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — fewest changes, and the check clears with the tag.</p>
+<h3 id="what-happens-to-the-probe-s-preferences-file-in-your-library-added-2026-12-26-repair-job-1"><a id="12-what-happens-to-the-probes-preferences-file-in-your-library-added-2026-12-26-repair-job-1"></a>12. What happens to the probe's preferences file in your Library? <em>(added 2026-12-26, repair job 1)</em><a class="anchor-link" href="#what-happens-to-the-probe-s-preferences-file-in-your-library-added-2026-12-26-repair-job-1">#</a></h3>
+<p>macOS wrote <code>~/Library/Preferences/com.techierathore.techierag.probe.plist</code> when the probe was launched (last on 26 December). The framework's end check asks for it to be removed and keeps asking. You told me not to remove it and not to take it off the check's list, so I did neither.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — You remove it yourself</strong></td><td>You delete the file; I then run <code>tf-resources.sh forget outside</code> for it, and the check stops asking.</td><td>One minute of your time.</td></tr>
+<tr><td><strong>B — Keep it and keep it on the list</strong></td><td>Nothing changes; every run ends with this same question until the later job proves where macOS writes it.</td><td>The question repeats.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — the file holds only window settings, and the later simulator job will show whether a launch writes it again.</p>
+<h3 id="where-should-an-offline-test-launch-of-the-probe-find-its-model-added-2026-12-26-repair-job-1"><a id="13-where-should-an-offline-test-launch-of-the-probe-find-its-model-added-2026-12-26-repair-job-1"></a>13. Where should an offline test launch of the probe find its model? <em>(added 2026-12-26, repair job 1)</em><a class="anchor-link" href="#where-should-an-offline-test-launch-of-the-probe-find-its-model-added-2026-12-26-repair-job-1">#</a></h3>
+<p>A test launch now gets a new, empty folder for everything it writes, the model folder included, and stays offline. So the embed button always stops and names the missing model files, unless downloading is allowed.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — A read-only model folder you name</strong></td><td>A test launch reads the model from a kept folder (for example under <code>.verify/models</code>) and writes nothing there.</td><td>A requirement amendment, then a small build.</td></tr>
+<tr><td><strong>B — Copy the model in per launch</strong></td><td>The launch script copies the model files into the new folder first.</td><td>2.3 GB copied per Mac launch.</td></tr>
+<tr><td><strong>C — Leave it</strong></td><td>Offline launches only prove the refusal; real presses allow the download explicitly.</td><td>No real offline press.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — no copy, no download, and the launch still writes only to its own folder.</p>
 <h2 id="what-i-do-when-you-answer">What I do when you answer<a class="anchor-link" href="#what-i-do-when-you-answer">#</a></h2>
 <ul>
 <li>A: in <code>probe.yml</code>, the iOS and Mac Catalyst jobs skip a push to main. The report counts them as "not run (pull request only)", not failed. I update the probe tests and the Probe section of the DevGuide, then run the tests. About 20 minutes.
 </li>
 <li>B: nothing changes. I note the choice in DECISIONS.md.
 </li>
+<li>Decisions 2 and 3: I run the amendment again to turn your answer into requirements and checklist rows; nothing is built before that. About 30 minutes.
+</li>
+<li>Decision 4: the trial came first, on a separate copy that is not graded (done 26 December). The saved scene changes only after you have listened and chosen B; then the three proofs and the verifier run. A changes nothing. C, I run the amendment first.
+</li>
+<li>Decisions 5 to 9: the amendment first, then the build; any download waits for your yes on its listed files and size.
+</li>
+<li>Decision 11: A, nothing; B, one pass over the fourteen places.
+</li>
+<li>Decision 12: A, I run <code>tf-resources.sh forget outside</code> once you say the file is gone; B, nothing.
+</li>
+<li>Decision 13: A or B, the amendment first, then the build and the test; C, nothing.
+</li>
 </ul>
 <h2 id="copy-this-back-to-me">Copy this back to me<a class="anchor-link" href="#copy-this-back-to-me">#</a></h2>
 <pre><code>TechieRag: decision 1 — go with option A. The Probe's iOS and Mac Catalyst heads run on pull requests only, not on a push to main; the report says "not run (pull request only)" for them on main.</code></pre>
 <pre><code>TechieRag: decision 1 — go with option B. Keep the Probe's Apple heads on a push to main; note it in DECISIONS.md.</code></pre>
+<pre><code>TechieRag: decision 2 — go with option A, all eight editing steps.</code></pre>
+<pre><code>TechieRag: decision 2 — go with option B, only these editing steps: &lt;list&gt;.</code></pre>
+<pre><code>TechieRag: decision 3 — go with option A, Wan after editing, download only on my yes.</code></pre>
+<pre><code>TechieRag: decision 3 — go with option B, not now.</code></pre>
+<pre><code>TechieRag: decision 4 — go with option A, keep the saved scene; the three clip checks stay failed.</code></pre>
+<pre><code>TechieRag: decision 4 — go with option B, save the shorter direction and run the three proofs again.</code></pre>
+<pre><code>TechieRag: decision 4 — go with option C, quiet sound after the words below &lt;level&gt; dB does not fail a clip.</code></pre>
+<pre><code>TechieRag: decision 5 — option &lt;A, B or C&gt;.</code></pre>
+<pre><code>TechieRag: decision 6 — option &lt;A or B&gt;.</code></pre>
+<pre><code>TechieRag: decision 7 — option &lt;A or B&gt;.</code></pre>
+<pre><code>TechieRag: decision 8 — option &lt;A, B or C&gt;.</code></pre>
+<pre><code>TechieRag: decision 9 — option &lt;A, B or C&gt;.</code></pre>
+<pre><code>TechieRag: decision 11 — option A, or option B with the number &lt;x.y.z&gt;.</code></pre>
+<pre><code>TechieRag: decision 12 — option &lt;A or B&gt;.</code></pre>
+<pre><code>TechieRag: decision 13 — option &lt;A, B or C&gt;.</code></pre>
   </main>
 </div>
 

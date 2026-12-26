@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <!-- Sevak TR-RAG-049: the shared public-overload release check, run against this package's assembly. -->
+    <Compile Include="..\unit\TechieRag.Local\*.cs" LinkBase="Unit" />
     <Compile Include="..\TechieRag.Tests\PublicApi\OverloadShapeCheck.cs" Link="PublicApi\OverloadShapeCheck.cs" />
     <Compile Include="..\TechieRag.Tests\TestSettings.cs" Link="TestSettings.cs" />
     <!-- Sevak TR-RAG-061 / REQ-RAG-160: the fifteen-entity host-data setup, run here against a 4,096-token local model. -->

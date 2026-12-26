@@ -104,14 +104,18 @@ public class ProbeAppStructureTests
 
     /// <summary>
     /// REQ-FN-056: an unattended run (CI's emulator, the Mac smokes) can press the button without
-    /// injected input: the <c>TECHIERAG_PROBE_AUTORUN</c> environment variable turns auto-run on,
-    /// and the result line goes to <c>probe-result.txt</c> in the app data folder.
+    /// injected input: the <c>AutoRun</c> setting in the probe's <c>appsettings.json</c> (made from the
+    /// committed <c>appsettings.json.in</c>) turns auto-run on, and the result line goes to
+    /// <c>probe-result.txt</c>. Repair 1226-b: before it, this test required the
+    /// <c>TECHIERAG_PROBE_AUTORUN</c> environment variable, the very defect the second review found;
+    /// it now requires the settings key and that no environment name is left in <c>ProbeLaunch.cs</c>.
     /// </summary>
     [Fact(DisplayName = "REQ-FN-056 ProbeSupportsUnattendedAutoRun")]
     public void ProbeSupportsUnattendedAutoRun()
     {
         var launch = LibraryRepoFiles.Read(ProbeFolder + "/ProbeLaunch.cs");
-        Assert.Contains("\"TECHIERAG_PROBE_AUTORUN\"", launch, StringComparison.Ordinal);
+        Assert.DoesNotContain("TECHIERAG_PROBE_AUTORUN", launch, StringComparison.Ordinal);
+        Assert.Contains("\"AutoRun\"", LibraryRepoFiles.Read(ProbeFolder + "/appsettings.json.in"), StringComparison.Ordinal);
 
         var page = LibraryRepoFiles.Read(ProbeFolder + "/MainPage.cs");
         Assert.Contains("ProbeLaunch.AutoRun", page, StringComparison.Ordinal);

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TechieRag.Abstractions;
 using TechieRag.Diagnostics;
 using TechieRag.Models;
+using TechieRag.Services;
 
 namespace TechieRag.Llm;
 
@@ -162,9 +163,10 @@ public class GoogleGeminiLlmProvider : ILlmProvider, IMultimodalLlmProvider
             Route = Route,
             CallerTag = options?.CallerTag,
             CacheReadTokens = cacheReadTokens,
-            ModelName = ModelName,
+            ModelName = options?.Model ?? ModelName,
             ProviderName = Name
         };
+        TokenUsageTracker.PriceFromBuiltInTable(usage);
 
         var llmResponse = new LlmResponse
         {
@@ -252,7 +254,7 @@ public class GoogleGeminiLlmProvider : ILlmProvider, IMultimodalLlmProvider
             yield return LlmStreamEvent.FromToolCall(toolCall);
         }
 
-        var context = new StreamReadContext(Name, ModelName, messages, EstimateTokenCount, (_, _) => { }, Route, options?.CallerTag);
+        var context = new StreamReadContext(Name, options?.Model ?? ModelName, messages, EstimateTokenCount, (_, _) => { }, Route, options?.CallerTag);
         var usage = context.BuildUsage(totalInputTokens, totalOutputTokens, cacheReadTokens, outputText.ToString(), reasoningTokens: reasoningTokens);
         sw.Stop();
         RaiseCompletionEvent(usage, sw.Elapsed, true, toolCalls.Count > 0, cacheReadTokens);
@@ -462,7 +464,8 @@ public class GoogleGeminiLlmProvider : ILlmProvider, IMultimodalLlmProvider
             ReasoningTokens = usage.ReasoningTokens,
             IsEstimated = usage.IsEstimated,
             Duration = duration,
-            ModelName = ModelName,
+            ModelName = usage.ModelName,
+            Usage = usage,
             ProviderName = Name,
             Route = Route,
             CallerTag = usage.CallerTag,

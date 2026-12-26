@@ -1,12 +1,15 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using TechieRag.Abstractions;
 using TechieRag.Diagnostics;
 using TechieRag.Models;
+using TechieRag.Services;
 
 namespace TechieRag.Llm;
 
@@ -31,6 +34,8 @@ public class OpenAICompatibleLlmProvider : ILlmProvider, IMultimodalLlmProvider
     private readonly string defaultSessionId = Guid.NewGuid().ToString("N");
     private readonly TimeSpan? configuredTimeout;
     private readonly ILogger<OpenAICompatibleLlmProvider> logger;
+    /// <summary>The models whose service refused <c>response_format: json_object</c> (REQ-RAG-008).</summary>
+    private readonly ConcurrentDictionary<string, bool> jsonObjectRefusals = new(StringComparer.Ordinal);
 
     /// <inheritdoc/>
     public string Name => "OpenAI-Compatible";
@@ -242,13 +247,14 @@ public class OpenAICompatibleLlmProvider : ILlmProvider, IMultimodalLlmProvider
                 Route = Route,
                 CallerTag = options?.CallerTag,
                 CacheReadTokens = cacheReadTokens,
-                ModelName = ModelName,
+                ModelName = options?.Model ?? ModelName,
                 ProviderName = Name
             },
             FinishReason = choice?.FinishReason ?? "stop",
             ModelName = result.Model ?? ModelName
         };
 
+        TokenUsageTracker.PriceFromBuiltInTable(llmResponse.Usage);
         RaiseCompletionEvent(llmResponse.Usage, sw.Elapsed, false, llmResponse.HasToolCalls);
         return llmResponse;
     }
@@ -276,7 +282,7 @@ public class OpenAICompatibleLlmProvider : ILlmProvider, IMultimodalLlmProvider
         var stream = await response.Content.ReadAsStreamAsync(callToken).ConfigureAwait(false);
         using var reader = new StreamReader(stream);
 
-        var context = new StreamReadContext(Name, ModelName, messages, EstimateTokenCount, (usage, involvedToolCalls) =>
+        var context = new StreamReadContext(Name, options?.Model ?? ModelName, messages, EstimateTokenCount, (usage, involvedToolCalls) =>
             RaiseCompletionEvent(usage, sw.Elapsed, true, involvedToolCalls), Route, options?.CallerTag);
 
         await foreach (var streamEvent in OpenAIStreamReader.ReadAsync(reader, context, callToken).ConfigureAwait(false))
@@ -289,13 +295,29 @@ public class OpenAICompatibleLlmProvider : ILlmProvider, IMultimodalLlmProvider
     public async Task<T> CompleteAsync<T>(string prompt, LlmCompletionOptions? options = null, CancellationToken cancellationToken = default) where T : class
     {
         var jsonPrompt = $"{prompt}\n\nRespond with valid JSON only.";
-        var response = await CompleteAsync(jsonPrompt, new LlmCompletionOptions
+        var request = options?.Clone() ?? new LlmCompletionOptions();
+        request.SystemPrompt ??= "You are a helpful assistant that responds only with valid JSON.";
+        request.JsonMode = true;
+        request.Tools = null;
+        request.ToolChoice = null;
+        var model = request.Model ?? ModelName;
+        if (jsonObjectRefusals.ContainsKey(model))
         {
-            Temperature = options?.Temperature,
-            MaxTokens = options?.MaxTokens,
-            SystemPrompt = options?.SystemPrompt ?? "You are a helpful assistant that responds only with valid JSON.",
-            JsonMode = true
-        }, cancellationToken).ConfigureAwait(false);
+            request.JsonSchema ??= JsonSchemaBuilder.Build(typeof(T));
+        }
+
+        LlmResponse response;
+        try
+        {
+            response = await CompleteAsync(jsonPrompt, request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (LlmHttpException ex) when (request.JsonSchema is null && IsJsonObjectRefusal(ex))
+        {
+            // LM Studio takes json_schema or text only (REQ-RAG-008, AstroLyfe TR-RAG-002).
+            jsonObjectRefusals[model] = true;
+            request.JsonSchema = JsonSchemaBuilder.Build(typeof(T));
+            response = await CompleteAsync(jsonPrompt, request, cancellationToken).ConfigureAwait(false);
+        }
 
         var content = response.Content?.Trim() ?? throw new InvalidOperationException("LLM returned empty response");
         if (content.StartsWith("```"))
@@ -315,6 +337,42 @@ public class OpenAICompatibleLlmProvider : ILlmProvider, IMultimodalLlmProvider
     {
         if (string.IsNullOrEmpty(text)) return 0;
         return (int)Math.Ceiling(text.Length / 4.0);
+    }
+
+    /// <summary>Whether the service refused <c>response_format: json_object</c>, which is all the library had sent.</summary>
+    /// <remarks>Some servers echo the request in the error for any field, so the echoed
+    /// <c>"type": "json_object"</c> pair is set aside before looking for the words of a refusal.</remarks>
+    private bool IsJsonObjectRefusal(LlmHttpException exception)
+    {
+        if (exception.StatusCode is not (System.Net.HttpStatusCode.BadRequest or System.Net.HttpStatusCode.UnprocessableEntity)
+            || BodyFields?.ContainsKey("response_format") == true
+            || exception.ResponseBody is null)
+        {
+            return false;
+        }
+
+        return JsonObjectRefusalWords.IsMatch(EchoedJsonObjectType.Replace(exception.ResponseBody, string.Empty));
+    }
+
+    /// <summary>The <c>type: json_object</c> pair of an echoed request, as JSON, escaped JSON or an object's repr.</summary>
+    private static readonly Regex EchoedJsonObjectType = new(
+        """type\\*["']?\s*[:=]\s*\\*["']json_object\\*["']""", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+
+    /// <summary>json_object by name, or the response_format type as text or as a validation error's location.</summary>
+    private static readonly Regex JsonObjectRefusalWords = new(
+        """json_object|response_format(\.| )type|response_format\\*["'],\s*\\*["']type""",
+        RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+
+    private static JsonElement ParseSchema(string schema)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<JsonElement>(schema);
+        }
+        catch (JsonException ex)
+        {
+            throw new ArgumentException($"{nameof(LlmCompletionOptions)}.{nameof(LlmCompletionOptions.JsonSchema)} is not valid JSON.", nameof(schema), ex);
+        }
     }
 
     private HttpRequestMessage CreateRequest(HttpContent content, LlmCompletionOptions? options)
@@ -401,8 +459,22 @@ public class OpenAICompatibleLlmProvider : ILlmProvider, IMultimodalLlmProvider
 
         ApplyReasoningControls(request, options);
 
-        if (options?.JsonMode == true)
-            request["response_format"] = new { type = "json_object" };
+        // A response_format the caller put in the connector's body fields is never overwritten.
+        if (!string.IsNullOrWhiteSpace(options?.JsonSchema))
+        {
+            if (!request.ContainsKey("response_format"))
+            {
+                request["response_format"] = new
+                {
+                    type = "json_schema",
+                    json_schema = new { name = "response", schema = ParseSchema(options.JsonSchema) }
+                };
+            }
+        }
+        else if (options?.JsonMode == true)
+        {
+            request.TryAdd("response_format", new { type = "json_object" });
+        }
 
         if (options?.Tools is { Count: > 0 })
         {
@@ -499,7 +571,8 @@ public class OpenAICompatibleLlmProvider : ILlmProvider, IMultimodalLlmProvider
             ReasoningTokens = usage.ReasoningTokens,
             IsEstimated = usage.IsEstimated,
             Duration = duration,
-            ModelName = ModelName,
+            ModelName = usage.ModelName,
+            Usage = usage,
             ProviderName = Name,
             Route = Route,
             CallerTag = usage.CallerTag,

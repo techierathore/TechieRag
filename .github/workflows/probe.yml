@@ -106,7 +106,10 @@ jobs:
       - name: Install MAUI workload
         run: dotnet workload install maui-android
       - name: Build Android head
-        run: dotnet build ${{ env.PROBE }} -f net10.0-android -p:ProbeHead=net10.0-android -c Debug
+        # Repair 1226-b (26 Dec 2026): the probe's launch settings live in appsettings.json, never in the
+        # environment. -p:ProbeProfile=ci embeds CI's own profile (appsettings.ci.json, made from its
+        # committed template: auto-run, download allowed). Only this head builds that profile.
+        run: dotnet build ${{ env.PROBE }} -f net10.0-android -p:ProbeHead=net10.0-android -c Debug -p:ProbeProfile=ci
       - name: Locate APK
         id: apk
         run: echo "path=$(find samples/TechieRag.Probe/bin/Debug/net10.0-android -name '*-Signed.apk' | head -1)" >> "$GITHUB_OUTPUT"
@@ -115,6 +118,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Make the CI test settings
+        # Repair 1226-b: the emulator script takes its permissions, model host and network timeout from a
+        # JSON settings file, never from the environment. CI makes its own profile from the committed
+        # tests/probe/probe.settings.ci.json.in (device commands, network and download allowed) and names
+        # it explicitly below, so its real network, button and result checks stay as they were.
+        run: bash samples/TechieRag.Probe/scripts/probe-settings.sh init --profile ci
       - name: Press the button on an Android emulator (x86_64)
         id: emulator
         continue-on-error: true
@@ -125,7 +134,7 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash samples/TechieRag.Probe/scripts/run-android-emulator.sh "${{ steps.apk.outputs.path }}" probe-artifacts 1500
+          script: bash samples/TechieRag.Probe/scripts/run-android-emulator.sh --settings tests/probe/probe.settings.ci.json "${{ steps.apk.outputs.path }}" probe-artifacts 1500
       - uses: actions/upload-artifact@v4
         if: always()
         with:
