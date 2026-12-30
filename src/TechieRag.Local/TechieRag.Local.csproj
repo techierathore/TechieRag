@@ -65,4 +65,61 @@
     <PackageReference Include="Microsoft.ML.OnnxRuntimeGenAI" Version="0.16.0" />
   </ItemGroup>
 
+  <!-- REQ-RAG-058 / BRD-97 (amended 2026-12-29): the second engine, llama.cpp, for GGUF text models. Its source is
+       the pinned release archive named in native/llama/CMakeLists.txt (URL and SHA-256), fetched by CMake into this
+       build's own obj folder; nothing of it is kept in the repository. It is built into one library,
+       libtechierag_llama, carried in the package under runtimes/<rid>/native (macOS on Apple silicon, built here) and
+       copied beside a program that references this project. The cmake is chosen as TechieRag.Media chooses it:
+       TechieRagCmake from the machine's optional settings file .verify/tools/cmake/TechieRag.Media.local.props, else
+       TECHIERAG_CMAKE, else cmake on PATH. TechieRagLlamaArchive (same settings file, optional) names a local copy of
+       the same archive; CMake checks it against the same SHA-256 and downloads from the URL when it is absent. -->
+  <PropertyGroup>
+    <LocalNativeOut>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'native'))</LocalNativeOut>
+    <LocalNativeIsMac Condition="$([MSBuild]::IsOSPlatform('OSX'))">true</LocalNativeIsMac>
+    <TechieRagLocalSettings Condition="'$(TechieRagLocalSettings)' == ''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', '..', '.verify', 'tools', 'cmake', 'TechieRag.Media.local.props'))</TechieRagLocalSettings>
+  </PropertyGroup>
+  <Import Project="$(TechieRagLocalSettings)" Condition="Exists('$(TechieRagLocalSettings)')" />
+  <PropertyGroup>
+    <LocalCmake Condition="Exists('$(TechieRagLocalSettings)')">$(TechieRagCmake)</LocalCmake>
+    <LocalCmakeSource Condition="'$(LocalCmake)' != ''">local settings ($(TechieRagLocalSettings))</LocalCmakeSource>
+    <LocalCmake Condition="'$(LocalCmake)' == ''">$(TECHIERAG_CMAKE)</LocalCmake>
+    <LocalCmakeSource Condition="'$(LocalCmakeSource)' == '' And '$(LocalCmake)' != ''">TECHIERAG_CMAKE</LocalCmakeSource>
+    <LocalCmake Condition="'$(LocalCmake)' == ''">cmake</LocalCmake>
+    <LocalCmakeSource Condition="'$(LocalCmakeSource)' == ''">PATH</LocalCmakeSource>
+    <LocalLlamaArchiveArgument Condition="'$(TechieRagLlamaArchive)' != ''">-DTECHIERAG_LLAMA_ARCHIVE=&quot;$(TechieRagLlamaArchive)&quot;</LocalLlamaArchiveArgument>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="native/**" />
+    <Compile Remove="native/**" />
+  </ItemGroup>
+
+  <!-- Declared at evaluation, not inside the target, so a project that references this one also copies it. -->
+  <ItemGroup Condition="'$(LocalNativeIsMac)' == 'true'">
+    <None Include="$(LocalNativeOut)llama/libtechierag_llama.dylib" CopyToOutputDirectory="PreserveNewest" Link="libtechierag_llama.dylib" Pack="true" PackagePath="runtimes/osx-arm64/native/" />
+    <!-- REQ-RAG-195: the Mac Catalyst build, packed only (a Catalyst app gets it from NuGet as a runtime asset of
+         maccatalyst-arm64); never copied beside a macOS program, which has its own. -->
+    <None Include="$(LocalNativeOut)llama-maccatalyst/libtechierag_llama.dylib" CopyToOutputDirectory="Never" Link="maccatalyst/libtechierag_llama.dylib" Pack="true" PackagePath="runtimes/maccatalyst-arm64/native/" />
+  </ItemGroup>
+
+  <Target Name="BuildTechieRagLocalNative" BeforeTargets="BeforeBuild" Condition="'$(LocalNativeIsMac)' == 'true'">
+    <Message Importance="high" Text="TechieRag.Local: cmake $(LocalCmake) (from $(LocalCmakeSource))" />
+    <MakeDir Directories="$(LocalNativeOut)" />
+    <Exec Command="command -v &quot;$(LocalCmake)&quot;" IgnoreExitCode="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="LocalCmakeMissing" />
+    </Exec>
+    <Error Text="TechieRag.Local: cmake was not found at '$(LocalCmake)' (from $(LocalCmakeSource)); name it as TechieRagCmake in .verify/tools/cmake/TechieRag.Media.local.props at the repository root, set TECHIERAG_CMAKE, or put cmake on PATH. The GGUF engine libtechierag_llama.dylib cannot be built without it."
+           Condition="'$(LocalCmakeMissing)' != '0' And !Exists('$(LocalNativeOut)llama/libtechierag_llama.dylib')" />
+    <Exec Command="&quot;$(LocalCmake)&quot; -S &quot;$(MSBuildProjectDirectory)/native/llama&quot; -B &quot;$(LocalNativeOut)llama-build&quot; -DCMAKE_BUILD_TYPE=Release -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=&quot;$(LocalNativeOut)llama&quot; $(LocalLlamaArchiveArgument) &gt; &quot;$(LocalNativeOut)llama-configure.log&quot; 2&gt;&amp;1"
+          Condition="'$(LocalCmakeMissing)' == '0' And !Exists('$(LocalNativeOut)llama-build/CMakeCache.txt')" />
+    <!-- Incremental: a changed source rebuilds, an unchanged tree costs a second or two. -->
+    <Exec Command="&quot;$(LocalCmake)&quot; --build &quot;$(LocalNativeOut)llama-build&quot; --target techierag_llama -j 10 &gt; &quot;$(LocalNativeOut)llama-build.log&quot; 2&gt;&amp;1"
+          Condition="'$(LocalCmakeMissing)' == '0'" />
+    <!-- REQ-RAG-195: the same source for Mac Catalyst, in its own build folder. -->
+    <Exec Command="&quot;$(LocalCmake)&quot; -S &quot;$(MSBuildProjectDirectory)/native/llama&quot; -B &quot;$(LocalNativeOut)llama-maccatalyst-build&quot; -DCMAKE_BUILD_TYPE=Release -DTECHIERAG_LLAMA_MACCATALYST=ON -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=&quot;$(LocalNativeOut)llama-maccatalyst&quot; $(LocalLlamaArchiveArgument) &gt; &quot;$(LocalNativeOut)llama-maccatalyst-configure.log&quot; 2&gt;&amp;1"
+          Condition="'$(LocalCmakeMissing)' == '0' And !Exists('$(LocalNativeOut)llama-maccatalyst-build/CMakeCache.txt')" />
+    <Exec Command="&quot;$(LocalCmake)&quot; --build &quot;$(LocalNativeOut)llama-maccatalyst-build&quot; --target techierag_llama -j 10 &gt; &quot;$(LocalNativeOut)llama-maccatalyst-build.log&quot; 2&gt;&amp;1"
+          Condition="'$(LocalCmakeMissing)' == '0'" />
+  </Target>
+
 </Project>

@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag — Usage Guide</h1>
-    <div class="sub">Last rendered: 2026-12-26</div>
+    <div class="sub">Last rendered: 2026-12-29</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#test-users">Test users</a></li>
@@ -153,6 +153,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li class="h3"><a href="#tool-call-cut-off-at-the-output-limit-28-november-fixes">Tool call cut off at the output limit (28 November fixes)</a></li>
         <li class="h3"><a href="#mail-html-and-the-uid-after-a-move-28-november-fixes">Mail HTML and the UID after a move (28 November fixes)</a></li>
         <li class="h3"><a href="#json-schema-call-price-mac-memory-sign-in-stand-in-untrimmed-catalyst-release-26-december-next-release">JSON schema, call price, Mac memory, sign-in stand-in, untrimmed Catalyst Release (26 December, next release)</a></li>
+        <li class="h3"><a href="#terminal-sessions-from-chat-techierag-terminals">Terminal sessions from chat (TechieRag.Terminals)</a></li>
         <li><a href="#automated-tests">Automated tests</a></li>
         <li><a href="#known-limitations">Known limitations</a></li>
         <li><a href="#platform-notes">Platform notes</a></li>
@@ -167,7 +168,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag — Usage Guide</h1>
-    <div class="subtitle">Rendered 2026-12-26 &middot; source <code>TechieRag-UsageGuide.md</code></div>
+    <div class="subtitle">Rendered 2026-12-29 &middot; source <code>TechieRag-UsageGuide.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -216,6 +217,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li class="h3"><a href="#tool-call-cut-off-at-the-output-limit-28-november-fixes">Tool call cut off at the output limit (28 November fixes)</a></li>
         <li class="h3"><a href="#mail-html-and-the-uid-after-a-move-28-november-fixes">Mail HTML and the UID after a move (28 November fixes)</a></li>
         <li class="h3"><a href="#json-schema-call-price-mac-memory-sign-in-stand-in-untrimmed-catalyst-release-26-december-next-release">JSON schema, call price, Mac memory, sign-in stand-in, untrimmed Catalyst Release (26 December, next release)</a></li>
+        <li class="h3"><a href="#terminal-sessions-from-chat-techierag-terminals">Terminal sessions from chat (TechieRag.Terminals)</a></li>
         <li><a href="#automated-tests">Automated tests</a></li>
         <li><a href="#known-limitations">Known limitations</a></li>
         <li><a href="#platform-notes">Platform notes</a></li>
@@ -711,6 +713,22 @@ dotnet pack src/TechieRag/TechieRag.csproj -o ./local-feed -p:Version=1.0.8-loca
 <li><strong>Covers:</strong> REQ-RAG-008, REQ-RAG-164, REQ-RAG-060, REQ-RAG-069, REQ-FN-055
 </li>
 </ul>
+<h3 id="terminal-sessions-from-chat-techierag-terminals"><a id="terminal-sessions-from-chat-techieragterminals"></a>Terminal sessions from chat (TechieRag.Terminals)<a class="anchor-link" href="#terminal-sessions-from-chat-techierag-terminals">#</a></h3>
+<ul>
+<li><strong>Sign in as:</strong> user 1; host app on feed <code>nupkg/terminals</code>, <code>1.3.0-terminals.20261229h</code>
+</li>
+<li><strong>Steps:</strong> 1) open <code>codex</code> 2) it asks 3) the agent answers 4) the owner types 5) close
+</li>
+<li><strong>Expected:</strong> 1) exact path, arguments, folder approved 2) the question's lines shown 3) exact text approved, sent 4) agent input dropped 5) only its processes end.
+</li>
+<li><strong>Covers:</strong> REQ-FN-073 to REQ-FN-081, REQ-NFR-008, REQ-NFR-009
+</li>
+</ul>
+<pre><code class="language-csharp">var host = new TerminalHost(new TerminalOptions { Enabled = true, Authorizer = approvalScreen, Policy = policy });
+var tools = new TerminalToolHandler(host, new TerminalScope(account, workspace)); // IToolHandler for the agent
+host.OutputReceived += (_, e) =&gt; window.Write(e.Value.Data);                      // raw bytes: window only
+host.PossibleInputRequest += (_, e) =&gt; chat.ShowWaiting(e.Value);
+window.KeyTyped += text =&gt; session.TypeFromOwner(text);</code></pre>
 <h2 id="automated-tests">Automated tests<a class="anchor-link" href="#automated-tests">#</a></h2>
 <pre><code>bash .tfcore/utils/tf-build.sh test tests/TechieRag.Tests/TechieRag.Tests.csproj
 dotnet test tests/TechieRag.Tests --filter "Category=LiveNetwork"   # Live:TechieRagLiveNetworkTests = 1
@@ -724,7 +742,7 @@ dotnet test tests/TechieRag.Tests --filter "Category=LiveOpenCodeGo"   # Live:Te
 dotnet test tests/TechieRag.Media.Tests --filter "DisplayName~REQ-RAG-180|DisplayName~REQ-RAG-183"   # Live:TechieRagLiveClipRun = 1; real talking clips, about 6 minutes, only with over 50% memory free
 dotnet test tests/TechieRag.Tests --filter "Category=LiveImages"   # keys in livetests.settings.json, ImageGeneration section; billed</code></pre>
 <p>Local-model live tests skip until a model is downloaded and never download; agents' LM Studio tests skip unless <code>Live:TechieRagLiveLmStudioModel</code> is set.
-1,745 xUnit tests across the four test projects (1,457 core, 194 local model, 61 media, 33 agents); live tests skip with a reason when their environment is absent. Run 2026-12-26, each project on its own: 1,658 passed, 87 skipped, 0 failed. Local-model tests need about 4.6 GB free for phi-3-mini; below that the memory gate skips them.</p>
+1,776 xUnit tests in four projects (1,457 core, 222 local model, 64 media, 33 agents); live tests skip with a reason. Run 2026-12-29, each project alone: 1,689 passed, 87 skipped, 0 failed. Local-model tests need about 4.6 GB free for phi-3-mini, else the memory gate skips them.</p>
 <h2 id="known-limitations">Known limitations<a class="anchor-link" href="#known-limitations">#</a></h2>
 <ul>
 <li>SQLite search is an exact managed scan by design (no sqlite-vec, no approximate index): 0.24 s at 50,000 chunks of 1024 dimensions on a desktop (Platform notes). Past a few hundred thousand chunks, use pgvector or Qdrant.
@@ -759,11 +777,11 @@ dotnet test tests/TechieRag.Tests --filter "Category=LiveImages"   # keys in liv
 </li>
 <li>From 1.1.10 the host-data tools other than the first no longer list the entities' fields; they point to the first tool (REQ-RAG-160).
 </li>
-<li>From 1.1.10 <code>PgVectorStore</code> uses an HNSW index. The first start on a database an older version created drops its IVFFlat index and builds the HNSW one, which takes time on a large table (REQ-RAG-161). A pgvector older than 0.8.0 answers a filtered search, or one for more than 1,000 results, by an exact scan; older than 0.5.0, or a vector wider than 2,000 dimensions, has no vector index and every search is exact.
+<li>From 1.1.10 <code>PgVectorStore</code> uses an HNSW index. On a database an older version made, the first start replaces the IVFFlat index with HNSW, slow on a large table (REQ-RAG-161). A pgvector older than 0.8.0 answers a filtered search, or one for more than 1,000 results, by an exact scan; older than 0.5.0, or a vector wider than 2,000 dimensions, has no vector index and every search is exact.
 </li>
 <li>From 1.1.10 <code>WithPersistence</code> also writes every token usage to a <code>TrTokenUsage</code> table in the same database; <code>UsageTracking.PersistUsage = false</code> turns it off. Usage from before 1.1.10 was never kept, so ranges start at the upgrade. A custom <code>ITokenTracker</code> throws <code>NotSupportedException</code> from the new range methods (REQ-RAG-162).
 </li>
-<li>From 1.1.10 a model with no price in the token tracker's table is "price not known" (<code>TokenUsage.IsPriceKnown</code> false, counted in <code>UnpricedOperationCount</code>), not $0, and a price key no longer prices another version of the model (<code>claude-opus-5</code> does not price <code>claude-opus-5-7</code>). Claude prices were read on 2026-11-13; a model Anthropic adds later needs <code>SetModelPricing</code> or a newer package. Cache reads and writes are not priced (REQ-RAG-164).
+<li>From 1.1.10 a model with no price in the token tracker's table is "price not known" (<code>TokenUsage.IsPriceKnown</code> false, counted in <code>UnpricedOperationCount</code>), not $0, and a price key no longer prices another version (<code>claude-opus-5</code> does not price <code>claude-opus-5-7</code>). Claude prices were read on 2026-11-13; a model Anthropic adds later needs <code>SetModelPricing</code> or a newer package. Cache reads and writes are not priced (REQ-RAG-164).
 </li>
 <li>From 1.1.10 <code>EmbeddedEmbeddingProvider.GetModelDirectory()</code> names the folder the model runs from (the folder a provider loaded it from, or an older version's complete copy), not always <code>&lt;ModelRoot&gt;/&lt;model&gt;</code>; the download folder is <code>EmbeddedModel.GetModelDirectory()</code> (REQ-RAG-163).
 </li>
@@ -842,15 +860,17 @@ dotnet test tests/TechieRag.Tests --filter "Category=LiveImages"   # keys in liv
 </li>
 <li><strong>Download size and progress (REQ-RAG-055).</strong> <code>ModelDownloadService.Instance.DownloadSizeKnown</code> fires once per download with the bytes still to fetch, before the first byte; set <code>e.Decline = true</code> to stop (for example off Wi-Fi) and the call throws <code>ModelDownloadDeclinedException</code>. <code>ProgressChanged</code> then reports <code>BytesDownloaded</code> of <code>TotalBytes</code>. Interrupted downloads resume from <code>&lt;file&gt;.part</code>. The reranker uses the same service.
 </li>
-<li><strong>Local model (REQ-RAG-057 to REQ-RAG-066).</strong> <code>UseLocalLlm()</code> picks Qwen2.5 0.5B Instruct (Apache-2.0) on Android and iOS with a 2,048-token context, and Phi-3 mini 4k Instruct (MIT) elsewhere with 4,096; <code>UseLocalLlm("phi-3-mini-4k-instruct")</code> on a phone throws <code>NotSupportedException</code>. Nothing downloads until the host accepts the model's terms (<code>LocalLlmOptions.TermsAccepted</code> or <code>ConfirmTermsAsync</code>, which receives the licence, its URL and the download size); the files then come once from Hugging Face (Qwen: <code>techierathore/Qwen2.5-0.5B-Instruct-onnx-genai</code>; each pinned to a commit) through <code>ModelDownloadService</code> (size first, resumable, <code>TECHIERAG_MODEL_BASE_URL</code> as <code>&lt;mirror&gt;/&lt;model&gt;-&lt;format&gt;/&lt;file&gt;</code>) into <code>&lt;ModelRoot&gt;/&lt;model&gt;-&lt;format&gt;</code>, SHA-256 checked; then it works offline. Free memory below weights + context + 256 MB throws <code>LocalModelMemoryException</code> before loading.
+<li><strong>Local model (REQ-RAG-057 to REQ-RAG-066).</strong> <code>UseLocalLlm()</code> picks Qwen2.5 0.5B Instruct (Apache-2.0) on Android and iOS with a 2,048-token context, and Phi-3 mini 4k Instruct (MIT) elsewhere with 4,096; <code>UseLocalLlm("phi-3-mini-4k-instruct")</code> on a phone throws <code>NotSupportedException</code>. Nothing downloads before the host accepts the terms (<code>LocalLlmOptions.TermsAccepted</code>, or <code>ConfirmTermsAsync</code> with licence, URL and size); the files come once from Hugging Face (Qwen: <code>techierathore/Qwen2.5-0.5B-Instruct-onnx-genai</code>; each pinned to a commit) through <code>ModelDownloadService</code> (size first, resumable, <code>TECHIERAG_MODEL_BASE_URL</code> as <code>&lt;mirror&gt;/&lt;model&gt;-&lt;format&gt;/&lt;file&gt;</code>) into <code>&lt;ModelRoot&gt;/&lt;model&gt;-&lt;format&gt;</code>, SHA-256 checked; then it works offline. Free memory below weights + context + 256 MB throws <code>LocalModelMemoryException</code> before loading.
 </li>
 <li><strong>Any Hugging Face model (REQ-RAG-108).</strong> <code>UseLocalLlm(LocalModel.FromHuggingFace("Arm/gemma-3-1b-instruct-onnx-genai-int4-emb-int8"))</code> runs any public ONNX Runtime GenAI model by name (optional <code>folder</code> and <code>version</code>). The model card's licence, terms URL and size reach <code>ConfirmTermsAsync</code> (or <code>GetTermsAsync()</code>) before any file; only the engine's files download, each checked against Hugging Face's fingerprint (SHA-256, or the git SHA-1 of a small file). An unpinned name is pinned once, so later starts are offline. Gated or private models are refused (no token); <code>TECHIERAG_MODEL_BASE_URL</code> does not apply. The model's own chat template and <code>genai_config.json</code> limits are used.
 </li>
-<li><strong>Native ONNX Runtime (REQ-FN-055).</strong> <code>TechieRag.Embedded</code> ships <code>buildTransitive/TechieRag.Embedded.targets</code>: on Mac Catalyst it links ONNX Runtime's static xcframework (ONNX Runtime's own package links nothing there); on untrimmed iOS and Mac Catalyst builds (<code>MtouchLink=None</code> in any configuration, or Debug with no link mode set) it compiles a <code>RegisterCustomOps</code> stub; on Android it checks ONNX Runtime's <code>.aar</code> (arm64-v8a, x86_64) arrived. A consuming app writes no native wiring. Properties: <code>TechieRagOnnxRuntimeVersion</code> (when the app pins another ONNX Runtime), <code>TechieRagDisableOnnxNativeWiring</code>, <code>TechieRagDisableOnnxCustomOpsStub</code>.
+<li><strong>GGUF models (REQ-RAG-058, REQ-RAG-192…195).</strong> <code>LocalModel.FromHuggingFace(repository, "x.gguf", "&lt;commit&gt;")</code> runs on llama.cpp in the package, same calls and download; <code>.WithAdapter(...)</code> adds a LoRA. macOS and Mac Catalyst so far; proof <code>samples/TechieRag.GgufProof</code>.
+</li>
+<li><strong>Native ONNX Runtime (REQ-FN-055).</strong> <code>TechieRag.Embedded</code> ships <code>buildTransitive/TechieRag.Embedded.targets</code>: on Mac Catalyst it links ONNX Runtime's static xcframework (its own package links nothing); on untrimmed iOS and Mac Catalyst builds (<code>MtouchLink=None</code> in any configuration, or Debug with no link mode set) it compiles a <code>RegisterCustomOps</code> stub; on Android it checks ONNX Runtime's <code>.aar</code> (arm64-v8a, x86_64) arrived. A consuming app writes no native wiring. Properties: <code>TechieRagOnnxRuntimeVersion</code> (when the app pins another ONNX Runtime), <code>TechieRagDisableOnnxNativeWiring</code>, <code>TechieRagDisableOnnxCustomOpsStub</code>.
 </li>
 <li><strong>Native ONNX Runtime GenAI (REQ-FN-058).</strong> <code>TechieRag.Local</code> ships <code>buildTransitive/TechieRag.Local.targets</code>: on Mac Catalyst it links the <code>ios-arm64_x86_64-maccatalyst</code> slice of GenAI's xcframework (GenAI's own package links nothing there); on Android it checks GenAI's <code>.aar</code> (arm64-v8a, x86_64) arrived. A consuming app writes no native wiring. Properties: <code>TechieRagOnnxRuntimeGenAIVersion</code> (when the app pins another GenAI), <code>TechieRagDisableLocalNativeWiring</code>.
 </li>
-<li><strong>SQLite search (REQ-RAG-056).</strong> <code>SqliteVecStore</code> search is an exact cosine scan in managed code on every platform, and it is the supported path: SIMD scoring of the vector column and a bounded top-K heap. sqlite-vec is not used (the dead loading code is removed): it is a native extension phones and the Catalyst sandbox do not load. Measured 2026-09-24 with <code>SqliteSearchBenchmarkTests</code>, WSL on the Windows 11 laptop, top-10, median of 5; the old path is the pre-2026-09-24 implementation:
+<li><strong>SQLite search (REQ-RAG-056).</strong> <code>SqliteVecStore</code> search is an exact managed cosine scan on every platform (SIMD scoring, a bounded top-K heap), the supported path. sqlite-vec is not used: phones and the Catalyst sandbox cannot load native extensions. Measured 2026-09-24 with <code>SqliteSearchBenchmarkTests</code>, WSL on the Windows 11 laptop, top-10, median of 5; the old path is the pre-2026-09-24 implementation:
 </li>
 </ul>
 <table>
@@ -868,7 +888,7 @@ dotnet test tests/TechieRag.Tests --filter "Category=LiveImages"   # keys in liv
 <h3 id="the-probe-app-req-fn-056">The probe app (REQ-FN-056)<a class="anchor-link" href="#the-probe-app-req-fn-056">#</a></h3>
 <p><code>samples/TechieRag.Probe</code> is a .NET MAUI app (Windows, Mac Catalyst, Android, iOS). <strong>Embed, store, search</strong> (<code>RunEmbedButton</code>) embeds three sentences, stores them in SQLite, searches "What is the capital of France?" and shows the top result (<code>TopResultLabel</code>), load, embed, store and search timings (<code>TimingsLabel</code>) and a result line (<code>ResultLineLabel</code>, also logged as <code>TECHIERAG_PROBE_RESULT:</code> and in <code>probe-result.txt</code>). Pass: <code>Done</code> and "Paris is the capital city of France."; the second press gives warm timings. <strong>Generate one sentence</strong> (<code>RunGenerateButton</code>, REQ-FN-059) runs the default local model through <code>TechieRag.Local</code> (terms dialog first) and shows a sentence (<code>GeneratedSentenceLabel</code>), load, first-token, tokens-per-second and peak-memory figures (<code>GenerationTimingsLabel</code>) and status (<code>GenerateStatusLabel</code>); result prefix <code>OK generate</code>. Numbers: "Local model: measured per platform".</p>
 <p><strong>Launch settings (new in the next release).</strong> <code>Probe:Launch</code> in <code>samples/TechieRag.Probe/appsettings.json</code>, never the environment; the build makes it from <code>appsettings.json.in</code> (all off) and embeds it, so edit, then rebuild. <code>AutoRun</code>: <code>off</code> (default), <code>embed</code> or <code>local</code> presses that button on start (a first local run still waits for <strong>Accept</strong>, pressed by automation). <code>LaunchFolder</code> (Windows, Mac Catalyst, iOS): a new, empty folder in this repository's own <code>tests/.artifacts</code>, reached through no link. <code>AllowModelDownload</code> (default <code>false</code>): otherwise a test launch stays offline, naming the missing files. <code>-p:ProbeProfile=ci</code> embeds the CI profile instead (CI's Android build only).</p>
-<p><code>AutoRun</code> on or a <code>LaunchFolder</code> makes a test launch: it writes only into its folder and is refused before any write when its settings are missing, malformed or inconsistent. Android uses a fresh app-storage folder per launch and the extras <code>autorun</code> / <code>autorunlocal</code>; a download needs the bundled leave and <code>--ez allowdownload true</code> on that same intent, and every launch restarts from the settings. Only a manual launch uses normal app storage.</p>
+<p><code>AutoRun</code> on or a <code>LaunchFolder</code> makes a test launch: it writes only into its folder, refused before any write when its settings are missing, malformed or inconsistent. Android uses a fresh app-storage folder per launch and the extras <code>autorun</code> / <code>autorunlocal</code>; a download needs the bundled leave and <code>--ez allowdownload true</code> on that intent; every launch restarts from the settings. Only a manual launch uses normal app storage.</p>
 <p>Recorded runs:</p>
 <table>
 <thead><tr><th>Head</th><th>Device</th><th>Date</th><th>Model</th><th>Top result</th><th>Load / embed / store / search (ms)</th><th>Evidence</th></tr></thead>
@@ -924,7 +944,7 @@ dotnet test tests/TechieRag.Tests --filter "Category=LiveImages"   # keys in liv
 </li>
 <li>Build: <code>dotnet build samples/TechieRag.Probe/TechieRag.Probe.csproj -f net10.0-ios -p:RuntimeIdentifier=ios-arm64</code>. When the Mac's Xcode is not the one .NET for iOS asks for, add <code>-p:ValidateXcodeVersion=false</code>; <code>bash samples/TechieRag.Probe/scripts/select-xcode.sh ios</code> says whether you need it.
 </li>
-<li>Deploy and run: <code>dotnet build samples/TechieRag.Probe/TechieRag.Probe.csproj -f net10.0-ios -p:RuntimeIdentifier=ios-arm64 -t:Run -p:_DeviceName=&lt;UDID from xcrun devicectl list devices&gt;</code> (same flag as step 2). Signing needs step 1 done. On the phone trust the developer if asked (Settings, General, VPN and Device Management), open <strong>TechieRag Probe</strong>, press <strong>Embed, store, search</strong> (91 MB on the first press), then press it again.
+<li>Deploy and run: <code>dotnet build samples/TechieRag.Probe/TechieRag.Probe.csproj -f net10.0-ios -p:RuntimeIdentifier=ios-arm64 -t:Run -p:_DeviceName=&lt;UDID from xcrun devicectl list devices&gt;</code> (same flag as step 2). Signing needs step 1 done. On the phone trust the developer if asked (Settings, General, VPN and Device Management), open <strong>TechieRag Probe</strong>, press <strong>Embed, store, search</strong> (91 MB first time) twice.
 </li>
 <li>Record: step "Record".
 </li>
@@ -937,7 +957,7 @@ dotnet test tests/TechieRag.Tests --filter "Category=LiveImages"   # keys in liv
 </li>
 <li>When the status is <code>Done</code> and the top result is the Paris sentence, change that platform's <code>TechieRag</code> and <code>TechieRag.Embedded</code> cells in the matrix above and in the phase-1 BRD §9 to <code>tested (&lt;device&gt;, &lt;date&gt;)</code>. If it failed, leave <code>supported</code> and write the error in the Remarks of REQ-FN-056.
 </li>
-<li>Press <strong>Generate one sentence</strong> (<code>RunGenerateButton</code>, REQ-FN-059) the same way, accept the terms, record time to first token, tokens per second and peak memory from <code>GenerationTimingsLabel</code> in "Local model: measured per platform" (device, date, model), and set the <code>TechieRag.Local</code> cell to <code>tested (&lt;device&gt;, &lt;date&gt;)</code>. Phones download Qwen2.5 0.5B (333 MB) from <code>techierathore/Qwen2.5-0.5B-Instruct-onnx-genai</code> (pinned commit); no <code>TECHIERAG_MODEL_BASE_URL</code> needed.
+<li>Press <strong>Generate one sentence</strong> (<code>RunGenerateButton</code>, REQ-FN-059) the same way, accept the terms, record time to first token, tokens per second and peak memory from <code>GenerationTimingsLabel</code> in "Local model: measured per platform" (device, date, model), and set the <code>TechieRag.Local</code> cell to <code>tested (&lt;device&gt;, &lt;date&gt;)</code>. Phones download Qwen2.5 0.5B (333 MB, pinned commit of <code>techierathore/Qwen2.5-0.5B-Instruct-onnx-genai</code>); no mirror needed.
 </li>
 <li>Or paste the result lines to an agent with "record this probe run"; it makes the same edits.
 </li>

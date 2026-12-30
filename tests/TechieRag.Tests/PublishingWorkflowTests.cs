@@ -19,6 +19,7 @@ public class PublishingWorkflowTests
 {
     private const string InternalWorkflow = ".github/workflows/publish-github-packages.yml";
     private const string PublicWorkflow = ".github/workflows/publish-nuget.yml";
+    private const string LocalProject = "src/TechieRag.Local/TechieRag.Local.csproj";
 
     /// <summary>
     /// Every packable project under <c>src/</c>, plus TechieRag.Agents whether or not its project is on
@@ -232,7 +233,8 @@ public class PublishingWorkflowTests
             Assert.Contains("TECHIERAG_CMAKE: cmake", media);
             var mediaPack = Regex.Match(media, @"dotnet pack (\S+)").Groups[1].Value;
             Assert.True(mediaPack is "\"$MEDIA_PROJECT\"" or mediaProject, $"{path}: {mediaJobName} packs {mediaPack}");
-            Assert.Single(Regex.Matches(media, @"dotnet pack "));
+            Assert.All(Regex.Matches(media, @"dotnet pack (\S+)"), pack => Assert.Contains(pack.Groups[1].Value,
+                new[] { "\"$MEDIA_PROJECT\"", mediaProject, "\"$LOCAL_PROJECT\"", LocalProject }));
             Assert.Matches(new Regex(@"dotnet test \S*Media\S* .*--no-build"), media.Replace("\"$MEDIA_TEST_PROJECT\"", "TechieRag.Media.Tests"));
             Assert.Contains("name: " + artifact, media);
 
@@ -252,9 +254,46 @@ public class PublishingWorkflowTests
     }
 
     /// <summary>
-    /// REQ-FN-072: a push to main publishes the seven Ubuntu packages even when the Mac job got no machine
+    /// REQ-RAG-058 / BRD-97: TechieRag.Local carries the GGUF engine, built only on a Mac. In both workflows it is
+    /// built and packed in the macOS job beside TechieRag.Media, at the shared version, with cmake named so a
+    /// missing cmake fails the build; no Ubuntu job builds or packs it; and the pack-time check that runs after
+    /// that job's pack refuses a TechieRag.Local package without the macOS or the Mac Catalyst library.
+    /// </summary>
+    [Fact(DisplayName = "REQ-RAG-058 LocalIsPackedOnMacOsWithItsEngine")]
+    public void LocalIsPackedOnMacOsWithItsEngine()
+    {
+        const string version = "-p:Version=${{ steps.version.outputs.version }}";
+        foreach (var (path, macJobName) in new[] { (InternalWorkflow, "build-media"), (PublicWorkflow, "media") })
+        {
+            var jobs = Jobs(ReadRepoFile(path));
+            var mac = jobs[macJobName];
+
+            Assert.Contains("TECHIERAG_CMAKE: cmake", mac);
+            var build = Regex.Match(mac, @"dotnet build (?:\""\$LOCAL_PROJECT\""|" + Regex.Escape(LocalProject) + ") .*").Value;
+            var pack = Regex.Match(mac, @"dotnet pack (?:\""\$LOCAL_PROJECT\""|" + Regex.Escape(LocalProject) + ") .*").Value;
+            Assert.True(build.Length > 0 && pack.Length > 0, $"{path}: {macJobName} must build and pack TechieRag.Local");
+            Assert.Contains(version, build);
+            Assert.Contains(version, pack);
+            Assert.Contains("--no-build", pack);
+            Assert.True(mac.IndexOf("check-package-assembly-versions.cs", StringComparison.Ordinal) > mac.IndexOf(pack, StringComparison.Ordinal),
+                $"{path}: the package check must run after TechieRag.Local is packed");
+
+            foreach (var (name, job) in jobs.Where(job => job.Key != macJobName))
+            {
+                Assert.DoesNotMatch(new Regex(@"dotnet (build|pack) (\""\$LOCAL_PROJECT\""|" + Regex.Escape(LocalProject) + ")"), job);
+            }
+        }
+
+        var check = ReadRepoFile(".github/workflows/scripts/check-package-assembly-versions.cs");
+        Assert.Contains("\"TechieRag.Local.\"", check);
+        Assert.Contains("runtimes/osx-arm64/native/libtechierag_llama.dylib", check);
+        Assert.Contains("runtimes/maccatalyst-arm64/native/libtechierag_llama.dylib", check);
+    }
+
+    /// <summary>
+    /// REQ-FN-072: a push to main publishes the six Ubuntu packages even when the Mac job got no machine
     /// (run 51622599539, 24 Dec 2026, published nothing). publish-github runs whenever the build job passed, and
-    /// its last step fails the run and names the reason when TechieRag.Media did not come.
+    /// its last step fails the run and names the reason when TechieRag.Media and TechieRag.Local did not come.
     /// </summary>
     [Fact(DisplayName = "REQ-FN-072 UbuntuPackagesPublishWithoutAMac")]
     public void UbuntuPackagesPublishWithoutAMac()
@@ -266,7 +305,7 @@ public class PublishingWorkflowTests
         var push = pushing.IndexOf("dotnet nuget push", StringComparison.Ordinal);
         var verdict = pushing.IndexOf("MEDIA: ${{ needs.build-media.result }}", StringComparison.Ordinal);
         Assert.True(push > 0 && verdict > push, "The Media verdict must come after the push.");
-        Assert.Contains("::error title=TechieRag.Media not published::", pushing[verdict..], StringComparison.Ordinal);
+        Assert.Contains("::error title=TechieRag.Media and TechieRag.Local not published::", pushing[verdict..], StringComparison.Ordinal);
         Assert.Contains("exit 1", pushing[verdict..], StringComparison.Ordinal);
     }
 

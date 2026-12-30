@@ -123,6 +123,8 @@ TrStudio wants to show "installed" or the size still to download before any down
 
 **My recommendation: A** — every file gets a real check.
 
+*29 December 2026:* the file query that A and B share was built (BRD-291). It reports presence by size and never calls a file verified. How small files are checked is still yours to choose.
+
 ### 10. How many reference files may a talking clip take? *(added 2026-12-26)* — **answered A on 26 December 2026**
 
 **Your answer: A — twelve.** The written rule now says at most 9 pictures, at most 3 voices and at most 12 reference files in all (BRD-247, REQ-RAG-190, the Architecture page). The engine is unchanged.

@@ -55,6 +55,11 @@
     </NativeReference>
   </ItemGroup>
 
+  <!-- REQ-RAG-195 / BRD-285: the GGUF engine (llama.cpp, libtechierag_llama) needs nothing here. The package carries it
+       as a runtime asset under runtimes/maccatalyst-arm64/native and runtimes/osx-arm64/native, which NuGet and the
+       Apple SDK put in the app bundle or beside the program (a second NativeReference would bundle it twice and break
+       the build; measured 2026-12-29). -->
+
   <Target Name="TechieRagCheckGenAiXcframework"
           BeforeTargets="BeforeBuild"
           Condition="'$(_TechieRagWireGenAi)' == 'true' AND '$(_TechieRagLocalTargetPlatform)' == 'maccatalyst'">

@@ -58,6 +58,11 @@ public sealed class ConformanceTestCase : XunitTestCase
     protected override string GetSkipReason(IAttributeInfo factAttribute)
     {
         var testClass = TestMethod.TestClass.Class.ToRuntimeType();
+        if (testClass.GetCustomAttribute<GgufRuntimeAttribute>() is not null)
+        {
+            return LiveGguf.SkipReason(LiveGguf.Chat)!;
+        }
+
         return testClass.GetCustomAttribute<RealRuntimeAttribute>() is null
             ? base.GetSkipReason(factAttribute)
             : LiveLocalLlmFactAttribute.SkipReason()!;

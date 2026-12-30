@@ -96,9 +96,15 @@ internal sealed record HuggingFaceResolution(HuggingFaceSnapshot Snapshot, Local
     {
         try
         {
+            if (model.HuggingFace?.IsGguf == true)
+            {
+                model.ApplyGgufHeader(GgufHeader.Read(Path.Combine(directory, model.HuggingFace.GgufFileName)));
+                return;
+            }
+
             model.ApplyGenAiConfig(GenAiConfigInfo.Read(directory));
         }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException or System.Text.Json.JsonException)
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or InvalidDataException or System.Text.Json.JsonException)
         {
             // Read again, with its error surfaced, when the model loads.
         }

@@ -5,6 +5,49 @@ what was decided and, where it is not obvious, why — so that a future reader d
 
 ---
 
+## 2026-12-29 — llama.cpp joins ONNX Runtime GenAI inside `TechieRag.Local`, for small GGUF text models (owner, 2026-12-01)
+
+Source: the owner's findings of 2026-12-29 (change 1), from his request of 2026-12-01. BRD-97 / REQ-RAG-058 amended;
+BRD-282…290 / REQ-RAG-192…200 added (phase 2).
+
+**Decided.** `TechieRag.Local` carries a second engine, llama.cpp, for GGUF text models. It is built from one pinned
+release archive (`ggml-org/llama.cpp` tag `v1.2.0`, SHA-256 `37b7738a…c386f895`, checked by CMake before use) into the
+package's own native library, `libtechierag_llama`, behind a small flat C entry point; on Apple silicon it runs on Metal,
+and elsewhere it uses the graphics processor when the build supports it and the processor otherwise. No LM Studio, no
+Ollama, no separate program or installation. There is still one public provider: the engine is chosen inside the
+package from the requested model. A GGUF file named on Hugging Face (repository, pinned revision, one `.gguf` file)
+runs on llama.cpp; every ONNX model, the four built-in models and the platform defaults stay on ONNX Runtime GenAI,
+unchanged. A LoRA adapter in GGUF format can be loaded on a GGUF base model.
+
+**What this reverses, and what it keeps.** The comparison of 2026-09-25 (entry below) stands as measured, and its
+decisions 1–4 stand. Only its sentence "LLamaSharp and GGUF leave the catalogue: one format per model" is reversed for
+GGUF: GGUF models come back, through llama.cpp itself rather than LLamaSharp, which ships nothing for iOS or Mac
+Catalyst. The 2026-09-25 point that a second engine bypassed the library loader does not apply: llama.cpp is linked
+statically into TechieRag's own library and exports only TechieRag's entry points, so it cannot clash with the ggml
+that `TechieRag.Media` carries.
+
+**Why.** Many small open models are published only as GGUF, and the owner wants them run inside the app.
+
+**Measured, 2026-12-29, on the Mac mini (Apple M5 Pro, 64 GB, macOS 27.3).** Qwen2.5 0.5B Instruct Q4_K_M (Apache-2.0,
+491 MB), 4,096-token context, all layers on Metal, greedy, 55 tokens out:
+
+| | macOS (`samples/TechieRag.GgufProof`) | Mac Catalyst (`samples/TechieRag.GgufProof.Catalyst`, on the packed package) |
+|---|---|---|
+| Load | 0.14 s warm; 5.0 s first after a build | 0.20–0.23 s warm; 4.9 s first after a build |
+| Tokens per second | 346–359 | 295–311 (330–362 in earlier runs the same day) |
+| Peak memory | 0.77 GB chat only; 2.90 GB with retrieval (bge-m3-int8 in the same process) | 2.39–2.41 GB with retrieval |
+| Chat answer | fluent, three sentences on why the sky is blue (partly wrong physics: a 0.5B model) | the same text |
+| Retrieval answer | "the Lakeside branch library closes at 6 in the evening, Monday to Saturday", from 3 texts | the same text |
+
+A LoRA adapter (stories15M_MOE-F16 + moe_shakespeare15M, MIT) changed the greedy answer to the same prompt. A clean
+console program referencing only the locally packed package loaded the engine with nothing installed. One thing found
+on the way: llama.cpp's Metal back end stops the process at exit when a model is still loaded, which is how UIKit
+quits any app; the native library now frees what is left before that teardown (Mac Catalyst then exits cleanly).
+Windows, iPhone, iPad Air, Android and the MacBook were not run (REQ-RAG-196…200 open); the library is built for
+osx-arm64 and maccatalyst-arm64 only so far.
+
+---
+
 ## 2026-09-25 (later) — Any Hugging Face model by name; the phone default stays our own conversion (owner decisions 1–2)
 
 Source: `docs/TechieRag-Decision-Request.md` (second request of the day, both option A). BRD-166 / REQ-RAG-108.

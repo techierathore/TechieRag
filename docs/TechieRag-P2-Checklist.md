@@ -35,7 +35,7 @@ Deliver phase 2 of `docs/TechieRag-P2-BRD.md`: the agents package and repository
 | REQ-FN-056 | F-PLATFORM: `samples/TechieRag.Probe`, a .NET MAUI app with Windows, Mac Catalyst, Android and iOS heads; one button embeds three texts, stores, searches, shows the top result and timings | Verified | 100% | 2026-12-26 verify: PASS — test `REQ-FN-056 CoreAssemblyUsesNoReflectionEmit` | [view](#d-req-fn-056) |
 | REQ-FN-057 | F-PLATFORM: CI builds the probe for all four heads on every push and runs its button on an Android emulator where CI allows; an unbuildable head is reported, never skipped | Verified | 100% | 2026-12-26 verify: PASS — test `REQ-FN-057 AndroidScriptWaitsForTheNetworkBeforePressing` | [view](#d-req-fn-057) |
 | REQ-RAG-057 | F-LOCAL-LLM: `TechieRag.Local` package with `.UseLocalLlm()` via `UseCustomLlmProvider`, platform-appropriate default model, overloads for a model id or folder; nothing in core | Verified | 100% | 2026-12-24 verify: not measured — 4 test(s) named REQ-RAG-057 passed and 2 skipped (`REQ-RAG-057 ChatAnswersWithUsage (OnnxGenAiConform`: unit test skipped: REQ-RAG-057 ChatAnswersWithUsage (OnnxGen); a skipped test is part of the row's acceptance, so it is not measured until that test runs; Verified on 2026-09-25 stands, not re-measured | [view](#d-req-rag-057) |
-| REQ-RAG-058 | F-LOCAL-LLM: one public provider over an internal `ILocalLlmRuntime` with one implementation per platform per `DECISIONS.md`; identical behaviour everywhere | Verified | 100% | 2026-12-24 verify: not measured — 3 test(s) named REQ-RAG-058 passed and 1 skipped (`REQ-RAG-058 RuntimeIsNotObservable (OnnxGenAiConfo`: unit test skipped: REQ-RAG-058 RuntimeIsNotObservable (OnnxG); a skipped test is part of the row's acceptance, so it is not measured until that test runs; Verified on 2026-10-04 stands, not re-measured | [view](#d-req-rag-058) |
+| REQ-RAG-058 | F-LOCAL-LLM: one public provider over an internal `ILocalLlmRuntime` with two engines carried in the package, ONNX Runtime GenAI for ONNX models and llama.cpp for GGUF models, chosen inside the package from the requested model; identical behaviour on both | Implemented | 75% | 2026-12-29: [REQ-RAG-058] GGUF conformance passed 2026-12-29; ONNX evidence of 2026-10-04 (real iPhone, Android phones) stands, ONNX path unchanged, not re-run (owner). Verify refuses Verified while the ONNX conformance test skips; status left to the owner. Packed only by the macOS jobs; pack check refuses it without both libraries | [view](#d-req-rag-058) |
 | REQ-RAG-059 | F-LOCAL-LLM: the provider fully implements `ILlmProvider` including typed streaming, applies the chat template, honours every option and cancellation, refuses an over-long prompt | Verified | 100% | 2026-12-24 verify: not measured — 4 test(s) named REQ-RAG-059 passed and 2 skipped (`REQ-RAG-059 StreamEventsArriveInContractOrder (Onn`: unit test skipped: REQ-RAG-059 StreamEventsArriveInContractO); a skipped test is part of the row's acceptance, so it is not measured until that test runs; Verified on 2026-09-25 stands, not re-measured | [view](#d-req-rag-059) |
 | REQ-RAG-060 | F-LOCAL-LLM: memory check before load; refuses with a clear message instead of letting the OS kill the app | Verified | 100% | 2026-12-26 verify: PASS — test `REQ-RAG-060 MacShortfallRefusesTheLoad` | [view](#d-req-rag-060) |
 | REQ-RAG-061 | F-LOCAL-LLM: one-time resumable download to the app-data root, `TECHIERAG_MODEL_BASE_URL`, SHA-256 verified, size known first, `ModelDownloadService` progress | Verified | 100% | 2026-12-24 verify: PASS — test `REQ-RAG-061 LargerStaleFileIsReplacedAtFullPendingSize` | [view](#d-req-rag-061) |
@@ -105,6 +105,15 @@ Deliver phase 2 of `docs/TechieRag-P2-BRD.md`: the agents package and repository
 | REQ-RAG-112 | The Ollama provider shall report a generation cut off at the token limit as finish reason `length`, mapped from Ollama's `done_reason`, on `ChatAsync` and on the streamed `Completed` event *(added 2026-10-04; closes Lekhak feedback TR-RAG-002)* | Verified | 100% | 2026-12-24 verify: PASS — test `REQ-RAG-112 OllamaChatReportsStop` | [view](#d-req-rag-112) |
 | REQ-RAG-113 | The Ollama provider shall send `options.num_ctx` when a context size is configured (`LlmConfig.MaxContextTokens`, now nullable and unset by default, or the `contextTokens` argument of `LlmProviderFactory.Create` / `CreateForModel`); with none configured no `num_ctx` is sent, so Ollama keeps its own default *(added 2026-10-04; closes Lekhak feedback TR-RAG-003)* | Verified | 100% | 2026-12-24 verify: PASS — test `REQ-RAG-113 OllamaSendsNumCtx` | [view](#d-req-rag-113) |
 | REQ-FN-071 | Every assembly in every package carries the package version; a pack-time check enforces it (Sevak TR-RAG-048) | Verified | 100% | 2026-12-24 verify: PASS — test `REQ-FN-071 NoWorkflowStepRebuildsWithoutTheVersion` | [d](#d-req-fn-071) |
+| REQ-RAG-192 | A developer can run a small GGUF text model by naming its Hugging Face repository, a pinned revision and one GGUF file. The model's terms are accepted before the download; the size is reported before the first byte, progress is reported, an interrupted download resumes, and the file is checked by SHA-256, in the existing model folder; memory check, streaming and cancellation are REQ-RAG-058's *(F-LOCAL-LLM; added 2026-12-29, owner 2026-12-01)* | Verified | 100% | 2026-12-29 verify: PASS — test `REQ-RAG-192 HeaderGivesContextAndCacheSize` | [view](#d-req-rag-192) |
+| REQ-RAG-193 | A developer can load a LoRA adapter in GGUF format on a GGUF base model, named the same way (repository, pinned revision, one file), with its own terms, download and SHA-256 check *(F-LOCAL-LLM; added 2026-12-29, owner 2026-12-01)* | Verified | 100% | 2026-12-29 verify: PASS — test `REQ-RAG-193 AdapterChangesTheAnswer` | [view](#d-req-rag-193) |
+| REQ-RAG-194 | The GGUF engine shall be proven on macOS on the Mac mini (Apple M5 Pro): load time, tokens per second, peak memory, one chat answer and one retrieval answer recorded with device and date *(F-LOCAL-LLM; added 2026-12-29)* | Verified | 100% | 2026-12-29 verify: PASS — test `REQ-RAG-194 MacProofRecordsFiveFigures` | [view](#d-req-rag-194) |
+| REQ-RAG-195 | The GGUF engine shall be proven inside a Mac Catalyst app on the Mac mini, with the same five figures, when its library builds for Mac Catalyst *(F-LOCAL-LLM; added 2026-12-29)* | Verified | 100% | 2026-12-29 verify: PASS — test `REQ-RAG-195 CatalystProofRecordsFiveFigures` | [view](#d-req-rag-195) |
+| REQ-RAG-196 | The GGUF engine shall be proven on a Windows laptop, using its graphics processor when supported and the processor otherwise, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)* | Not Started | 0% | 2026-12-29 verify: not measured — no test named REQ-RAG-196 ran | [view](#d-req-rag-196) |
+| REQ-RAG-197 | The GGUF engine shall be proven on an iPhone, using Metal, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)* | Not Started | 0% | 2026-12-29 verify: not measured — no test named REQ-RAG-197 ran | [view](#d-req-rag-197) |
+| REQ-RAG-198 | The GGUF engine shall be proven on an iPad Air, using Metal, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)* | Not Started | 0% | 2026-12-29 verify: not measured — no test named REQ-RAG-198 ran | [view](#d-req-rag-198) |
+| REQ-RAG-199 | The GGUF engine shall be proven on an Android phone, using its graphics processor when supported and the processor otherwise, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)* | Not Started | 0% | 2026-12-29 verify: not measured — no test named REQ-RAG-199 ran | [view](#d-req-rag-199) |
+| REQ-RAG-200 | The GGUF engine shall be proven on the MacBook (Apple M4 Max) under macOS, using Metal, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)* | Not Started | 0% | 2026-12-29 verify: not measured — no test named REQ-RAG-200 ran | [view](#d-req-rag-200) |
 
 **Status values:** `Not Started` · `In Progress` · `Implemented` · `Verified` · `Done (pre-existing)` · `Needs re-verify` · `PARTIAL` · `FAIL` · `Blocked` · `Owner-UAT` · `N/A`. `Owner-UAT` marks a row only the owner can close, by following the UsageGuide test plan; the verifier cannot reach it from this machine.
 
@@ -279,8 +288,8 @@ Deliver phase 2 of `docs/TechieRag-P2-BRD.md`: the agents package and repository
   - *Acceptance:* When a developer references `TechieRag.Local` and calls `UseLocalLlm()` in a MAUI app, then a provider with the platform default model answers a prompt.
 
 <a id="d-req-rag-058"></a>
-- **REQ-RAG-058** — F-LOCAL-LLM: one public provider over an internal `ILocalLlmRuntime` with one implementation per platform per `DECISIONS.md`; identical behaviour everywhere. *BRD:* BRD-97. *Phase 2.*
-  - *Acceptance:* When the conformance suite runs on each platform that has a runtime, then every test passes and the app cannot observe which runtime is in use.
+- **REQ-RAG-058** — F-LOCAL-LLM: one public provider over an internal `ILocalLlmRuntime` with two engines carried in the package: ONNX Runtime GenAI for ONNX models (the four built-in models and the platform defaults, unchanged) and llama.cpp for GGUF text models, built from a pinned source archive into the package's native library; the engine is chosen inside the package from the requested model; Metal on supported Apple devices, the graphics processor elsewhere when supported, the processor otherwise; identical behaviour on both engines. *BRD:* BRD-97. *Phase 2.*
+  - *Acceptance:* When the conformance suite runs on ONNX and GGUF models and a clean consumer loads the packed GGUF engine, then all pass with no separate installation.
 
 <a id="d-req-rag-059"></a>
 - **REQ-RAG-059** — F-LOCAL-LLM: the provider fully implements `ILlmProvider` including typed streaming, applies the chat template, honours every option and cancellation, refuses an over-long prompt. *BRD:* BRD-98. *Phase 2.*
@@ -505,7 +514,41 @@ Deliver phase 2 of `docs/TechieRag-P2-BRD.md`: the agents package and repository
 - **REQ-RAG-113** — The Ollama provider shall send `options.num_ctx` when a context size is configured (`LlmConfig.MaxContextTokens`, now nullable and unset by default, or the `contextTokens` argument of `LlmProviderFactory.Create` / `CreateForModel`); with none configured no `num_ctx` is sent, so Ollama keeps its own default *(added 2026-10-04; closes Lekhak feedback TR-RAG-003)*. *BRD:* BRD-172. *Phase 2.*
   - *Acceptance:* When a developer creates an Ollama provider with context size 32768, then each request carries `options.num_ctx: 32768`.
 
+<a id="d-req-rag-192"></a>
+- **REQ-RAG-192** — A developer can run a small GGUF text model by naming its Hugging Face repository, a pinned revision and one GGUF file. The model's terms are accepted before the download; the size is reported before the first byte, progress is reported, an interrupted download resumes, and the file is checked by SHA-256, in the existing model folder *(F-LOCAL-LLM; added 2026-12-29, owner 2026-12-01)*. *BRD:* BRD-282
+  - *Acceptance:* When a developer names a pinned GGUF file and the host accepts its terms, then the size shows first, progress is reported, a restart resumes and SHA-256 is checked.
 
+<a id="d-req-rag-193"></a>
+- **REQ-RAG-193** — A developer can load a LoRA adapter in GGUF format on a GGUF base model, named the same way (repository, pinned revision, one file), with its own terms, download and SHA-256 check *(F-LOCAL-LLM; added 2026-12-29, owner 2026-12-01)*. *BRD:* BRD-283
+  - *Acceptance:* When a developer adds a matching LoRA adapter to a GGUF base model, then it downloads after its terms, loads, and changes the answer to the same prompt.
+
+<a id="d-req-rag-194"></a>
+- **REQ-RAG-194** — The GGUF engine shall be proven on macOS on the Mac mini (Apple M5 Pro): load time, tokens per second, peak memory, one chat answer and one retrieval answer recorded with device and date *(F-LOCAL-LLM; added 2026-12-29)*. *BRD:* BRD-284
+  - *Acceptance:* When the GGUF proof runs on the Mac mini under macOS, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+
+<a id="d-req-rag-195"></a>
+- **REQ-RAG-195** — The GGUF engine shall be proven inside a Mac Catalyst app on the Mac mini, with the same five figures, when its library builds for Mac Catalyst *(F-LOCAL-LLM; added 2026-12-29)*. *BRD:* BRD-285
+  - *Acceptance:* When the GGUF proof runs inside a Mac Catalyst app on the Mac mini, then load time, tokens per second, peak memory, a chat and a retrieval answer are recorded.
+
+<a id="d-req-rag-196"></a>
+- **REQ-RAG-196** — The GGUF engine shall be proven on a Windows laptop, using its graphics processor when supported and the processor otherwise, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)*. *BRD:* BRD-286
+  - *Acceptance:* When the GGUF proof runs on the Windows laptop, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+
+<a id="d-req-rag-197"></a>
+- **REQ-RAG-197** — The GGUF engine shall be proven on an iPhone, using Metal, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)*. *BRD:* BRD-287
+  - *Acceptance:* When the GGUF proof runs on the iPhone, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+
+<a id="d-req-rag-198"></a>
+- **REQ-RAG-198** — The GGUF engine shall be proven on an iPad Air, using Metal, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)*. *BRD:* BRD-288
+  - *Acceptance:* When the GGUF proof runs on the iPad Air, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+
+<a id="d-req-rag-199"></a>
+- **REQ-RAG-199** — The GGUF engine shall be proven on an Android phone, using its graphics processor when supported and the processor otherwise, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)*. *BRD:* BRD-289
+  - *Acceptance:* When the GGUF proof runs on the Android phone, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+
+<a id="d-req-rag-200"></a>
+- **REQ-RAG-200** — The GGUF engine shall be proven on the MacBook (Apple M4 Max) under macOS, using Metal, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)*. *BRD:* BRD-290
+  - *Acceptance:* When the GGUF proof runs on the MacBook under macOS, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
 
 ## Packaging and publishing
 

@@ -73,7 +73,7 @@ public sealed class LocalLlmProvider : ILlmProvider, IMultimodalLlmProvider, IDi
     /// from a model that does not read them or on a phone.
     /// </exception>
     public LocalLlmProvider(LocalLlmOptions? options = null, ILogger<LocalLlmProvider>? logger = null)
-        : this(options ?? new LocalLlmOptions(), logger, LocalRuntimeSelector.ForCurrentPlatform(),
+        : this(options ?? new LocalLlmOptions(), logger, LocalRuntimeSelector.For(options?.Model),
             MemoryGate.ForThisDevice, LocalModelStore.Shared, LocalModel.IsPhonePlatform)
     {
     }
@@ -253,6 +253,11 @@ public sealed class LocalLlmProvider : ILlmProvider, IMultimodalLlmProvider, IDi
             }
 
             await store.PrepareAsync(Model, cancellationToken).ConfigureAwait(false);
+            foreach (var adapter in Model.Adapters)
+            {
+                await store.PrepareAsync(adapter.Model, cancellationToken).ConfigureAwait(false);
+            }
+
             var (resolvedRuntime, variant, directory) = Resolve();
             if (variant is { RequiresGpu: true } && !resolvedRuntime.RunsGpuModels)
             {
@@ -279,7 +284,18 @@ public sealed class LocalLlmProvider : ILlmProvider, IMultimodalLlmProvider, IDi
                 await store.EnsureAsync(Model, variant, directory, options, mirror, cancellationToken).ConfigureAwait(false);
             }
 
-            var weightBytes = variant?.DownloadBytes ?? LocalModel.FolderBytes(directory);
+            // REQ-RAG-193 / BRD-283: each LoRA adapter has its own terms, download and SHA-256 check, after the base model's.
+            long adapterBytes = 0;
+            foreach (var adapter in Model.Adapters)
+            {
+                var adapterVariant = adapter.Model.FindVariant(LocalModelFormat.Gguf)
+                    ?? throw new InvalidOperationException($"The LoRA adapter '{adapter.Model.Id}' is not a GGUF file.");
+                await store.EnsureAsync(adapter.Model, adapterVariant, adapter.Model.GetDirectory(adapterVariant), options, null, cancellationToken, isAdapter: true)
+                    .ConfigureAwait(false);
+                adapterBytes += adapterVariant.DownloadBytes;
+            }
+
+            var weightBytes = (variant?.DownloadBytes ?? LocalModel.FolderBytes(directory)) + adapterBytes;
             var required = Model.EstimateMemoryBytes(weightBytes, ContextSize);
             var available = memoryGate.Ensure(Model.Id, required);
             logger.LogInformation(

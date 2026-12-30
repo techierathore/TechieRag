@@ -43,6 +43,12 @@ internal sealed partial record HuggingFaceModelSource
     /// <summary>Gets the model's id: the repository, then the folder when there is one.</summary>
     public string Id => Folder.Length == 0 ? Repository : Repository + "/" + Folder;
 
+    /// <summary>Gets whether the name is one GGUF file, which runs on llama.cpp (REQ-RAG-192 / BRD-282).</summary>
+    public bool IsGguf => Folder.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Gets the GGUF file's name without its folders; empty when the name is not a GGUF file.</summary>
+    public string GgufFileName => IsGguf ? Folder[(Folder.LastIndexOf('/') + 1)..] : string.Empty;
+
     /// <summary>Gets whether the version is a full 40-character commit id, which needs no resolving.</summary>
     public bool IsExactCommit => Version is not null && CommitPattern().IsMatch(Version);
 

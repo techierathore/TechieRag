@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout no-toc">
   <main>
     <h1>TechieRag — Business Requirements — Phase 3: Consumer feedback from Sevak</h1>
-    <div class="subtitle">Rendered 2026-12-26 &middot; source <code>TechieRag-P3-BRD.md</code></div>
+    <div class="subtitle">Rendered 2026-12-29 &middot; source <code>TechieRag-P3-BRD.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -131,6 +131,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li class="h3"><a href="#llm-streaming">LLM streaming</a></li>
         <li class="h3"><a href="#mail-actions">Mail actions</a></li>
         <li class="h3"><a href="#picture-and-video-models">Picture and video models</a></li>
+        <li class="h3"><a href="#terminal-sessions">Terminal sessions</a></li>
         <li><a href="#development-status">5. Development status</a></li>
         <li><a href="#where-the-rest-lives">6. Where the rest lives</a></li>
       </ol>
@@ -147,7 +148,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </tbody>
 </table>
 <h2 id="summary"><a id="1-summary"></a>1. Summary<a class="anchor-link" href="#summary">#</a></h2>
-<p>Phase 3 takes the Sevak-reported defects still unfixed on 2026-10-06, each checked against the source that day. They sit in their own phase so that phase 2, waiting for UAT, is not reopened past the 100-item limit. The items make workspaces testable and faster, make connector runs survive a cancel, let re-syncs replace a document, report what the mail parser drops, stop duplicate tool definitions, answer two flow-builder questions, and give an app that names no database folder a stable per-app location without moving existing data. Ids run on from phase 2: BRD-174 to BRD-193. Added later: BRD-185 (fit check), BRD-186 and 187 (Lekhak), BRD-188 (Chatur), BRD-189 (Sevak), BRD-190 to 193 (routes, from Lekhak's page), BRD-194 (Lekhak, provider error text), BRD-195 and 196 (Chatur, thinking text), BRD-197 to 202 (owner, thinking text for every provider), BRD-203 to 209 (owner, local picture reading), BRD-210 to BRD-213 (owner, 2026-11-07: what Sevak's assistant phases need: PostgreSQL end to end, the host-data skill, image generation), BRD-214 and 215 (owner, 2026-11-08: openai-compatible and Azure OpenAI image routes), BRD-242 to BRD-248 (owner, 2026-12-25: the media package as an interface with implementations chosen by a factory). Each item names the entry it answers.</p>
+<p>Phase 3 takes the Sevak-reported defects still unfixed on 2026-10-06, each checked against the source that day. Their own phase keeps phase 2, waiting for UAT, closed and under 100 items. The items make workspaces testable and faster, make connector runs survive a cancel, let re-syncs replace a document, report what the mail parser drops, stop duplicate tool definitions, answer two flow-builder questions, and give an app that names no database folder a stable per-app location without moving existing data. Ids run on from phase 2: BRD-174 to BRD-193. Added later: BRD-185 (fit check), BRD-186 and 187 (Lekhak), BRD-188 (Chatur), BRD-189 (Sevak), BRD-190 to 193 (routes, from Lekhak's page), BRD-194 (Lekhak, provider error text), BRD-195 and 196 (Chatur, thinking text), BRD-197 to 202 (owner, thinking text for every provider), BRD-203 to 209 (owner, local picture reading), BRD-210 to BRD-213 (owner, 2026-11-07: what Sevak's assistant phases need: PostgreSQL end to end, the host-data skill, image generation), BRD-214 and 215 (owner, 2026-11-08: openai-compatible and Azure OpenAI image routes), BRD-242 to BRD-248 (owner, 2026-12-25: the media package as an interface with implementations chosen by a factory), BRD-291 to 302 (owner, 2026-12-29; from 292: terminals). Each item names the entry it answers.</p>
 <h2 id="screens-and-flow"><a id="2-screens-and-flow"></a>2. Screens and flow<a class="anchor-link" href="#screens-and-flow">#</a></h2>
 <p>Each row is a public surface this phase extends; the Route column names its entry point. No mockups exist for a library.</p>
 <table>
@@ -170,6 +171,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <tr><td>LLM streaming</td><td><code>ChatStreamEventsAsync</code>, <code>LlmStreamEvent</code>, <code>LlmResponse</code></td><td>Agent builder</td><td>— (library, no mockup)</td><td>finish reason, output limit reached, incomplete tool call</td></tr>
 <tr><td>Mail actions</td><td><code>MimeParser</code>, <code>ParsedMailMessage</code>, <code>ImapMailActions</code>, <code>MailActionResult</code></td><td>App developer</td><td>— (library, no mockup)</td><td>HTML, new UID, new UIDVALIDITY</td></tr>
 <tr><td>Picture and video models</td><td><code>MediaGenerator</code>, <code>PictureRequest</code>, <code>VideoRequest</code>, <code>MediaProgress</code>, <code>MediaResult</code>, <code>IMediaGenerator</code>, <code>MediaGeneratorFactory</code>, one input type per kind of work (package <code>TechieRag.Media</code>)</td><td>App developer</td><td>— (library, no mockup)</td><td>prompt, pictures, voice samples, seconds, output file, progress, Hugging Face key, route, generator description</td></tr>
+<tr><td>Terminal sessions</td><td><code>TerminalHost</code>, <code>TerminalSession</code>, <code>TerminalToolHandler</code>, <code>ITerminalAuthorizer</code>, <code>TerminalScope</code> (package <code>TechieRag.Terminals</code>)</td><td>Agent builder</td><td>— (library, no mockup)</td><td>program, arguments, folder, size, session id, state, exit code, screen, cursor, keys, account, workspace</td></tr>
 </tbody>
 </table>
 <p><strong>Primary journey:</strong></p>
@@ -535,6 +537,12 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </li>
 </ul>
 </li>
+<li><strong>BRD-291</strong> — Before any download, TechieRag shall tell an app where a media model's files stand: for each required file its name, its size, whether it is present in the model folder and the bytes still needed, plus the total bytes still needed. Only the file list is fetched from Hugging Face, never a file's content. A file whose size matches is reported as present, which is not a verified check: the SHA-256 check stays in the download of BRD-237, unchanged. This is the file query that options A and B of Decision 9 share; how small files are checked stays the owner's choice there <em>(added 2026-12-29, owner; TrStudio, Decision 9)</em> <em>Screen:</em> Picture and video models
+<ul>
+<li><em>Acceptance:</em> When a developer asks for file status on Picture and video models with files complete, missing and partial, then each shows size, presence and bytes needed; nothing downloads.
+</li>
+</ul>
+</li>
 <li><strong>BRD-238</strong> — The picture and video engines shall be carried as source inside TechieRag and built into native libraries by the package's own build, never started as a separate program; their origin, version and licence shall be recorded in the Architecture <em>(owner, 2026-12-24)</em> <em>Screen:</em> Picture and video models
 <ul>
 <li><em>Acceptance:</em> When a developer builds TechieRag.Media on a Mac, then both native libraries are built and copied beside the app.
@@ -605,9 +613,79 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </ul>
 </li>
 </ul>
+<h3 id="terminal-sessions">Terminal sessions<a class="anchor-link" href="#terminal-sessions">#</a></h3>
+<p>The owner, 2026-12-29: a separate terminal window controlled from chat in Chatur and Sevak, to run a program such as codex, see whether it is still running, read its messages and answer. This phase builds the shared package <code>TechieRag.Terminals</code> only; each app adds its own visible window, chat wiring and approval screens in its own run. No Codex App Server integration in this version.</p>
+<ul>
+<li><strong>BRD-292</strong> — <code>TechieRag.Terminals</code> shall be a NuGet package of its own that exposes its tools through the core <code>IToolHandler</code> contract; <code>TechieRag</code> and <code>TechieRag.Agents</code> shall gain no terminal or desktop dependency <em>(owner, 2026-12-29)</em> <em>Screen:</em> Terminal sessions
+<ul>
+<li><em>Acceptance:</em> When a developer packs TechieRag.Terminals on Terminal sessions, then it references only the core package, and neither TechieRag nor TechieRag.Agents references terminal code.
+</li>
+</ul>
+</li>
+<li><strong>BRD-293</strong> — From inside a Mac Catalyst app, the package shall launch an interactive program with a controlling pseudoterminal, the program and each argument passed separately, and receive its output and send it input. A macOS console test alone does not prove this <em>(owner, 2026-12-29)</em> <em>Screen:</em> Terminal sessions
+<ul>
+<li><em>Acceptance:</em> When the Catalyst proof app opens the test program on Terminal sessions, then the program's own terminal is the pseudoterminal, its output arrives and the input sent reaches it.
+</li>
+</ul>
+</li>
+<li><strong>BRD-294</strong> — On Windows the same interface shall run on ConPTY, reading the output to the end while the session shuts down so that closing never hangs; it is checked on the Windows laptop <em>(owner, 2026-12-29)</em> <em>Screen:</em> Terminal sessions
+<ul>
+<li><em>Acceptance:</em> When the proof runs on the Windows laptop on Terminal sessions, then a program opens on ConPTY, answers input and closes without hanging.
+</li>
+</ul>
+</li>
+<li><strong>BRD-295</strong> — The host shall keep sessions across chat turns, each with a unique id apart from its name, and record its program, arguments, working folder, size, process id, start time, last output time and state. The state tells a live session, the end of the launched process with its exit code, a failure to start and a closed session apart; a shell outlives the commands typed into it; only an exit code actually observed is reported; several sessions run at once <em>(owner, 2026-12-29)</em> <em>Screen:</em> Terminal sessions
+<ul>
+<li><em>Acceptance:</em> When one of two sessions exits 3 on Terminal sessions, then the list shows it ended with 3 beside a live one; a missing program fails without exit code.
+</li>
+</ul>
+</li>
+<li><strong>BRD-296</strong> — Terminal bytes shall stream to the host's local window, never to the model. The package shall keep a bounded, numbered history read from a cursor, reporting when the cursor fell out of it, and shall interpret terminal controls to rebuild the current screen: cursor moves, overwritten text, UTF-8 characters split across reads and the alternate screen. Chat gets plain text only <em>(owner, 2026-12-29)</em> <em>Screen:</em> Terminal sessions
+<ul>
+<li><em>Acceptance:</em> When the test program redraws a full screen on Terminal sessions, then a read returns the final screen as plain text; a cursor older than the history reports the loss.
+</li>
+</ul>
+</li>
+<li><strong>BRD-297</strong> — A session shall take text, Return, the arrow keys, Escape and Ctrl+C, and shall resize. Interrupting is separate from closing; closing ends only the owned session and its children; resources are released on exit, cancellation and failure; the last output and the exit result stay for a final read <em>(owner, 2026-12-29)</em> <em>Screen:</em> Terminal sessions
+<ul>
+<li><em>Acceptance:</em> When a session is resized, interrupted, closed with a child running on Terminal sessions, then it sees the size, survives interrupts, ends with only its child, keeping screen and result.
+</li>
+</ul>
+</li>
+<li><strong>BRD-298</strong> — The host shall be told of new output, of the end of the program and of a possible request for input: a prompt on the screen is evidence of a possible wait, silence alone proves nothing, and the lines concerned are handed over for the owner. A wait shall end on exit, on new output or on a given text, with a time limit; cancelling a wait leaves the session alive <em>(owner, 2026-12-29)</em> <em>Screen:</em> Terminal sessions
+<ul>
+<li><em>Acceptance:</em> When the test program prompts without a newline on Terminal sessions, then the host gets the prompt line, a wait for it ends, a cancelled wait leaves the session live.
+</li>
+</ul>
+</li>
+<li><strong>BRD-299</strong> — The package shall expose <code>terminal_open</code>, <code>terminal_list</code>, <code>terminal_read</code>, <code>terminal_type</code>, <code>terminal_wait</code>, <code>terminal_interrupt</code> and <code>terminal_close</code>. The host supplies the account and the project or workspace, never the model; a host lists, reads and controls only the sessions it opened in that scope; nothing attaches by process id or window title <em>(owner, 2026-12-29)</em> <em>Screen:</em> Terminal sessions
+<ul>
+<li><em>Acceptance:</em> When a fake caller drives the seven tools on Terminal sessions, then each works in its own scope, and a session id from another account is refused as unknown.
+</li>
+</ul>
+</li>
+<li><strong>BRD-300</strong> — The tools shall be off by default, and every operation shall be approved through the host before it acts: a launch shows the exact program, arguments and folder; input shows the exact text or keys. A working folder is not a sandbox. Host restrictions hold inside an interactive shell; output is untrusted data; the agent never grants a permission or answers a password prompt; when the owner types or the prompt changes, pending agent input is dropped and needs fresh approval <em>(owner, 2026-12-29)</em> <em>Screen:</em> Terminal sessions
+<ul>
+<li><em>Acceptance:</em> When an agent types on Terminal sessions after owner typing, a prompt change, or a password or permission prompt, then nothing is sent; approval or the owner is needed again.
+</li>
+</ul>
+</li>
+<li><strong>BRD-301</strong> — Secrets shall be filtered from every result bound for the model and from logs, and raw terminal bytes shall never reach the model <em>(owner, 2026-12-29)</em> <em>Screen:</em> Terminal sessions
+<ul>
+<li><em>Acceptance:</em> When the test program prints an API key and a password on Terminal sessions, then every tool result and log line shows them masked.
+</li>
+</ul>
+</li>
+<li><strong>BRD-302</strong> — The locally packed package shall be proven from a clean Mac Catalyst test app in this repository, with a deterministic interactive test program: a known exit code, a prompt without a newline and its answer, live output, a full-screen redraw, resize, interruption, close with a child running, two sessions at once, access denied across accounts, secret filtering and the owner taking over; the tools are tested with a fake caller. The package and the packages it needs stay in a project-local ignored feed for the Chatur and Sevak runs. If codex is installed, its first screen is checked in an isolated test profile without the owner's account, settings or a model call, and reported apart <em>(owner, 2026-12-29)</em> <em>Screen:</em> Terminal sessions
+<ul>
+<li><em>Acceptance:</em> When the Catalyst proof app built from the local feed runs on Terminal sessions, then all eleven checks pass and their evidence is kept.
+</li>
+</ul>
+</li>
+</ul>
 <h2 id="development-status"><a id="5-development-status"></a>5. Development status<a class="anchor-link" href="#development-status">#</a></h2>
 <p>Written by the status gate after every build, verify and handoff; not by hand.</p>
-<p><strong>Snapshot as of 2026-12-26.</strong> Live per-requirement status: <code>PROJECT-STATUS.md</code> and the Requirements Status table in <code>docs/TechieRag-P3-Checklist.md</code>.</p>
+<p><strong>Snapshot as of 2026-12-29.</strong> Live per-requirement status: <code>PROJECT-STATUS.md</code> and the Requirements Status table in <code>docs/TechieRag-P3-Checklist.md</code>.</p>
 <table>
 <thead><tr><th>Screen</th><th>Requirements</th><th>Verified</th><th>Open</th><th>Status</th></tr></thead>
 <tbody>
@@ -621,7 +699,8 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <tr><td>Image generation (<code>IImageGenerationProvider</code>, <code>GenerateImageAsync</code>)</td><td>3</td><td>2</td><td>1</td><td>Partial</td></tr>
 <tr><td>Built-in model JSON</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
 <tr><td>Mail actions</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
-<tr><td>Picture and video models (<code>MediaGenerator</code>, <code>PictureRequest</code>, <code>VideoRequest</code>, <code>MediaProgress</code>, <code>MediaResult</code>, package <code>TechieRag.Media</code>)</td><td>14</td><td>10</td><td>4</td><td>Partial</td></tr>
+<tr><td>Picture and video models (<code>MediaGenerator</code>, <code>PictureRequest</code>, <code>VideoRequest</code>, <code>MediaProgress</code>, <code>MediaResult</code>, package <code>TechieRag.Media</code>)</td><td>15</td><td>11</td><td>4</td><td>Partial</td></tr>
+<tr><td>Terminal sessions (<code>TerminalHost</code>, <code>TerminalSession</code>, <code>TerminalToolHandler</code>, <code>ITerminalAuthorizer</code>, <code>TerminalScope</code> (package <code>TechieRag.Terminals</code>)`)</td><td>11</td><td>10</td><td>1</td><td>Partial</td></tr>
 </tbody>
 </table>
 <h2 id="where-the-rest-lives"><a id="6-where-the-rest-lives"></a>6. Where the rest lives<a class="anchor-link" href="#where-the-rest-lives">#</a></h2>

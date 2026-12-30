@@ -51,6 +51,7 @@ both workflows:
 - **`TechieRag.Embedded`** — `src/TechieRag.Embedded/TechieRag.Embedded.csproj` (targets `net10.0`)
 - **`TechieRag.Telemetry`** — `src/TechieRag.Telemetry/TechieRag.Telemetry.csproj` (targets `net10.0;net8.0`; REQ-FN-065, added 2026-09-24)
 - **`TechieRag.Agents`** — `src/TechieRag.Agents/TechieRag.Agents.csproj` (REQ-FN-005, added 2026-09-24)
+- **`TechieRag.Terminals`** — `src/TechieRag.Terminals/TechieRag.Terminals.csproj` (targets `net10.0`; managed only, packed on Ubuntu; REQ-FN-073, added 2026-12-29)
 
 The three satellites depend on `TechieRag`, so all four are pushed in the same run and always share a
 version number (`publish-nuget.yml` checks every one in `Determine version` and `Confirm packed
@@ -316,16 +317,19 @@ Checklist on the nuget.org listing page:
 
 ## 6. Troubleshooting
 
-**A push to main or a tag: "TechieRag.Media not published" (REQ-FN-072).** `TechieRag.Media` is built
-on a GitHub Mac (`macos-26`), the seven other packages on Ubuntu. GitHub is sometimes short of Macs and
+**A push to main or a tag: "TechieRag.Media and TechieRag.Local not published" (REQ-FN-072, REQ-RAG-058).**
+`TechieRag.Media` and `TechieRag.Local` (its GGUF engine is built only on a Mac) are built on a GitHub Mac
+(`macos-26`), the seven other packages on Ubuntu. The package check after the Mac job's pack fails when a
+`TechieRag.Local` package lacks `runtimes/osx-arm64/native/libtechierag_llama.dylib` or
+`runtimes/maccatalyst-arm64/native/libtechierag_llama.dylib`. GitHub is sometimes short of Macs and
 cancels a job that waits 15 minutes for one ("The job was not acquired by Runner of type hosted"; run
 51622599539, 24 Dec 2026). Since that run:
 
 - `publish-github` publishes the seven Ubuntu packages whatever happened to the Mac job, then fails the
-  run with a note naming why `TechieRag.Media` is missing.
+  run with a note naming why `TechieRag.Media` and `TechieRag.Local` are missing.
 - `.github/workflows/retry-mac-jobs.yml` sees a run of the publish or Probe workflow, after a push, that
   ended with a job GitHub gave no machine. It waits five minutes and re-runs that run's failed jobs, up
-  to three times. The try that gets a Mac publishes `TechieRag.Media` at the same version. After the
+  to three times. The try that gets a Mac publishes both at the same version. After the
   third try it writes "No Mac machine after 4 tries" on its own run page; then press **Re-run failed
   jobs** on the publish run when GitHub has Macs again. A job that ran and failed is never retried.
 - While the native build runs, its Build step prints a line every two minutes with the picture

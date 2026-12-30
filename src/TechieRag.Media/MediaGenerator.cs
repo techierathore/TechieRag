@@ -69,6 +69,22 @@ public sealed class MediaGenerator
         return downloader.DownloadAsync(model, GetModelDirectory(model), progress, cancellationToken);
     }
 
+    /// <summary>
+    /// REQ-RAG-201 / BRD-291: tells what a model still needs before <see cref="EnsureModelAsync"/> runs: each required
+    /// file with its size, whether it is present, partly downloaded or missing, the bytes it still needs, and the total
+    /// a download would still fetch. Only Hugging Face's file list is requested; no model file is downloaded.
+    /// </summary>
+    /// <param name="model">The model.</param>
+    /// <param name="cancellationToken">Cancels the listing.</param>
+    /// <returns>The model's file status. Present means present at the listed size, not verified: SHA-256 is checked
+    /// by <see cref="EnsureModelAsync"/> when a file downloads.</returns>
+    /// <exception cref="HttpRequestException">Hugging Face refused the listing (a gated model needs a token).</exception>
+    public Task<MediaModelStatus> GetModelStatusAsync(MediaModel model, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return downloader.GetStatusAsync(model, GetModelDirectory(model), cancellationToken);
+    }
+
     /// <summary>Makes one picture from a line of text and writes it as PNG.</summary>
     /// <param name="request">What to make.</param>
     /// <param name="progress">Receives download and sampling reports; may be <see langword="null"/>.</param>

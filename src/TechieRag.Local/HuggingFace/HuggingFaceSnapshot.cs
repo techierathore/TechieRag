@@ -39,7 +39,8 @@ internal sealed record HuggingFaceSnapshot(
     /// </summary>
     /// <param name="folderName">The folder under the model root.</param>
     /// <returns>The variant.</returns>
-    public LocalModelVariant ToVariant(string folderName) => new(LocalModelFormat.OnnxGenAi, folderName, BaseUrl, Files);
+    public LocalModelVariant ToVariant(string folderName) =>
+        new(Folder.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase) ? LocalModelFormat.Gguf : LocalModelFormat.OnnxGenAi, folderName, BaseUrl, Files);
 
     /// <summary>Writes the manifest into a folder, creating the folder.</summary>
     /// <param name="directory">The model folder.</param>
