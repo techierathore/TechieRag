@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag v3 - AI Agent Reference Guide</h1>
-    <div class="sub">Last rendered: 2026-12-26</div>
+    <div class="sub">Last rendered: 2026-12-30</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#overview">Overview</a></li>
@@ -223,7 +223,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag v3 - AI Agent Reference Guide</h1>
-    <div class="subtitle">Rendered 2026-12-26 &middot; source <code>TechieRag-AI-Reference.md</code></div>
+    <div class="subtitle">Rendered 2026-12-30 &middot; source <code>TechieRag-AI-Reference.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -1884,7 +1884,7 @@ var azure = ImageGenerationProviderFactory.CreateForModel("azure-openai/hero-ima
 <p>A bare model name resolves when it names one service: <code>gpt-image-*</code> and <code>dall-e-*</code> are OpenAI, <code>gemini-*</code> is Gemini. A size the model does not make throws <code>ArgumentException</code> before any request, and a refusal throws <code>LlmHttpException</code>. The key is held in memory and sent only in a header (<code>Authorization</code>, or <code>x-goog-api-key</code> for Gemini). It is never put in a URL, a log or a file. Options: <code>Model</code>, <code>Quality</code> (OpenAI, Venice), <code>NegativePrompt</code> and <code>Seed</code> (Venice), <code>Timeout</code> (default 120 s).</p>
 <hr>
 <h2 id="additions"><a id="130-additions"></a>1.3.0 Additions<a class="anchor-link" href="#additions">#</a></h2>
-<p>Seven packages ship together at one version from 1.3.0: TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Agents, TechieRag.Local, and the new TechieRag.PgVector and TechieRag.Qdrant.</p>
+<p>Nine packages ship together at one version: TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Agents, TechieRag.Local, TechieRag.PgVector, TechieRag.Qdrant, TechieRag.Media and TechieRag.Terminals. TechieRag.PgVector and TechieRag.Qdrant came with 1.3.0, TechieRag.Media and TechieRag.Terminals after it.</p>
 <h3 id="postgresql-and-qdrant-are-packages-of-their-own-req-rag-168">PostgreSQL and Qdrant are packages of their own (REQ-RAG-168)<a class="anchor-link" href="#postgresql-and-qdrant-are-packages-of-their-own-req-rag-168">#</a></h3>
 <p><strong>TrStudio TR-RAG-006.</strong> The core package no longer carries Npgsql, Pgvector, Qdrant.Client (and its three gRPC libraries) or Azure.AI.OpenAI, so an app that uses only SQLite ships none of them. Add <code>TechieRag.PgVector</code> for <code>UsePgVector</code>, <code>UsePostgres</code>, <code>WithPersistence(StoreProvider.Postgres)</code> and <code>PgVectorStore</code> / <code>PostgresConversationStore</code> / <code>PostgresWorkspaceStore</code> / <code>PostgresTokenUsageLog</code>; add <code>TechieRag.Qdrant</code> for <code>UseQdrant</code> and <code>QdrantStore</code>. Namespaces and builder calls are unchanged, so code compiles as before; the builder finds the package at build time. Without it, <code>Build()</code> throws <code>InvalidOperationException</code> naming the package to add. <code>AzureOpenAIEmbeddingProvider</code> now sends the same request over raw HTTP (<code>api-version</code> 2024-10-21, key in <code>api-key</code>); its constructor that took the SDK's <code>EmbeddingClient</code> is gone.</p>
 <pre><code class="language-csharp">// dotnet add package TechieRag.PgVector   (same version as TechieRag)

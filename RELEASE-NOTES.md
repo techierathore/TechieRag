@@ -1,6 +1,6 @@
 # TechieRag release notes
 
-Paste the section for a release into its GitHub Release when you publish it. All packages ship together at one version: five up to 1.2.0 (TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Local, TechieRag.Agents), seven from 1.3.0 (adding TechieRag.PgVector and TechieRag.Qdrant). The newest release is first.
+Paste the section for a release into its GitHub Release when you publish it. All packages ship together at one version: five up to 1.2.0 (TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Local, TechieRag.Agents), seven from 1.3.0 (adding TechieRag.PgVector and TechieRag.Qdrant), nine from the next release (adding TechieRag.Media and TechieRag.Terminals). The newest release is first.
 
 ## New in the next release
 
@@ -15,6 +15,9 @@ Paste the section for a release into its GitHub Release when you publish it. All
 
 - **Pictures and talking video made by TechieRag itself** (REQ-RAG-179 to REQ-RAG-184, owner 2026-12-24, for TrStudio). New project `TechieRag.Media`: `MediaGenerator.GeneratePictureAsync(PictureRequest)` writes a PNG (stable-diffusion.cpp, SD-Turbo by default) and `GenerateVideoAsync(VideoRequest)` writes a talking MP4 with sound from pictures, a line and voice samples (MiniMax H3 through antirez/h3.c). Both engines are carried as source and built by the project's own build; no ComfyUI and no separate model program. Model files download from Hugging Face into `<model root>/media/<model>`, signed in when a key is given. macOS on Apple Silicon. Packed to NuGet with the other packages, built on a macOS job (REQ-FN-072).
 - **One interface for every media model** (REQ-RAG-185 to REQ-RAG-191). `MediaGeneratorFactory.CreateForModel("sd-turbo" | "MiniMax-H3")` returns an `IMediaGenerator` that describes its model and makes a file from one input type per kind of work; an app registers its own with `Register`. `MediaGenerator` keeps its public surface. Requests the engine cannot take (unknown model, too many reference files, a voice outside 2 to 15 seconds, another platform) are now refused before any download, and cancelling a picture stops the engine at its next step.
+- **What a media model still needs, before any download** (REQ-RAG-201, for TrStudio). `MediaGenerator.GetModelStatusAsync(model)` lists each required file with its size, whether it is present, partly downloaded or missing, and the bytes still needed, plus the total. It fetches only the file list. "Present" means the size matches; the SHA-256 check stays in the download.
+- **GGUF text models in `TechieRag.Local`, on Apple silicon only** (REQ-RAG-058, REQ-RAG-192, REQ-RAG-193). `LocalModel.FromHuggingFace(repository, "model.gguf", revision)` runs one GGUF file on llama.cpp, with LoRA adapters through `WithAdapter`. The engine is in the package for macOS and Mac Catalyst on Apple silicon. It is not there yet for Windows, Linux, Android, iPhone or iPad; a GGUF model is refused there with a message, and ONNX models work as before.
+- **A terminal an assistant can use: new package `TechieRag.Terminals`** (REQ-FN-073, REQ-FN-074). It runs a program such as `codex` in a real terminal on macOS and Mac Catalyst and gives the model seven tools to read and type in it, through `IToolHandler`. Off by default; the host approves every operation. **The terminal on Windows is not finished** (REQ-FN-075): its code compiles but has never been run on a Windows machine, so do not rely on it there.
 
 ### Fixed
 

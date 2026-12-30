@@ -1,16 +1,16 @@
 ---
 project: TechieRag
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 current_phase: Phase 3 of 3 (Consumer feedback from Sevak) · Build — 4 not built, 64 of 70 verified, 1 not applicable
 last_verified_build: PASS
-last_verified_date: 2026-12-29
+last_verified_date: 2026-12-30
 ---
 
 # TechieRag — Status
 
 ## Where I am
 
-Phase 3 of 3 (Consumer feedback from Sevak). TechieRag.Terminals: seven reviews repaired the same day: one approval check for all agent input; output read step by step, so key text is hidden however output arrives; reopened rows Verified again on the Mac mini. The repacked package passed 12 of 12 checks inside Mac Catalyst. REQ-FN-075 (Windows ConPTY) is written but not run. Local feed: nupkg/terminals, eighth preview (Decision 11). Nothing is committed.
+Phase 3 of 3 (Consumer feedback from Sevak). The faults that kept pull request 28 red are repaired: the probe's iOS head links, the Ubuntu test passes, failed tests are named on the run page, the package count is nine, and the release notes name the three new things. REQ-FN-005, 056, 057 and 072 are Verified again. GitHub has not run these changes: the owner commits and pushes branch dev first.
 
 ## Next command to run
 
@@ -44,15 +44,17 @@ Why: 4 rows are not built yet: REQ-RAG-180, REQ-RAG-183, REQ-RAG-191, REQ-FN-075
 
 ## Known blockers
 
-- The next command selects REQ-RAG-180, 183 and 191. The owner held these back on 29 December: wait for the owner.
-- REQ-FN-075 needs the Windows laptop, which this run was not allowed to use.
-- Phase 2: REQ-RAG-058 stays Implemented: verify refuses Verified while its ONNX test skips; the owner decides, since the 2026-10-04 ONNX evidence stands.
-- Phase 2: REQ-RAG-196 to 200 (Windows, iPhone, iPad Air, Android, MacBook) are not run; only osx-arm64 and maccatalyst-arm64 libraries exist.
+- Pull request 28 waits for the owner's push of dev and a green GitHub run.
+- The GGUF library needs the build machine's macOS version or newer (27.3 here); not repaired.
+- REQ-RAG-180, 183 and 191: held back by the owner on 29 December.
+- REQ-FN-075 needs the Windows laptop.
+- Phase 2: REQ-RAG-058 stays Implemented while its ONNX test skips; the owner decides.
+- Phase 2: REQ-RAG-196 to 200 are not run; only osx-arm64 and maccatalyst-arm64 libraries exist.
 - REQ-RAG-190 is regraded in the next repair job.
 - The end check holds on the probe's `~/Library/Preferences` file: Decision 12.
 - An offline test launch has an empty model folder (Decision 13).
 - `.gitignore` lines 85–87 and `TechieRag.Media.local.props` are the owner's to remove.
-- Intermittent, cause not found: REQ-RAG-071; `DeletesWorkspaceAndMemberships` (failed once, passed alone).
+- Intermittent, cause not found: REQ-RAG-071; `DeletesWorkspaceAndMemberships`.
 - Version above tag v1.2.3: Decision 11.
 - REQ-RAG-155 waits on OpenAI and Gemini keys.
 
@@ -62,11 +64,11 @@ Last five passes; older passes live in `docs/metrics/gates.jsonl`.
 
 | Date | Phase | Result | Status table |
 |---|---|---|---|
-| 2026-12-29 | owner-findings third repair | 64/70 Verified, 1 N/A; 3 of 3 reopened rows Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-12-29 | owner-findings fourth repair | 64/70 Verified, 1 N/A; 2 of 2 reopened rows Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-12-29 | owner-findings fifth repair | 64/70 Verified, 1 N/A; 2 of 2 reopened rows Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-12-29 | owner-findings sixth repair | 64/70 Verified, 1 N/A; 2 of 2 reopened rows Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-12-29 | owner-findings seventh repair | 64/70 Verified, 1 N/A; 1 of 1 reopened row Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-30 | owner-findings, pull request 28 | 64/70 Verified, 1 N/A; 4 of 4 reopened rows Verified, 3 of them in phase 2 | docs/TechieRag-P3-Checklist.md#requirements-status |
 
 ## Library feedback summary
 
@@ -76,7 +78,7 @@ Last five passes; older passes live in `docs/metrics/gates.jsonl`.
 
 ## Standards compliance
 
-- Last check 2026-12-29: 0 findings, see the checklist Remarks.
+- Last check 2026-12-30: 0 findings, see the checklist Remarks.
 
 ## Deferred / future
 

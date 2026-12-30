@@ -98,6 +98,7 @@ jobs:
           dotnet build tests/TechieRag.Tests/TechieRag.Tests.csproj --configuration Release -p:Version=${{ steps.version.outputs.version }}
 
       - name: Run tests
+        id: tests
         # Blocking gate: test failures fail the build and prevent publish.
         # Only the library test project is built/tested — the sample (samples/TechieRagWeb)
         # cannot restore in CI (private TrBlazeUI feed), so never test the .slnx or globs.
@@ -105,7 +106,14 @@ jobs:
         # -p:Version. A `dotnet test` that builds rebuilds the net10.0 outputs of every project it
         # references WITHOUT the version, over the release build, and `pack --no-build` then packed
         # those 1.0.0.0 assemblies - 1.0.9 to 1.1.1 shipped that way.
-        run: dotnet test tests/TechieRag.Tests/TechieRag.Tests.csproj --configuration Release --no-build --verbosity normal
+        # shell: bash turns pipefail on, so tee cannot hide a failed run.
+        shell: bash
+        run: dotnet test tests/TechieRag.Tests/TechieRag.Tests.csproj --configuration Release --no-build --verbosity normal 2>&1 | tee "$RUNNER_TEMP/tests.log"
+
+      - name: Name the failed tests on the run page
+        # A failed test is named here, so it can be read without signing in; the job's log cannot.
+        if: failure() && steps.tests.outcome == 'failure'
+        run: bash .github/workflows/scripts/annotate-failed-tests.sh "$RUNNER_TEMP/tests.log"
 
       - name: Pack NuGet packages
         run: |
@@ -201,9 +209,17 @@ jobs:
           fi
 
       - name: Run tests
+        id: tests
         # --no-build for the same reason as the build job (TR-RAG-048 / REQ-FN-071). The live picture and clip
         # tests skip here: no model is in the runner's model folder.
-        run: dotnet test tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj --configuration Release --no-build --verbosity normal
+        # shell: bash turns pipefail on, so tee cannot hide a failed run.
+        shell: bash
+        run: dotnet test tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj --configuration Release --no-build --verbosity normal 2>&1 | tee "$RUNNER_TEMP/tests.log"
+
+      - name: Name the failed tests on the run page
+        # A failed test is named here, so it can be read without signing in; the job's log cannot.
+        if: failure() && steps.tests.outcome == 'failure'
+        run: bash .github/workflows/scripts/annotate-failed-tests.sh "$RUNNER_TEMP/tests.log"
 
       - name: Pack TechieRag.Media and TechieRag.Local
         run: |
@@ -224,7 +240,7 @@ jobs:
     needs: [build, build-media]
     runs-on: ubuntu-latest
     # Run on push to main/master or on tags, also allow manual trigger.
-    # always(): the six packages built on Ubuntu are published even when the Mac job got no machine or
+    # always(): the seven packages built on Ubuntu are published even when the Mac job got no machine or
     # failed (run 51622599539, 24 Dec 2026, published nothing because GitHub had no macos-26 for it). The last
     # step then fails the run and says why TechieRag.Media and TechieRag.Local are missing; retry-mac-jobs.yml
     # re-runs the Mac job and this one, and the try that gets a machine publishes both at the same version.
@@ -265,15 +281,15 @@ jobs:
           done
 
       - name: Say whether TechieRag.Media and TechieRag.Local were published
-        # The run is green only when all eight packages went out. Otherwise this names the reason on the run page.
+        # The run is green only when all nine packages went out. Otherwise this names the reason on the run page.
         env:
           MEDIA: ${{ needs.build-media.result }}
         run: |
           case "$MEDIA" in
-            success) echo "All eight packages published." ;;
-            cancelled) echo "::error title=TechieRag.Media and TechieRag.Local not published::The Mac job was cancelled: GitHub gave it no macos-26 machine within 15 minutes, or it passed its 60-minute limit (its Show where the native build stopped step says which). The other six packages were published. A job that got no machine is started again by retry-mac-jobs.yml."; exit 1 ;;
-            failure) echo "::error title=TechieRag.Media and TechieRag.Local not published::The Mac job failed; its run page notes name the step. The other six packages were published."; exit 1 ;;
-            *) echo "::error title=TechieRag.Media and TechieRag.Local not published::The Mac job did not run ($MEDIA). The other six packages were published."; exit 1 ;;
+            success) echo "All nine packages published." ;;
+            cancelled) echo "::error title=TechieRag.Media and TechieRag.Local not published::The Mac job was cancelled: GitHub gave it no macos-26 machine within 15 minutes, or it passed its 60-minute limit (its Show where the native build stopped step says which). The other seven packages were published. A job that got no machine is started again by retry-mac-jobs.yml."; exit 1 ;;
+            failure) echo "::error title=TechieRag.Media and TechieRag.Local not published::The Mac job failed; its run page notes name the step. The other seven packages were published."; exit 1 ;;
+            *) echo "::error title=TechieRag.Media and TechieRag.Local not published::The Mac job did not run ($MEDIA). The other seven packages were published."; exit 1 ;;
           esac
 
   # There is deliberately NO nuget.org job in this workflow (REQ-FN-067 / BRD-160, DECISIONS.md

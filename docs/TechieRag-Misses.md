@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | App | TechieRag |
-| Count | 70 logged: 6 open, 64 fixed, 0 will not fix |
+| Count | 75 logged: 6 open, 69 fixed, 0 will not fix |
 | Source | `docs/metrics/misses.jsonl`, one row per miss record. Rewritten by `tf-misses-md.sh` on every new record. Never edit it: a wrong row is corrected by a new record. |
-| Updated | 2026-12-26 |
+| Updated | 2026-12-30 |
 
 **Whose gap** answers the four questions of the miss protocol: **the app's spec** did not say it, so the checklist line is fixed; **the framework never said it**, so one requirement line and a check are added; **the check was too weak** (a review, or a script that did not fire), so the check is fixed; **said and ignored**, so the rule becomes a hook or is deleted. **not sorted** means the record predates the sort or nobody has answered yet; `bash .tfcore/utils/tf-emit.sh --amend <miss> sort <spec|unsaid|weak-check|ignored>` completes it.
 
@@ -20,10 +20,15 @@
 | MISS-TechieRag-20261107-01 (REQ-RAG-155) | 2026-11-07 by agent-review | not sorted | BRD-213 asks for PNG bytes of the asked size from all three services, but Gemini sizes images by aspect ratio and tier, so only 1024x1024 comes back exact. |
 | MISS-TechieRag-20260924-06 (REQ-RAG-016) | 2026-09-24 by agent-review | not sorted | The Agents proposal gives UseLmStudio a default endpoint before a required model, which C# cannot express, so both arguments are now required. |
 
-## Fixed (64)
+## Fixed (69)
 
 | Miss | Found | Closed | Whose gap | What went wrong |
 |---|---|---|---|---|
+| MISS-TechieRag-20261230-05 (REQ-FN-072) | 2026-12-30 by owner | 2026-12-30 by fix-issues | the check was too weak | The internal workflow says 'All eight packages published'; there are nine |
+| MISS-TechieRag-20261230-04 (REQ-FN-005) | 2026-12-30 by owner | 2026-12-30 by fix-issues | the check was too weak | A failed test in a publish workflow is not named on the run page; the log needs a sign-in |
+| MISS-TechieRag-20261230-03 (REQ-FN-056) | 2026-12-30 by owner | 2026-12-30 by fix-issues | the check was too weak | Build and Publish run 52748593993, Run tests on Ubuntu: LaunchFolderRefusesReuse fails, because a used launch folder is named by whichever file the disk lists first |
+| MISS-TechieRag-20261230-02 (REQ-FN-057) | 2026-12-30 by owner | 2026-12-30 by fix-issues | the check was too weak | Probe (four heads), run 52748593989: the iOS head does not link, libtechierag_llama.dylib built for macOS reaches the iPhone app; the Mac Catalyst app silently held the macOS library too |
+| MISS-TechieRag-20261230-01 (REQ-FN-073) | 2026-12-30 by owner | 2026-12-30 by log-miss | said and ignored | RELEASE-NOTES.md, New in the next release, does not name the GGUF engine, the list of installed media model files and TechieRag.Terminals |
 | MISS-TechieRag-20261226-05 (REQ-FN-057) | 2026-12-26 by owner | 2026-12-26 by triage-and-fix | the check was too weak | Second reviewer 14:07: run-android-emulator.sh lines 28-32 take the leave for the emulator, the network and the download, the model host and the network timeout from the process environment, and probe.yml grants them through env. Test WorkflowOptsInForTheEmulatorStep requires those variables. |
 | MISS-TechieRag-20261226-04 (REQ-FN-056) | 2026-12-26 by owner | 2026-12-26 by triage-and-fix | the check was too weak | Second reviewer 14:07: the test app reads its launch settings from the process environment (ProbeLaunch.cs lines 39-49: automatic run, local automatic run, leave to download; MainPage.cs line 156: launch folder; Android MainActivity line 25 only ever sets the flags to true), and its launch folder is |
 | MISS-TechieRag-20261226-03 (REQ-RAG-182) | 2026-12-26 by owner | 2026-12-26 by triage-and-fix | the check was too weak | Owner 26 Dec: TechieRag.Media.local.props names a cmake in swept temporary storage (tests/.artifacts/tools), the csproj import (line 41) lets TECHIERAG_CMAKE win over it, and the run appended .gitignore lines 85-87 to hide it; the setting must sit beside a kept copy under the already-ignored .verify |

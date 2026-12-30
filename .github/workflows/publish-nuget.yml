@@ -142,8 +142,16 @@ jobs:
           fi
 
       - name: Test
+        id: tests
         # The live picture and clip tests skip here: no model is in the runner's model folder.
-        run: dotnet test "$MEDIA_TEST_PROJECT" --configuration Release --no-build --verbosity normal
+        # shell: bash turns pipefail on, so tee cannot hide a failed run.
+        shell: bash
+        run: dotnet test "$MEDIA_TEST_PROJECT" --configuration Release --no-build --verbosity normal 2>&1 | tee "$RUNNER_TEMP/tests.log"
+
+      - name: Name the failed tests on the run page
+        # A failed test is named here, so it can be read without signing in; the job's log cannot.
+        if: failure() && steps.tests.outcome == 'failure'
+        run: bash .github/workflows/scripts/annotate-failed-tests.sh "$RUNNER_TEMP/tests.log"
 
       - name: Pack
         run: |
@@ -222,13 +230,21 @@ jobs:
           dotnet build "$TEST_PROJECT"     --configuration Release --no-restore -p:ContinuousIntegrationBuild=true -p:Version=${{ steps.version.outputs.version }}
 
       - name: Test
+        id: tests
         # Blocking gate: no green tests, no public release.
         # Only the library test project is built/tested. Since 2026-09-24 this repository holds the
         # library alone (the application, Sevak, has its own repository); keep testing the project,
         # not the .slnx or a glob, so a future sample or probe app never becomes a release gate.
         # --no-build (TR-RAG-048 / REQ-FN-071): a test run that builds would rebuild the referenced
         # net10.0 outputs with different global properties, over the assemblies Pack then ships.
-        run: dotnet test "$TEST_PROJECT" --configuration Release --no-build --verbosity normal
+        # shell: bash turns pipefail on, so tee cannot hide a failed run.
+        shell: bash
+        run: dotnet test "$TEST_PROJECT" --configuration Release --no-build --verbosity normal 2>&1 | tee "$RUNNER_TEMP/tests.log"
+
+      - name: Name the failed tests on the run page
+        # A failed test is named here, so it can be read without signing in; the job's log cannot.
+        if: failure() && steps.tests.outcome == 'failure'
+        run: bash .github/workflows/scripts/annotate-failed-tests.sh "$RUNNER_TEMP/tests.log"
 
       - name: Pack
         run: |

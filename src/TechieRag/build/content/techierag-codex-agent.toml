@@ -26,7 +26,7 @@ When a project installs the TechieRag NuGet package and builds, the following fi
 
 To force redeploy after a NuGet update: `dotnet build -t:TechieRagRedeployAgentFiles`
 
-## TechieRag Library (five packages: TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Local, TechieRag.Agents)
+## TechieRag Library (nine packages: TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Agents, TechieRag.Local, TechieRag.PgVector, TechieRag.Qdrant, TechieRag.Media, TechieRag.Terminals)
 
 - TechieRagBuilder fluent API (embedding, vector store, LLM, tools, reranker, persistence, resilience)
 - ITechieRag interface (IngestAsync, SearchAsync, AskAsync, ChatWithRagAsync, streaming variants, AskStreamWithSourcesAsync)

@@ -270,12 +270,14 @@ public sealed class ProbeLaunchFolder
     /// <returns>The claimed folder.</returns>
     private static ProbeLaunchFolder Claim(string full, string given)
     {
-        var existing = Directory.EnumerateFileSystemEntries(full).Select(System.IO.Path.GetFileName).FirstOrDefault();
-        if (existing is not null)
+        // Every name is read: a disk lists a folder in its own order (Linux ext4 by a hash that differs per disk),
+        // so the claim file need not come first.
+        var existing = Directory.EnumerateFileSystemEntries(full).Select(System.IO.Path.GetFileName).ToList();
+        if (existing.Count > 0)
         {
-            var detail = existing == ClaimFileName
+            var detail = existing.Contains(ClaimFileName)
                 ? $"{full} was already claimed by another launch"
-                : $"{full} is not empty (it holds {existing}); use a new empty folder";
+                : $"{full} is not empty (it holds {existing[0]}); use a new empty folder";
             throw new ProbeLaunchFolderException(ProbeLaunchRefusal.Shared, given, detail);
         }
 

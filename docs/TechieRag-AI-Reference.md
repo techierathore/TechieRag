@@ -1781,7 +1781,7 @@ A bare model name resolves when it names one service: `gpt-image-*` and `dall-e-
 
 ## 1.3.0 Additions
 
-Seven packages ship together at one version from 1.3.0: TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Agents, TechieRag.Local, and the new TechieRag.PgVector and TechieRag.Qdrant.
+Nine packages ship together at one version: TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Agents, TechieRag.Local, TechieRag.PgVector, TechieRag.Qdrant, TechieRag.Media and TechieRag.Terminals. TechieRag.PgVector and TechieRag.Qdrant came with 1.3.0, TechieRag.Media and TechieRag.Terminals after it.
 
 ### PostgreSQL and Qdrant are packages of their own (REQ-RAG-168)
 

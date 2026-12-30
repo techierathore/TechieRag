@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag — Status</h1>
-    <div class="sub">Last rendered: 2026-12-29</div>
+    <div class="sub">Last rendered: 2026-12-30</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#where-i-am">Where I am</a></li>
@@ -121,7 +121,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag — Status</h1>
-    <div class="subtitle">Rendered 2026-12-29 &middot; source <code>PROJECT-STATUS.md</code></div>
+    <div class="subtitle">Rendered 2026-12-30 &middot; source <code>PROJECT-STATUS.md</code></div>
     <div class="cta-next" style="padding:20px; background:var(--cta-bg); border:2px solid var(--accent); border-radius:10px; margin:20px 0;">
       <div style="font-size:11px; color:var(--muted); letter-spacing:.5px;">NEXT COMMAND TO RUN</div>
       <div style="font-family:var(--mono); font-size:18px; margin-top:6px;">/TechieFlow:agents:flow-master *build-phase TechieRag</div>
@@ -129,10 +129,10 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <table>
 <tbody>
 <tr><th>project</th><td>TechieRag</td></tr>
-<tr><th>last_updated</th><td>2026-12-29</td></tr>
+<tr><th>last_updated</th><td>2026-12-30</td></tr>
 <tr><th>current_phase</th><td>Phase 3 of 3 (Consumer feedback from Sevak) · Build — 4 not built, 64 of 70 verified, 1 not applicable</td></tr>
 <tr><th>last_verified_build</th><td>PASS</td></tr>
-<tr><th>last_verified_date</th><td>2026-12-29</td></tr>
+<tr><th>last_verified_date</th><td>2026-12-30</td></tr>
 </tbody>
 </table>
     <div class="toc-inline">
@@ -149,7 +149,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
       </ol>
     </div>
 <h2 id="where-i-am">Where I am<a class="anchor-link" href="#where-i-am">#</a></h2>
-<p>Phase 3 of 3 (Consumer feedback from Sevak). TechieRag.Terminals: seven reviews repaired the same day: one approval check for all agent input; output read step by step, so key text is hidden however output arrives; reopened rows Verified again on the Mac mini. The repacked package passed 12 of 12 checks inside Mac Catalyst. REQ-FN-075 (Windows ConPTY) is written but not run. Local feed: nupkg/terminals, eighth preview (Decision 11). Nothing is committed.</p>
+<p>Phase 3 of 3 (Consumer feedback from Sevak). The faults that kept pull request 28 red are repaired: the probe's iOS head links, the Ubuntu test passes, failed tests are named on the run page, the package count is nine, and the release notes name the three new things. REQ-FN-005, 056, 057 and 072 are Verified again. GitHub has not run these changes: the owner commits and pushes branch dev first.</p>
 <h2 id="next-command-to-run">Next command to run<a class="anchor-link" href="#next-command-to-run">#</a></h2>
 <p>Claude Code:</p>
 <pre><code>/TechieFlow:agents:flow-master *build-phase TechieRag</code></pre>
@@ -184,13 +184,17 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </ul>
 <h2 id="known-blockers">Known blockers<a class="anchor-link" href="#known-blockers">#</a></h2>
 <ul>
-<li>The next command selects REQ-RAG-180, 183 and 191. The owner held these back on 29 December: wait for the owner.
+<li>Pull request 28 waits for the owner's push of dev and a green GitHub run.
 </li>
-<li>REQ-FN-075 needs the Windows laptop, which this run was not allowed to use.
+<li>The GGUF library needs the build machine's macOS version or newer (27.3 here); not repaired.
 </li>
-<li>Phase 2: REQ-RAG-058 stays Implemented: verify refuses Verified while its ONNX test skips; the owner decides, since the 2026-10-04 ONNX evidence stands.
+<li>REQ-RAG-180, 183 and 191: held back by the owner on 29 December.
 </li>
-<li>Phase 2: REQ-RAG-196 to 200 (Windows, iPhone, iPad Air, Android, MacBook) are not run; only osx-arm64 and maccatalyst-arm64 libraries exist.
+<li>REQ-FN-075 needs the Windows laptop.
+</li>
+<li>Phase 2: REQ-RAG-058 stays Implemented while its ONNX test skips; the owner decides.
+</li>
+<li>Phase 2: REQ-RAG-196 to 200 are not run; only osx-arm64 and maccatalyst-arm64 libraries exist.
 </li>
 <li>REQ-RAG-190 is regraded in the next repair job.
 </li>
@@ -200,7 +204,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </li>
 <li><code>.gitignore</code> lines 85–87 and <code>TechieRag.Media.local.props</code> are the owner's to remove.
 </li>
-<li>Intermittent, cause not found: REQ-RAG-071; <code>DeletesWorkspaceAndMemberships</code> (failed once, passed alone).
+<li>Intermittent, cause not found: REQ-RAG-071; <code>DeletesWorkspaceAndMemberships</code>.
 </li>
 <li>Version above tag v1.2.3: Decision 11.
 </li>
@@ -212,11 +216,11 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <table>
 <thead><tr><th>Date</th><th>Phase</th><th>Result</th><th>Status table</th></tr></thead>
 <tbody>
-<tr><td>2026-12-29</td><td>owner-findings third repair</td><td>64/70 Verified, 1 N/A; 3 of 3 reopened rows Verified</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-12-29</td><td>owner-findings fourth repair</td><td>64/70 Verified, 1 N/A; 2 of 2 reopened rows Verified</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-12-29</td><td>owner-findings fifth repair</td><td>64/70 Verified, 1 N/A; 2 of 2 reopened rows Verified</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-12-29</td><td>owner-findings sixth repair</td><td>64/70 Verified, 1 N/A; 2 of 2 reopened rows Verified</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 <tr><td>2026-12-29</td><td>owner-findings seventh repair</td><td>64/70 Verified, 1 N/A; 1 of 1 reopened row Verified</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
+<tr><td>2026-12-30</td><td>owner-findings, pull request 28</td><td>64/70 Verified, 1 N/A; 4 of 4 reopened rows Verified, 3 of them in phase 2</td><td>docs/TechieRag-P3-Checklist.md#requirements-status</td></tr>
 </tbody>
 </table>
 <h2 id="library-feedback-summary">Library feedback summary<a class="anchor-link" href="#library-feedback-summary">#</a></h2>
@@ -230,7 +234,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </ul>
 <h2 id="standards-compliance">Standards compliance<a class="anchor-link" href="#standards-compliance">#</a></h2>
 <ul>
-<li>Last check 2026-12-29: 0 findings, see the checklist Remarks.
+<li>Last check 2026-12-30: 0 findings, see the checklist Remarks.
 </li>
 </ul>
 <h2 id="deferred-future"><a id="deferred--future"></a>Deferred / future<a class="anchor-link" href="#deferred-future">#</a></h2>

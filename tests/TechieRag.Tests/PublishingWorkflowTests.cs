@@ -291,7 +291,7 @@ public class PublishingWorkflowTests
     }
 
     /// <summary>
-    /// REQ-FN-072: a push to main publishes the six Ubuntu packages even when the Mac job got no machine
+    /// REQ-FN-072: a push to main publishes the Ubuntu packages even when the Mac job got no machine
     /// (run 51622599539, 24 Dec 2026, published nothing). publish-github runs whenever the build job passed, and
     /// its last step fails the run and names the reason when TechieRag.Media and TechieRag.Local did not come.
     /// </summary>
@@ -307,6 +307,37 @@ public class PublishingWorkflowTests
         Assert.True(push > 0 && verdict > push, "The Media verdict must come after the push.");
         Assert.Contains("::error title=TechieRag.Media and TechieRag.Local not published::", pushing[verdict..], StringComparison.Ordinal);
         Assert.Contains("exit 1", pushing[verdict..], StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// REQ-FN-072: the internal workflow's last step counts the packages as they are: all of them on success, and
+    /// all but TechieRag.Media and TechieRag.Local when the Mac job did not deliver. The publishing guide and the
+    /// shipped reference and assistant files give the same number and name every package. The numbers follow the
+    /// packable projects under <c>src/</c>, so a new package cannot leave them behind (it said eight with nine
+    /// projects, 30 Dec 2026).
+    /// </summary>
+    [Fact(DisplayName = "REQ-FN-072 PublishedPackageCountMatchesTheProjects")]
+    public void PublishedPackageCountMatchesTheProjects()
+    {
+        string[] words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+        var count = ExpectedPackageIds().Distinct(StringComparer.Ordinal).Count();
+        var pushing = Jobs(ReadRepoFile(InternalWorkflow))["publish-github"];
+
+        Assert.Contains($"All {words[count]} packages published.", pushing, StringComparison.Ordinal);
+        Assert.Equal(3, Regex.Matches(pushing, $"The other {words[count - 2]} packages were published").Count);
+        var written = Regex.Matches(pushing, @"\b(" + string.Join('|', words) + @") packages\b").Select(match => match.Groups[1].Value).Distinct();
+        Assert.Subset(new HashSet<string> { words[count], words[count - 2] }, written.ToHashSet());
+
+        var guide = ReadRepoFile("NUGET-PUBLISHING.md");
+        Assert.Contains($"All {words[count]} packable projects go to both feeds", guide, StringComparison.Ordinal);
+        Assert.All(ExpectedProjectPaths(), project => Assert.Contains(project, guide, StringComparison.Ordinal));
+        Assert.All(new[] { "TechieRag-AI-Reference.md", "techierag-opencode-command.md", "techierag-codex-agent.toml" }, file =>
+        {
+            var line = ReadRepoFile("src/TechieRag/build/content/" + file).Split('\n')
+                .FirstOrDefault(text => text.Contains(words[count] + " packages", StringComparison.OrdinalIgnoreCase));
+            Assert.True(line is not null, $"{file} does not say {words[count]} packages");
+            Assert.All(ExpectedPackageIds(), id => Assert.Contains(id, line, StringComparison.Ordinal));
+        });
     }
 
     /// <summary>

@@ -60,6 +60,29 @@ public sealed class ProbeLaunchFolderTests
     }
 
     /// <summary>
+    /// A claimed folder is named as claimed whatever else it holds and in whatever order the disk lists it.
+    /// Linux (ext4) lists by a hash that differs per disk, so on GitHub's runner another entry came first and
+    /// the refusal said "is not empty" (run 52748593993, 30 Dec 2026). Twenty more files make the claim file
+    /// unlikely to be listed first on any disk.
+    /// </summary>
+    [Fact(DisplayName = "REQ-FN-056 LaunchFolderReuseIsNamedInAnyListingOrder")]
+    public void LaunchFolderReuseIsNamedInAnyListingOrder()
+    {
+        var harness = Harness.Create("reuseorder");
+        var fresh = harness.NewEmptyFolder("fresh");
+        ProbeLaunchFolder.Open(fresh);
+        foreach (var number in Enumerable.Range(1, 20))
+        {
+            File.WriteAllText(Path.Combine(fresh, $"written-{number}.txt"), "written by the first launch");
+        }
+
+        harness.TakeSnapshot();
+
+        var error = AssertRefused(harness, fresh, ProbeLaunchRefusal.Shared);
+        Assert.Contains("already claimed", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The launch folder itself is a symbolic link (to a folder holding data, and to an empty folder):
     /// refused as linked, and neither target is touched.
     /// </summary>
