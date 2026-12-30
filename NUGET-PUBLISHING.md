@@ -331,11 +331,14 @@ cancels a job that waits 15 minutes for one ("The job was not acquired by Runner
 
 - `publish-github` publishes the seven Ubuntu packages whatever happened to the Mac job, then fails the
   run with a note naming why `TechieRag.Media` and `TechieRag.Local` are missing.
-- `.github/workflows/retry-mac-jobs.yml` sees a run of the publish or Probe workflow, after a push, that
-  ended with a job GitHub gave no machine. It waits five minutes and re-runs that run's failed jobs, up
-  to three times. The try that gets a Mac publishes both at the same version. After the
-  third try it writes "No Mac machine after 4 tries" on its own run page; then press **Re-run failed
-  jobs** on the publish run when GitHub has Macs again. A job that ran and failed is never retried.
+- `.github/workflows/retry-mac-jobs.yml` sees a run of the publish or Probe workflow, after a push or for
+  a pull request from a branch of this repository (never a fork), that ended with a Mac job GitHub gave no
+  machine (the iOS and Mac Catalyst heads and `build-media`; a Windows or Ubuntu job starts nothing). It
+  waits five minutes and re-runs that run's failed jobs, up to three times. The try that gets a Mac
+  publishes both at the same version. After the third try it writes "No Mac machine after 4 tries" on its
+  own run page; then press **Re-run failed jobs** on the publish run when GitHub has Macs again. A job that ran and failed is never retried: when
+  one did, nothing of that run is started again, and a note on the retry's page names it. A pull request's
+  run is also left alone when its branch has a newer commit, because that commit has a run of its own.
 - While the native build runs, its Build step prints a line every two minutes with the picture
   library's percent. When the build fails or passes its time limit, **Show where the native build
   stopped** prints the last lines of `sd-configure.log` / `sd-build.log` as a note on the run page.

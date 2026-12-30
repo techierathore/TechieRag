@@ -4,7 +4,7 @@
 |---|---|
 | App | TechieRag |
 | Written | 2026-12-24 |
-| Waiting on | Decisions 2 to 9 and 11 to 13 (2 to 4 added 2026-12-25, 5 to 13 added 2026-12-26). Decision 1 was answered on 2026-12-24 and is handled as a separate job. Decision 10 was answered A on 2026-12-26. |
+| Waiting on | Decisions 2 to 9 and 11 to 14 (2 to 4 added 2026-12-25, 5 to 13 added 2026-12-26, 14 added 2026-12-30). Decision 1 was answered on 2026-12-24 and is handled as a separate job. Decision 10 was answered A on 2026-12-26. |
 
 ## What happened
 
@@ -172,6 +172,24 @@ A test launch now gets a new, empty folder for everything it writes, the model f
 
 **My recommendation: A** — no copy, no download, and the launch still writes only to its own folder.
 
+### 14. Two apps in one PostgreSQL database: who puts pgvector there? *(added 2026-12-30, found while repairing the Live PostgreSQL check)*
+
+PostgreSQL holds the pgvector extension once per database, in one schema. `PgVectorStore` creates it when it is missing, and it then lands in the first schema of the connection's search path. I tried two apps, each with a schema of its own, in one new database on PostgreSQL 18.6 with pgvector 0.8.6:
+
+- The first app starts. The second one stops with `type "vector" does not exist`.
+- When the first app's schema is dropped with `CASCADE`, the extension goes with it, and so does the vector column in the second app's own table.
+- With the extension in `public`, both apps start and store.
+
+An app that has the database to itself is not touched by this, and neither is one where pgvector was installed in `public` beforehand. I changed nothing in the product.
+
+| Option | What happens | What it costs |
+|---|---|---|
+| **A — The store asks for `public`** | A missing extension is created in `public`, whatever schema the app uses. An extension that is already there stays where it is. | A requirement amendment, one line in the store, a live test. A connection without `public` in its search path has to name it. |
+| **B — Say it in the guide** | The UsageGuide tells hosts with several schemas to install pgvector in `public` first. The code stays. | A short text. Who does not read it can still lose a column. |
+| **C — Leave it** | Nothing changes. | The fault stays for apps that share a database. |
+
+**My recommendation: A** — the second case loses data, and nobody expects dropping one app's schema to do that.
+
 ## What I do when you answer
 
 - A: in `probe.yml`, the iOS and Mac Catalyst jobs skip a push to main. The report counts them as "not run (pull request only)", not failed. I update the probe tests and the Probe section of the DevGuide, then run the tests. About 20 minutes.
@@ -183,6 +201,7 @@ A test launch now gets a new, empty folder for everything it writes, the model f
 - Decision 11: A, nothing; B, one pass over the fourteen places.
 - Decision 12: A, I run `tf-resources.sh forget outside` once you say the file is gone; B, nothing.
 - Decision 13: A or B, the amendment first, then the build and the test; C, nothing.
+- Decision 14: A, the amendment first, then the store and a live test with two schemas; B, the text in the UsageGuide; C, nothing.
 
 ## Copy this back to me
 
@@ -252,4 +271,8 @@ TechieRag: decision 12 — option <A or B>.
 
 ```
 TechieRag: decision 13 — option <A, B or C>.
+```
+
+```
+TechieRag: decision 14 — option <A, B or C>.
 ```

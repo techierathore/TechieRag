@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout no-toc">
   <main>
     <h1>TechieRag — Developer Guide</h1>
-    <div class="subtitle">Rendered 2026-11-28 &middot; source <code>TechieRag-P3-DevGuide.md</code></div>
+    <div class="subtitle">Rendered 2026-12-30 &middot; source <code>TechieRag-P3-DevGuide.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -502,8 +502,8 @@ Console.WriteLine(reply.Content);</code></pre>
 <p><strong>Calculations on this service:</strong> the request is cut to <code>MaxRequestCharacters</code> (default 4000), with a note giving how many characters were cut.</p>
 <h3 id="postgresql-end-to-end-usepostgres-postgresschemalock-techierag">PostgreSQL end to end: <code>UsePostgres</code>, <code>PostgresSchemaLock</code> (<code>TechieRag</code>)<a class="anchor-link" href="#postgresql-end-to-end-usepostgres-postgresschemalock-techierag">#</a></h3>
 <p><img src="screenshots/TechieRag/settings.png" alt="Sevak's settings screen, July 2026: where a host would let a user name a PostgreSQL server of their own; it predates this change" style="max-width:100%"></p>
-<p>REQ-RAG-152 (Sevak TR-RAG-055, added 2026-11-07). Covered by <code>tests/TechieRag.Tests/VectorStores/Live/LivePostgresEndToEndTests.cs</code>, <code>LivePostgresConcurrentStartTests.cs</code>, <code>LivePgVectorStoreTests.cs</code> and <code>UsePostgresTests.cs</code>.</p>
-<p><strong>Runtime:</strong> <code>confirmed</code>: the live tests ran on 2026-11-08 against PostgreSQL 18 + pgvector started by <code>tests/TechieRag.Tests/livetests/start-postgres.sh</code> (port 5551), connection string read from the git-ignored <code>livetests.settings.json</code>. 14 passed, none skipped. Re-run 2026-11-13 on pgvector 0.8.6 with the HNSW index (next entries): every LivePostgres test passed, none skipped.</p>
+<p>REQ-RAG-152 (Sevak TR-RAG-055, added 2026-11-07). Covered by <code>tests/TechieRag.Tests/VectorStores/Live/LivePostgresEndToEndTests.cs</code>, <code>LivePostgresConcurrentStartTests.cs</code>, <code>LivePgVectorStoreTests.cs</code>, <code>LiveTestDatabaseTests.cs</code> and <code>UsePostgresTests.cs</code>.</p>
+<p><strong>Runtime:</strong> <code>confirmed</code>: the live tests ran on 2026-11-08 against PostgreSQL 18 + pgvector started by <code>tests/TechieRag.Tests/livetests/start-postgres.sh</code> (port 5551), connection string read from the git-ignored <code>livetests.settings.json</code>. 14 passed, none skipped. Re-run 2026-11-13 on pgvector 0.8.6 with the HNSW index (next entries): every LivePostgres test passed, none skipped. Re-run 2026-12-30 on PostgreSQL 18.6 with pgvector 0.8.6: 16 passed, none skipped, ten workflow runs in a row. Since that day the database a test run makes (<code>TestDatabase.CreatePostgres</code>) holds pgvector in <code>public</code> before a test opens it, and a test that counts a whole table works in a schema of its own (<code>LiveTestSchema</code>).</p>
 <p><strong>Call chain:</strong> <code>UsePostgres</code> → <code>UsePgVector</code> + <code>WithPersistence(StoreProvider.Postgres, …)</code> → <code>Build()</code> → <code>CreatePgVectorStore</code>, <code>PostgresConversationStore</code>, <code>PostgresWorkspaceStore</code> (and, from 1.1.10, <code>PostgresTokenUsageLog</code>) on one connection string → <code>InitializeAsync</code> → each store takes <code>PostgresSchemaLock</code> (advisory lock <code>0x5465636869655261</code>) → <code>CREATE … IF NOT EXISTS</code> → unlock.</p>
 <table>
 <thead><tr><th>File and line</th><th>Function</th><th>Watch</th><th>Expected value</th></tr></thead>

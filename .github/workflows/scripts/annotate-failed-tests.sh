@@ -6,44 +6,40 @@
 #   annotate-failed-tests.sh <log>
 #     <log>  what `dotnet test --verbosity normal` printed (the test step pipes it through tee)
 #
-# One annotation per failed test: its name and the first line of its message. GitHub shows at most ten error
-# annotations of one step, so with more than ten failed tests the tenth names all the rest. A log without a
-# failed test (the test host died) or no log at all gets one annotation that says so. Always exits 0: the test
-# step itself is what fails the job.
+# One annotation per failed test, holding its name and nothing else: anyone can read the page, and a test's message or
+# a line of the log can carry a connection string or a password. A theory's arguments stand in its displayed name and
+# can carry one too, so the name ends before them; each name is printed once, with the number of its cases that failed.
+# GitHub shows at most ten error annotations of one step, so with more than ten names the tenth holds all the rest.
+# A log without a failed test (the test host died) or no log at all gets one annotation that says only that. The reason
+# is in the job's log and the result file. Always exits 0: the test step itself is what fails the job.
 set -u
+export LC_ALL=C
 LOG="${1:-}"
-STOPPED="::error title=Tests stopped without naming a failed test::"
-# An annotation is one line: % and line ends are written the way GitHub's commands ask for.
-escape() { sed -e 's/%/%25/g' -e 's/\r//g'; }
 
-if [[ -z "$LOG" || ! -s "$LOG" ]]; then
-  echo "${STOPPED}No test output was written to ${LOG:-the log}, so the step stopped before the tests ran."
-  exit 0
+# A failed test's line is two spaces, "Failed", the name and the time in square brackets. An annotation is one line,
+# and % is written the way GitHub's commands ask for. Arguments start at the first "(" followed by a parameter's name
+# and ":" (xUnit writes ??? for one without a name); a bracket that belongs to the name itself is not followed by that.
+FAILED=""
+if [[ -n "$LOG" && -f "$LOG" ]]; then
+  FAILED="$(sed -n -E -e 's/\r$//' -e 's/^  Failed (.*) \[[^][]*\]$/\1/p' "$LOG" \
+    | sed -E -e 's/\((\?\?\?|[^][() ,:"0-9][^][() ,:"]*):.*$//' -e 's/%/%25/g')"
 fi
-
-# Prints "<name><tab><first message line>" for each failed test. A failed test's line is two spaces, "Failed",
-# the name and the time in square brackets.
-FAILED="$(awk '
-  function flush() { if (name != "") print name "\t" message; name = ""; message = "" }
-  /^  Failed .* \[[^][]*\]\r?$/ { flush(); name = $0; sub(/^  Failed /, "", name); sub(/ \[[^][]*\]\r?$/, "", name); next }
-  name != "" && /^  Error Message:/ { wanted = 1; next }
-  name != "" && wanted { message = $0; sub(/^[ \t]+/, "", message); wanted = 0 }
-  END { flush() }
-' "$LOG" | escape)"
 
 if [[ -z "$FAILED" ]]; then
-  echo "${STOPPED}$(grep -v '^[[:space:]]*$' "$LOG" | tail -n 6 | cut -c1-300 | escape | tr '\n' ' ')"
+  echo "::error title=No failed test named::The tests stopped without naming a failed test."
   exit 0
 fi
 
-printf '%s\n' "$FAILED" | awk -F '\t' '
-  { name[NR] = $1; message[NR] = substr($2, 1, 300) }
+printf '%s\n' "$FAILED" | awk '
+  !($0 in cases) { name[++count] = $0 }
+  { cases[$0]++ }
+  function note(i) { return name[i] (cases[name[i]] > 1 ? " (" cases[name[i]] " cases failed)" : "") }
   END {
-    shown = NR > 10 ? 9 : NR
-    for (i = 1; i <= shown; i++) print "::error title=Failed test::" name[i] (message[i] == "" ? "" : ": " message[i])
-    if (NR > shown) {
-      line = name[shown + 1]
-      for (i = shown + 2; i <= NR; i++) line = line "; " name[i]
-      print "::error title=" (NR - shown) " more failed tests::" line
+    shown = count > 10 ? 9 : count
+    for (i = 1; i <= shown; i++) print "::error title=Failed test::" note(i)
+    if (count > shown) {
+      line = note(shown + 1)
+      for (i = shown + 2; i <= count; i++) line = line "; " note(i)
+      print "::error title=" (count - shown) " more failed tests::" line
     }
   }'

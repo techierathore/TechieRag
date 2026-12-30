@@ -122,16 +122,26 @@ public sealed class LivePgVectorStoreTests
     }
 
     /// <summary>Stats count what was actually stored, so a dashboard reads real numbers.</summary>
-    [LivePostgresFact]
+    /// <remarks>
+    /// The count is of a whole table, and the test classes run at the same time on the shared one, so this test counts
+    /// in a schema of its own. The write to the shared table between the two counts is what a test of another class
+    /// (<see cref="LivePostgresEndToEndTests"/>) does at any moment; it must not be counted here.
+    /// </remarks>
+    [LivePostgresFact(DisplayName = "REQ-RAG-044 StatsReflectWhatWasStored")]
     public async Task StatsReflectWhatWasStored()
     {
         var documentId = NewDocumentId();
-        await using var store = NewStore();
+        var neighbourDocumentId = NewDocumentId();
+        await using var schema = await LiveTestSchema.CreateAsync();
+        await using var store = schema.NewStore(Dimension);
         await store.InitializeAsync();
+        await using var neighbour = NewStore();
+        await neighbour.InitializeAsync();
 
         try
         {
             var before = await store.GetStatsAsync();
+            await neighbour.UpsertAsync(new TextChunk { DocumentId = neighbourDocumentId, Text = "not mine", Vector = UnitVectorAt(4) });
 
             await store.UpsertBatchAsync(
             [
@@ -147,6 +157,7 @@ public sealed class LivePgVectorStoreTests
         finally
         {
             await store.DeleteByDocumentAsync(documentId);
+            await neighbour.DeleteByDocumentAsync(neighbourDocumentId);
         }
     }
 

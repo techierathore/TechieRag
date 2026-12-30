@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout no-toc">
   <main>
     <h1>TechieRag — decisions I need from you</h1>
-    <div class="subtitle">Rendered 2026-12-29 &middot; source <code>TechieRag-Decision-Request.md</code></div>
+    <div class="subtitle">Rendered 2026-12-30 &middot; source <code>TechieRag-Decision-Request.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -126,6 +126,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li class="h3"><a href="#which-number-does-the-next-release-carry-added-2026-12-26">11. Which number does the next release carry? (added 2026-12-26)</a></li>
         <li class="h3"><a href="#what-happens-to-the-probe-s-preferences-file-in-your-library-added-2026-12-26-repair-job-1">12. What happens to the probe&#x27;s preferences file in your Library? (added 2026-12-26, repair job 1)</a></li>
         <li class="h3"><a href="#where-should-an-offline-test-launch-of-the-probe-find-its-model-added-2026-12-26-repair-job-1">13. Where should an offline test launch of the probe find its model? (added 2026-12-26, repair job 1)</a></li>
+        <li class="h3"><a href="#two-apps-in-one-postgresql-database-who-puts-pgvector-there-added-2026-12-30-found-while-repairing-the-live-postgresql-check">14. Two apps in one PostgreSQL database: who puts pgvector there? (added 2026-12-30, found while repairing the Live PostgreSQL check)</a></li>
         <li><a href="#what-i-do-when-you-answer">What I do when you answer</a></li>
         <li><a href="#copy-this-back-to-me">Copy this back to me</a></li>
       </ol>
@@ -135,7 +136,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <tbody>
 <tr><td>App</td><td>TechieRag</td></tr>
 <tr><td>Written</td><td>2026-12-24</td></tr>
-<tr><td>Waiting on</td><td>Decisions 2 to 9 and 11 to 13 (2 to 4 added 2026-12-25, 5 to 13 added 2026-12-26). Decision 1 was answered on 2026-12-24 and is handled as a separate job. Decision 10 was answered A on 2026-12-26.</td></tr>
+<tr><td>Waiting on</td><td>Decisions 2 to 9 and 11 to 14 (2 to 4 added 2026-12-25, 5 to 13 added 2026-12-26, 14 added 2026-12-30). Decision 1 was answered on 2026-12-24 and is handled as a separate job. Decision 10 was answered A on 2026-12-26.</td></tr>
 </tbody>
 </table>
 <h2 id="what-happened">What happened<a class="anchor-link" href="#what-happened">#</a></h2>
@@ -282,6 +283,26 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </tbody>
 </table>
 <p><strong>My recommendation: A</strong> — no copy, no download, and the launch still writes only to its own folder.</p>
+<h3 id="two-apps-in-one-postgresql-database-who-puts-pgvector-there-added-2026-12-30-found-while-repairing-the-live-postgresql-check"><a id="14-two-apps-in-one-postgresql-database-who-puts-pgvector-there-added-2026-12-30-found-while-repairing-the-live-postgresql-check"></a>14. Two apps in one PostgreSQL database: who puts pgvector there? <em>(added 2026-12-30, found while repairing the Live PostgreSQL check)</em><a class="anchor-link" href="#two-apps-in-one-postgresql-database-who-puts-pgvector-there-added-2026-12-30-found-while-repairing-the-live-postgresql-check">#</a></h3>
+<p>PostgreSQL holds the pgvector extension once per database, in one schema. <code>PgVectorStore</code> creates it when it is missing, and it then lands in the first schema of the connection's search path. I tried two apps, each with a schema of its own, in one new database on PostgreSQL 18.6 with pgvector 0.8.6:</p>
+<ul>
+<li>The first app starts. The second one stops with <code>type "vector" does not exist</code>.
+</li>
+<li>When the first app's schema is dropped with <code>CASCADE</code>, the extension goes with it, and so does the vector column in the second app's own table.
+</li>
+<li>With the extension in <code>public</code>, both apps start and store.
+</li>
+</ul>
+<p>An app that has the database to itself is not touched by this, and neither is one where pgvector was installed in <code>public</code> beforehand. I changed nothing in the product.</p>
+<table>
+<thead><tr><th>Option</th><th>What happens</th><th>What it costs</th></tr></thead>
+<tbody>
+<tr><td><strong>A — The store asks for <code>public</code></strong></td><td>A missing extension is created in <code>public</code>, whatever schema the app uses. An extension that is already there stays where it is.</td><td>A requirement amendment, one line in the store, a live test. A connection without <code>public</code> in its search path has to name it.</td></tr>
+<tr><td><strong>B — Say it in the guide</strong></td><td>The UsageGuide tells hosts with several schemas to install pgvector in <code>public</code> first. The code stays.</td><td>A short text. Who does not read it can still lose a column.</td></tr>
+<tr><td><strong>C — Leave it</strong></td><td>Nothing changes.</td><td>The fault stays for apps that share a database.</td></tr>
+</tbody>
+</table>
+<p><strong>My recommendation: A</strong> — the second case loses data, and nobody expects dropping one app's schema to do that.</p>
 <h2 id="what-i-do-when-you-answer">What I do when you answer<a class="anchor-link" href="#what-i-do-when-you-answer">#</a></h2>
 <ul>
 <li>A: in <code>probe.yml</code>, the iOS and Mac Catalyst jobs skip a push to main. The report counts them as "not run (pull request only)", not failed. I update the probe tests and the Probe section of the DevGuide, then run the tests. About 20 minutes.
@@ -299,6 +320,8 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <li>Decision 12: A, I run <code>tf-resources.sh forget outside</code> once you say the file is gone; B, nothing.
 </li>
 <li>Decision 13: A or B, the amendment first, then the build and the test; C, nothing.
+</li>
+<li>Decision 14: A, the amendment first, then the store and a live test with two schemas; B, the text in the UsageGuide; C, nothing.
 </li>
 </ul>
 <h2 id="copy-this-back-to-me">Copy this back to me<a class="anchor-link" href="#copy-this-back-to-me">#</a></h2>
@@ -319,6 +342,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <pre><code>TechieRag: decision 11 — option A, or option B with the number &lt;x.y.z&gt;.</code></pre>
 <pre><code>TechieRag: decision 12 — option &lt;A or B&gt;.</code></pre>
 <pre><code>TechieRag: decision 13 — option &lt;A, B or C&gt;.</code></pre>
+<pre><code>TechieRag: decision 14 — option &lt;A, B or C&gt;.</code></pre>
   </main>
 </div>
 

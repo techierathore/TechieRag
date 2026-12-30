@@ -333,7 +333,7 @@ Written by the status gate after every build, verify and handoff; not by hand.
 | Screen | Requirements | Verified | Open | Status |
 |---|---|---|---|---|
 | Surface: Agents package | 3 | 3 | 0 | Done |
-| Surface: Packaging and quality follow-ups | 9 | 8 | 1 | Partial |
+| Surface: Packaging and quality follow-ups | 9 | 9 | 0 | Done |
 | Surface: Repository separation | 1 | 1 | 0 | Done |
 | Surface: Flow orchestration | 6 | 6 | 0 | Done |
 | Surface: Provider breadth | 10 | 10 | 0 | Done |

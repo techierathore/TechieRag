@@ -5,7 +5,10 @@
 # connection string (owner's rule, 2026-11-07).
 #
 # The run fails when any live test is skipped: a skip here means the harness did not give the tests a
-# server, which is exactly the gap this job exists to close.
+# server, which is exactly the gap this job exists to close. It also fails when no test ran at all.
+#
+# A failed test's name is written on the run page, readable without signing in, and nothing else of the log, because
+# a message can carry the connection (30 Dec 2026: run 52772674280 said only "exit code 1").
 name: Live PostgreSQL
 
 # Push runs only on main. On dev the pull request run is the check; running both for one commit
@@ -35,20 +38,34 @@ jobs:
       - name: Start PostgreSQL in Docker (harness)
         run: bash tests/TechieRag.Tests/livetests/start-postgres.sh
       - name: Run the live PostgreSQL tests
+        # shell: bash turns pipefail on, so a failed test still fails the step behind tee.
+        id: tests
+        shell: bash
         run: >
           dotnet test tests/TechieRag.Tests/TechieRag.Tests.csproj
           --filter "Category=LivePostgres"
           --logger "trx;LogFileName=live-postgres.trx"
           --results-directory live-postgres-results
+          --verbosity normal 2>&1 | tee "$RUNNER_TEMP/tests.log"
+      - name: Name the failed tests on the run page
+        if: failure() && steps.tests.outcome == 'failure'
+        run: bash .github/workflows/scripts/annotate-failed-tests.sh "$RUNNER_TEMP/tests.log"
       - name: Fail on any skipped live test
         shell: bash
         run: |
-          trx=$(ls live-postgres-results/*.trx)
+          trx=live-postgres-results/live-postgres.trx
+          if [ ! -s "$trx" ]; then
+            echo "::error title=No live PostgreSQL result::the test run wrote no result file, so no live test ran"
+            exit 1
+          fi
           if grep -q 'outcome="NotExecuted"' "$trx"; then
             echo "::error::a live PostgreSQL test was skipped; the harness did not give it a server"
             exit 1
           fi
-          grep -q 'outcome="Passed"' "$trx"
+          if ! grep -q '<UnitTestResult .*outcome="Passed"' "$trx"; then
+            echo "::error title=No live PostgreSQL test ran::the result file holds no passed test"
+            exit 1
+          fi
       - name: Stop PostgreSQL
         if: always()
         run: bash tests/TechieRag.Tests/livetests/stop-postgres.sh

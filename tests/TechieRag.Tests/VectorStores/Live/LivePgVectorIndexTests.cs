@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using Npgsql;
 using TechieRag.Models;
 using TechieRag.VectorStores;
 using Xunit;
@@ -37,8 +36,8 @@ public sealed class LivePgVectorIndexTests
     [LivePostgresFact(DisplayName = "REQ-RAG-161 SearchOnNewDatabaseReturnsEveryChunk")]
     public async Task SearchOnNewDatabaseReturnsEveryChunk()
     {
-        await using var schema = await TestSchema.CreateAsync();
-        await using var store = schema.NewStore(indexOnly: true);
+        await using var schema = await LiveTestSchema.CreateAsync();
+        await using var store = schema.NewStore(Dimension, indexOnly: true);
         await store.InitializeAsync();
 
         var chunks = Enumerable.Range(0, 50)
@@ -64,8 +63,8 @@ public sealed class LivePgVectorIndexTests
     [LivePostgresFact(DisplayName = "REQ-RAG-161 TwoChunksComeBackEveryRun")]
     public async Task TwoChunksComeBackEveryRun()
     {
-        await using var schema = await TestSchema.CreateAsync();
-        await using var store = schema.NewStore(indexOnly: true);
+        await using var schema = await LiveTestSchema.CreateAsync();
+        await using var store = schema.NewStore(Dimension, indexOnly: true);
         await store.InitializeAsync();
 
         await store.UpsertBatchAsync(
@@ -91,8 +90,8 @@ public sealed class LivePgVectorIndexTests
     [LivePostgresFact(DisplayName = "REQ-RAG-161 FilteredSearchFindsFarDocument")]
     public async Task FilteredSearchFindsFarDocument()
     {
-        await using var schema = await TestSchema.CreateAsync();
-        await using var store = schema.NewStore(indexOnly: true);
+        await using var schema = await LiveTestSchema.CreateAsync();
+        await using var store = schema.NewStore(Dimension, indexOnly: true);
         await store.InitializeAsync();
 
         var query = OneHot(0);
@@ -117,8 +116,8 @@ public sealed class LivePgVectorIndexTests
     [LivePostgresFact(DisplayName = "REQ-RAG-161 EarlierIvfFlatIndexIsReplaced")]
     public async Task EarlierIvfFlatIndexIsReplaced()
     {
-        await using var schema = await TestSchema.CreateAsync();
-        await using (var setup = schema.NewStore(indexOnly: false))
+        await using var schema = await LiveTestSchema.CreateAsync();
+        await using (var setup = schema.NewStore(Dimension))
         {
             await setup.InitializeAsync();
         }
@@ -127,7 +126,7 @@ public sealed class LivePgVectorIndexTests
         await schema.ExecuteAsync("DROP INDEX IF EXISTS IdxChunksEmbedding");
         await schema.ExecuteAsync("CREATE INDEX IdxChunksEmbedding ON Chunks USING ivfflat (Embedding vector_cosine_ops)");
 
-        await using var store = schema.NewStore(indexOnly: true);
+        await using var store = schema.NewStore(Dimension, indexOnly: true);
         await store.InitializeAsync();
 
         Assert.Equal("hnsw", await schema.IndexMethodAsync("idxchunksembedding"));
@@ -159,83 +158,4 @@ public sealed class LivePgVectorIndexTests
     /// <returns>The blended vector.</returns>
     private static float[] Blend(float[] main, float[] other, float weight) =>
         main.Zip(other, (a, b) => a + (weight * b)).ToArray();
-
-    /// <summary>A schema of its own on the live server, dropped with everything in it when disposed.</summary>
-    private sealed class TestSchema : IAsyncDisposable
-    {
-        private readonly string name;
-
-        private TestSchema(string name) => this.name = name;
-
-        /// <summary>Creates a new empty schema.</summary>
-        /// <returns>The schema.</returns>
-        public static async Task<TestSchema> CreateAsync()
-        {
-            var schema = new TestSchema("trtest" + Guid.NewGuid().ToString("N")[..12]);
-            await schema.ExecuteAsync($"CREATE SCHEMA {schema.name}");
-            return schema;
-        }
-
-        /// <summary>A store whose tables live in this schema.</summary>
-        /// <param name="indexOnly">Whether the planner is told not to scan the table directly.</param>
-        /// <returns>The store; the caller initialises it.</returns>
-        public PgVectorStore NewStore(bool indexOnly)
-        {
-            var builder = new NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString!)
-            {
-                SearchPath = name + ",public",
-                Pooling = false
-            };
-            if (indexOnly)
-            {
-                builder.Options = "-c enable_seqscan=off";
-            }
-
-            return new PgVectorStore(builder.ConnectionString, NullLogger<PgVectorStore>.Instance, Dimension);
-        }
-
-        /// <summary>Runs one statement inside this schema.</summary>
-        /// <param name="sql">The statement.</param>
-        /// <returns>A task.</returns>
-        public async Task ExecuteAsync(string sql)
-        {
-            await using var connection = await OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = sql;
-            await command.ExecuteNonQueryAsync();
-        }
-
-        /// <summary>Gets the access method of an index in this schema.</summary>
-        /// <param name="indexName">The index name, lower case.</param>
-        /// <returns>For example <c>hnsw</c>, or null when there is no such index.</returns>
-        public async Task<string?> IndexMethodAsync(string indexName)
-        {
-            await using var connection = await OpenAsync();
-            await using var command = connection.CreateCommand();
-            command.CommandText = """
-                SELECT am.amname FROM pg_class c
-                JOIN pg_namespace n ON n.oid = c.relnamespace
-                JOIN pg_am am ON am.oid = c.relam
-                WHERE n.nspname = @Schema AND c.relname = @Index
-                """;
-            command.Parameters.AddWithValue("Schema", name);
-            command.Parameters.AddWithValue("Index", indexName);
-            return await command.ExecuteScalarAsync() as string;
-        }
-
-        /// <inheritdoc/>
-        public async ValueTask DisposeAsync() => await ExecuteAsync($"DROP SCHEMA IF EXISTS {name} CASCADE");
-
-        private async Task<NpgsqlConnection> OpenAsync()
-        {
-            var builder = new NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString!)
-            {
-                SearchPath = name + ",public",
-                Pooling = false
-            };
-            var connection = new NpgsqlConnection(builder.ConnectionString);
-            await connection.OpenAsync();
-            return connection;
-        }
-    }
 }

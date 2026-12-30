@@ -342,9 +342,10 @@ public class PublishingWorkflowTests
 
     /// <summary>
     /// REQ-FN-072: a job GitHub gave no machine is started again without the owner pressing anything.
-    /// retry-mac-jobs.yml watches both workflows that ask for a Mac on a push, picks only cancelled jobs with
-    /// no runner (a job that ran and failed is a real failure), waits, re-runs the failed jobs, and stops after
-    /// a fixed number of tries with a note on the run page.
+    /// retry-mac-jobs.yml watches both workflows that ask for a Mac, on a push and for a pull request from this
+    /// repository, picks only cancelled Mac jobs with no runner (a job that ran and failed is a real failure), waits,
+    /// re-runs the failed jobs, and stops after a fixed number of tries with a note on the run page.
+    /// <c>RetryMacJobsTests</c> runs its commands.
     /// </summary>
     [Fact(DisplayName = "REQ-FN-072 MacJobWithNoMachineIsStartedAgain")]
     public void MacJobWithNoMachineIsStartedAgain()
@@ -358,8 +359,10 @@ public class PublishingWorkflowTests
         }
 
         Assert.Contains("actions: write", retry, StringComparison.Ordinal);
-        Assert.Contains("github.event.workflow_run.event == 'push'", retry, StringComparison.Ordinal);
+        Assert.Contains("github.event.workflow_run.head_repository.full_name == github.repository &&", retry, StringComparison.Ordinal);
+        Assert.Contains("(github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'pull_request')", retry, StringComparison.Ordinal);
         Assert.Contains("select(.conclusion == \"cancelled\" and ((.runner_name // \"\") == \"\"))", retry, StringComparison.Ordinal);
+        Assert.Contains("select(.name | IN($mac[]))", retry, StringComparison.Ordinal);
         Assert.Matches(new Regex(@"MAX_ATTEMPTS: \d+"), retry);
         Assert.Contains("::error title=No Mac machine after", retry, StringComparison.Ordinal);
         Assert.Contains("gh run rerun \"$RUN_ID\" --failed", retry, StringComparison.Ordinal);

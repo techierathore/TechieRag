@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | App | TechieRag |
-| Count | 75 logged: 6 open, 69 fixed, 0 will not fix |
+| Count | 82 logged: 6 open, 76 fixed, 0 will not fix |
 | Source | `docs/metrics/misses.jsonl`, one row per miss record. Rewritten by `tf-misses-md.sh` on every new record. Never edit it: a wrong row is corrected by a new record. |
 | Updated | 2026-12-30 |
 
@@ -20,10 +20,17 @@
 | MISS-TechieRag-20261107-01 (REQ-RAG-155) | 2026-11-07 by agent-review | not sorted | BRD-213 asks for PNG bytes of the asked size from all three services, but Gemini sizes images by aspect ratio and tier, so only 1024x1024 comes back exact. |
 | MISS-TechieRag-20260924-06 (REQ-RAG-016) | 2026-09-24 by agent-review | not sorted | The Agents proposal gives UseLmStudio a default endpoint before a required model, which C# cannot express, so both arguments are now required. |
 
-## Fixed (69)
+## Fixed (76)
 
 | Miss | Found | Closed | Whose gap | What went wrong |
 |---|---|---|---|---|
+| MISS-TechieRag-20261230-12 (REQ-FN-005) | 2026-12-30 by agent-review | 2026-12-30 by fix-issues | the check was too weak | The public failed-test note prints a theory's argument values, which stand in the test's displayed name and can hold a password; its own test expected them |
+| MISS-TechieRag-20261230-11 (REQ-RAG-152) | 2026-12-30 by agent-review | 2026-12-30 by fix-issues | the check was too weak | The failed-test note on the run page lets quoted and upper-case password values of a test message through; it must hold the names of the failed tests only |
+| MISS-TechieRag-20261230-10 (REQ-FN-072) | 2026-12-30 by agent-review | 2026-12-30 by fix-issues | the check was too weak | retry-mac-jobs.yml starts a run again for any job cancelled without a runner, also a Windows or Ubuntu job or the report alone, which need no Mac |
+| MISS-TechieRag-20261230-09 (REQ-FN-072) | 2026-12-30 by owner | 2026-12-30 by fix-issues | the check was too weak | A pull request's run is not started again when GitHub gave its iOS job no Mac (check run 163341181627) |
+| MISS-TechieRag-20261230-08 (REQ-RAG-044) | 2026-12-30 by owner | 2026-12-30 by fix-issues | the check was too weak | The statistics test counts the whole shared Chunks table while another class writes to it, so the count can be 3 instead of 2 |
+| MISS-TechieRag-20261230-07 (REQ-RAG-152) | 2026-12-30 by owner | 2026-12-30 by fix-issues | the check was too weak | The Live PostgreSQL check on pull request 28 is red by chance (run 52772674280): the run's own database has no pgvector, so a test with a schema of its own can put the extension there and take it away; six to ten tests then fail with type vector does not exist |
+| MISS-TechieRag-20261230-06 (REQ-RAG-152) | 2026-12-30 by owner | 2026-12-30 by log-miss | the app's spec | The Live PostgreSQL run said only exit code 1: the failed tests' names were added to the two publish workflows on 30 December but not to live-postgres.yml |
 | MISS-TechieRag-20261230-05 (REQ-FN-072) | 2026-12-30 by owner | 2026-12-30 by fix-issues | the check was too weak | The internal workflow says 'All eight packages published'; there are nine |
 | MISS-TechieRag-20261230-04 (REQ-FN-005) | 2026-12-30 by owner | 2026-12-30 by fix-issues | the check was too weak | A failed test in a publish workflow is not named on the run page; the log needs a sign-in |
 | MISS-TechieRag-20261230-03 (REQ-FN-056) | 2026-12-30 by owner | 2026-12-30 by fix-issues | the check was too weak | Build and Publish run 52748593993, Run tests on Ubuntu: LaunchFolderRefusesReuse fails, because a used launch folder is named by whichever file the disk lists first |
