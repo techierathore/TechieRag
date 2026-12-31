@@ -21,7 +21,7 @@ A flexible, configurable RAG (Retrieval-Augmented Generation) library for .NET. 
 |---------|-------------|------------|
 | `TechieRag` | Core library with all embedding providers and vector stores | [User Guide](docs/TechieRag-UserGuide.md) |
 | `TechieRag.Embedded` | ONNX embeddings and reranking; the BGE-M3 model downloads once, then works offline | [User Guide](docs/TechieRag.Embedded-UserGuide.md) |
-| `TechieRag.Media` (project reference, macOS on Apple Silicon) | Pictures (stable-diffusion.cpp) and talking video (MiniMax H3) made in your app's own process: `new MediaGenerator().GeneratePictureAsync(...)` / `GenerateVideoAsync(...)` return a file and report progress | [Architecture §3.3](docs/TechieRag-Architecture.md) |
+| `TechieRag.Media` (NuGet, macOS on Apple Silicon) | Pictures (stable-diffusion.cpp) and talking video (MiniMax H3) made in your app's own process: `new MediaGenerator().GeneratePictureAsync(...)` / `GenerateVideoAsync(...)` return a file and report progress | [Architecture §3.3](docs/TechieRag-Architecture.md) |
 
 ## Installation
 

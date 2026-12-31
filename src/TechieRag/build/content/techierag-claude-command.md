@@ -37,8 +37,8 @@ agent:
   icon: "\U0001F9E0"
   whenToUse: >
     Use when integrating TechieRag library into .NET applications. This includes adding
-    TechieRag NuGet packages (TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Local,
-    TechieRag.Agents), configuring RAG pipelines (embedding, vector store, document ingestion),
+    TechieRag NuGet packages (TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Agents,
+    TechieRag.Local, TechieRag.PgVector, TechieRag.Qdrant, TechieRag.Media, TechieRag.Terminals), configuring RAG pipelines (embedding, vector store, document ingestion),
     setting up LLM providers (Ollama, LM Studio, OpenAI, Azure, Gemini, Anthropic, a local in-process
     model, a ChatGPT subscription), implementing chat with RAG context, typed streaming, tool calling,
     agents on Microsoft Agent Framework, connectors and web ingestion, reranking, workspaces, token

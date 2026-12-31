@@ -11,7 +11,7 @@
 
 ## 1. Summary
 
-Phase 2 adds what makes the library go where its consumers go. From the 2026-09-03 amendments: the agentic retrieval contract in core and the `TechieRag.Agents` package on Microsoft Agent Framework, and the repository separation that gave the application, now **Sevak**, its own repository (executed 2026-09-24). From the 2026-09-24 amendments: four-platform groundwork inside .NET MAUI apps, the `TechieRag.Local` package that runs a language model in-process with no server and no network after one download, typed streaming events so a tool-using turn can stream, and subscription sign-in through a browser flow the host app drives. Harvested on 2026-09-24 from the application's ledger, where they had been recorded between July and September 2026: the v3 library features already built and mostly verified (chunking strategies, more formats, web ingestion, data connectors, MCP tools, flow orchestration, workspaces and persistent memory, reranking, provider breadth, the telemetry package), each given its own TechieRag id with its status carried in. Finally, the packaging and configuration gaps the 2026-09-24 code scan found. Ids run on from phase 1: BRD-83 to BRD-173 (BRD-166 to 173 added 2026-09-25 to 2026-10-06). BRD-120 (YouTube transcripts) was removed on 2026-09-24 by owner decision and BRD-164 deletes its code.
+Phase 2 adds what makes the library go where its consumers go. From the 2026-09-03 amendments: the agentic retrieval contract in core and the `TechieRag.Agents` package on Microsoft Agent Framework, and the repository separation that gave the application, now **Sevak**, its own repository (executed 2026-09-24). From the 2026-09-24 amendments: four-platform groundwork inside .NET MAUI apps, the `TechieRag.Local` package that runs a language model in-process with no server and no network after one download, typed streaming events so a tool-using turn can stream, and subscription sign-in through a browser flow the host app drives. Harvested on 2026-09-24 from the application's ledger, where they had been recorded between July and September 2026: the v3 library features already built and mostly verified (chunking strategies, more formats, web ingestion, data connectors, MCP tools, flow orchestration, workspaces and persistent memory, reranking, provider breadth, the telemetry package), each given its own TechieRag id with its status carried in. Finally, the packaging and configuration gaps the 2026-09-24 code scan found. Ids run on from phase 1: BRD-83 to BRD-173 (166 to 173 added later). BRD-282 to 290: GGUF models (2026-12-29). BRD-120 (YouTube transcripts) was removed on 2026-09-24 by owner decision and BRD-164 deletes its code.
 
 ## 2. Screens and flow
 
@@ -118,8 +118,8 @@ Runs a language model inside the app process, no server, no network after one do
 
 - **BRD-96** — A developer can add an in-process local language model by referencing `TechieRag.Local` and calling `.UseLocalLlm()`, registered through `UseCustomLlmProvider`, with a platform-appropriate default model (small on Android and iOS, larger allowed on desktop) and overloads for a model id or a local folder; nothing of it enters the core package *(F-LOCAL-LLM)* *Screen:* Local model
   - *Acceptance:* When a developer references `TechieRag.Local` and calls `UseLocalLlm()` in a MAUI app, then a provider with the platform default model answers a prompt.
-- **BRD-97** — The package shall have one public provider and an internal runtime interface with one implementation per platform, chosen per the recorded comparison in `DECISIONS.md`; the provider's behaviour is identical on every platform and the consuming app never sees which runtime is used *(F-LOCAL-LLM)* *Screen:* Local model
-  - *Acceptance:* When the conformance suite runs on each platform that has a runtime, then every test passes and the app cannot observe which runtime is in use.
+- **BRD-97** — The package shall have one public provider over an internal runtime interface with two engines carried in the package: ONNX Runtime GenAI for ONNX models (the four built-in models and the platform defaults, unchanged, per the comparison of 2026-09-25 in `DECISIONS.md`) and llama.cpp for GGUF text models, built from a pinned source archive into the package's own native library, so no separate program (LM Studio, Ollama) and no separate installation is needed. The engine is chosen inside the package from the requested model; the public API and the ONNX behaviour stay as they were, the provider behaves the same on both engines (the memory check before loading, streaming, cancellation), and the consuming app never sees which engine runs. llama.cpp uses Metal on supported Apple devices, the graphics processor elsewhere when the build supports it, and the processor otherwise *(F-LOCAL-LLM; amended 2026-12-29, owner 2026-12-01)* *Screen:* Local model
+  - *Acceptance:* When the conformance suite runs on ONNX and GGUF models and a clean consumer loads the packed GGUF engine, then all pass with no separate installation.
 - **BRD-98** — The provider shall fully implement `ILlmProvider` including the typed streaming method of BRD-110, apply the model's chat template, honour `Temperature`, `MaxTokens`, `TopP`, `StopSequences`, `Seed` and cancellation, and refuse a prompt longer than the model context with a clear error *(F-LOCAL-LLM)* *Screen:* Local model
   - *Acceptance:* When the conformance suite exercises every `ILlmProvider` member and option on the local provider, then each is honoured and an over-long prompt throws before inference.
 - **BRD-99** — Before loading, the provider shall check available memory against the model's needs and refuse with a clear message rather than let the operating system kill the app *(F-LOCAL-LLM)* *Screen:* Local model
@@ -147,6 +147,25 @@ Runs a language model inside the app process, no server, no network after one do
 
 - **BRD-166** — A developer can run any ONNX Runtime GenAI model published on Hugging Face by naming it: `LocalModel.FromHuggingFace(repository, folder inside it, exact version)` lists the files through Hugging Face's public API, shows the model card's licence for acceptance before any download (BRD-101), downloads to the model root (BRD-89) through `ModelDownloadService`, and checks every file against the fingerprint Hugging Face publishes (SHA-256 for large files, the git checksum for small ones); an unpinned name is resolved to its current version once and recorded, so later changes on the page never reach an installed app. The built-in phone default stays the library's own Qwen2.5 0.5B conversion, published on the owner's Hugging Face account *(added 2026-09-25, owner decisions 1 and 2)* *Screen:* Local model
   - *Acceptance:* When a developer calls `UseLocalLlm(LocalModel.FromHuggingFace("Arm/gemma-3-1b-instruct-onnx-genai-int4-emb-int8"))` and the host accepts the shown licence, then the files download, every fingerprint is checked, and the provider answers a prompt.
+
+- **BRD-282** — A developer can run a small GGUF text model by naming its Hugging Face repository, a pinned revision and one GGUF file. The model's terms are accepted before the download; the size is reported before the first byte, progress is reported, an interrupted download resumes, and the file is checked by SHA-256, in the existing model folder *(F-LOCAL-LLM; added 2026-12-29, owner 2026-12-01)* *Screen:* Local model
+  - *Acceptance:* When a developer names a pinned GGUF file and the host accepts its terms, then the size shows first, progress is reported, a restart resumes and SHA-256 is checked.
+- **BRD-283** — A developer can load a LoRA adapter in GGUF format on a GGUF base model, named the same way (repository, pinned revision, one file), with its own terms, download and SHA-256 check *(F-LOCAL-LLM; added 2026-12-29, owner 2026-12-01)* *Screen:* Local model
+  - *Acceptance:* When a developer adds a matching LoRA adapter to a GGUF base model, then it downloads after its terms, loads, and changes the answer to the same prompt.
+- **BRD-284** — The GGUF engine shall be proven on macOS on the Mac mini (Apple M5 Pro): load time, tokens per second, peak memory, one chat answer and one retrieval answer recorded with device and date *(F-LOCAL-LLM; added 2026-12-29)* *Screen:* Local model
+  - *Acceptance:* When the GGUF proof runs on the Mac mini under macOS, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+- **BRD-285** — The GGUF engine shall be proven inside a Mac Catalyst app on the Mac mini, with the same five figures, when its library builds for Mac Catalyst *(F-LOCAL-LLM; added 2026-12-29)* *Screen:* Local model
+  - *Acceptance:* When the GGUF proof runs inside a Mac Catalyst app on the Mac mini, then load time, tokens per second, peak memory, a chat and a retrieval answer are recorded.
+- **BRD-286** — The GGUF engine shall be proven on a Windows laptop, using its graphics processor when supported and the processor otherwise, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)* *Screen:* Local model
+  - *Acceptance:* When the GGUF proof runs on the Windows laptop, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+- **BRD-287** — The GGUF engine shall be proven on an iPhone, using Metal, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)* *Screen:* Local model
+  - *Acceptance:* When the GGUF proof runs on the iPhone, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+- **BRD-288** — The GGUF engine shall be proven on an iPad Air, using Metal, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)* *Screen:* Local model
+  - *Acceptance:* When the GGUF proof runs on the iPad Air, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+- **BRD-289** — The GGUF engine shall be proven on an Android phone, using its graphics processor when supported and the processor otherwise, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)* *Screen:* Local model
+  - *Acceptance:* When the GGUF proof runs on the Android phone, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+- **BRD-290** — The GGUF engine shall be proven on the MacBook (Apple M4 Max) under macOS, using Metal, with the same five figures *(F-LOCAL-LLM; added 2026-12-29)* *Screen:* Local model
+  - *Acceptance:* When the GGUF proof runs on the MacBook under macOS, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
 
 ### Typed streaming
 
@@ -309,17 +328,17 @@ Only what this phase adds. The ones that apply to the whole library are in the p
 
 Written by the status gate after every build, verify and handoff; not by hand.
 
-**Snapshot as of 2026-12-24.** Live per-requirement status: `PROJECT-STATUS.md` and the Requirements Status table in `docs/TechieRag-P2-Checklist.md`.
+**Snapshot as of 2026-12-30.** Live per-requirement status: `PROJECT-STATUS.md` and the Requirements Status table in `docs/TechieRag-P2-Checklist.md`.
 
 | Screen | Requirements | Verified | Open | Status |
 |---|---|---|---|---|
 | Surface: Agents package | 3 | 3 | 0 | Done |
-| Surface: Packaging and quality follow-ups | 9 | 8 | 1 | Partial |
+| Surface: Packaging and quality follow-ups | 9 | 9 | 0 | Done |
 | Surface: Repository separation | 1 | 1 | 0 | Done |
 | Surface: Flow orchestration | 6 | 6 | 0 | Done |
 | Surface: Provider breadth | 10 | 10 | 0 | Done |
 | Surface: Platform groundwork | 9 | 9 | 0 | Done |
-| Surface: Local model | 15 | 15 | 0 | Done |
+| Surface: Local model | 15 | 14 | 1 | Partial |
 | Surface: Typed streaming | 2 | 2 | 0 | Done |
 | Surface: Subscription sign-in | 3 | 3 | 0 | Done |
 | Surface: Ingestion breadth | 7 | 7 | 0 | Done |
@@ -329,7 +348,7 @@ Written by the status gate after every build, verify and handoff; not by hand.
 | Surface: Reranking | 2 | 2 | 0 | Done |
 | Installed agent files | 1 | 1 | 0 | Done |
 | F-LLM | 1 | 1 | 0 | Done |
-| RAG / AI requirements | 4 | 4 | 0 | Done |
+| RAG / AI requirements | 13 | 8 | 5 | Partial |
 | Packaging and publishing | 1 | 1 | 0 | Done |
 
 ## 6. Where the rest lives

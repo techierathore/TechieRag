@@ -63,7 +63,8 @@ public class LocalProbeTests
 
     /// <summary>
     /// REQ-FN-059: an unattended run presses the second button without injected input:
-    /// <c>TECHIERAG_PROBE_AUTORUN=local</c>, or the Android intent extra <c>autorunlocal</c>.
+    /// <c>"AutoRun": "local"</c> in the probe's <c>appsettings.json</c> (repair 1226-b: never the process
+    /// environment), or the Android intent extra <c>autorunlocal</c>.
     /// </summary>
     [Fact(DisplayName = "REQ-FN-059 ProbeSupportsUnattendedLocalRun")]
     public void ProbeSupportsUnattendedLocalRun()

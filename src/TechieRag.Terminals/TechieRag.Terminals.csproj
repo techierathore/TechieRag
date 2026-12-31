@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- REQ-FN-073 / BRD-292: terminal sessions an agent can drive, in a package of their own so that TechieRag and
+         TechieRag.Agents never carry desktop process code. The tools reach a model only through the core IToolHandler.
+         No package references and no native library: the pseudoterminal is reached through the operating system's own
+         calls (openpty and posix_spawn on macOS, ConPTY on Windows), so a Mac Catalyst app takes it unchanged. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Package Metadata -->
+    <PackageId>TechieRag.Terminals</PackageId>
+    <Version>1.3.0</Version>
+    <Authors>Techie Rathor</Authors>
+    <Company>TechieRathor</Company>
+    <Description>Terminal sessions for a desktop app's assistant: a program such as codex runs in a real pseudoterminal (macOS and Mac Catalyst through openpty and posix_spawn, Windows through ConPTY), its screen is rebuilt from the terminal controls, and seven tools (terminal_open, terminal_list, terminal_read, terminal_type, terminal_wait, terminal_interrupt, terminal_close) reach the model through TechieRag's IToolHandler. Off by default; the host approves every operation, owns the account and workspace scope, and the model sees filtered plain text only.</Description>
+    <PackageTags>RAG;AI;Agents;Terminal;Pseudoterminal;PTY;ConPTY;MacCatalyst;ToolCalling</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/techierathore/TechieRag</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/techierathore/TechieRag.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TechieRag.Terminals.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TechieRag\TechieRag.csproj" />
+  </ItemGroup>
+
+</Project>

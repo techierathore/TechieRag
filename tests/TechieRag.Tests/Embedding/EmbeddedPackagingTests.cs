@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
 
@@ -47,10 +48,10 @@ public class EmbeddedPackagingTests
 
     /// <summary>
     /// Mac Catalyst gets the static xcframework with ForceLoad, -lc++ and CoreML weak; Android gets
-    /// the .aar check; iOS and Catalyst Debug get the custom-ops stub.
+    /// the .aar check; iOS and Catalyst get the custom-ops stub.
     /// </summary>
-    [Fact(DisplayName = "REQ-FN-055 TargetsWireCatalystAndroidAndTheDebugStub")]
-    public void TargetsWireCatalystAndroidAndTheDebugStub()
+    [Fact(DisplayName = "REQ-FN-055 TargetsWireCatalystAndroidAndTheStub")]
+    public void TargetsWireCatalystAndroidAndTheStub()
     {
         var targets = XDocument.Load(Locate("src/TechieRag.Embedded/buildTransitive/TechieRag.Embedded.targets"));
 
@@ -98,6 +99,26 @@ public class EmbeddedPackagingTests
 
         using var xcframework = ZipFile.OpenRead(Path.Combine(root, "runtimes", "ios", "native", "onnxruntime.xcframework.zip"));
         Assert.Contains(xcframework.Entries, e => e.FullName.StartsWith("onnxruntime.xcframework/ios-arm64_x86_64-maccatalyst/", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// REQ-FN-055 (AstroLyfe TR-RAG-003): the custom-ops stub is chosen by trimming mode. An
+    /// untrimmed build of any configuration gets it (link mode None, TrimMode copy), as does a Debug
+    /// build that sets no link mode; the configuration name alone never gates it.
+    /// </summary>
+    [Fact(DisplayName = "REQ-FN-055 CustomOpsStubFollowsTheTrimmingMode")]
+    public void CustomOpsStubFollowsTheTrimmingMode()
+    {
+        var targets = XDocument.Load(Locate("src/TechieRag.Embedded/buildTransitive/TechieRag.Embedded.targets"));
+        var condition = (string?)targets.Root!.Elements("Target")
+            .Single(t => (string?)t.Attribute("Name") == "TechieRagBuildOnnxCustomOpsStub")
+            .Attribute("Condition");
+
+        Assert.Contains(
+            "('$(_LinkMode)' == 'None' OR '$(MtouchLink)' == 'None' OR '$(TrimMode)' == 'copy' OR ('$(Configuration)' == 'Debug' AND '$(MtouchLink)' == ''))",
+            condition,
+            StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(condition!, @"\$\(Configuration\)"));
     }
 
     private static string Locate(string relativePath)

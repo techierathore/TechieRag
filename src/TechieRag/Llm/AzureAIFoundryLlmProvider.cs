@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TechieRag.Abstractions;
 using TechieRag.Diagnostics;
 using TechieRag.Models;
+using TechieRag.Services;
 
 namespace TechieRag.Llm;
 
@@ -162,6 +163,7 @@ public class AzureAIFoundryLlmProvider : ILlmProvider, IMultimodalLlmProvider
             ModelName = ModelName,
             ProviderName = Name
         };
+        TokenUsageTracker.PriceFromBuiltInTable(usage);
 
         var (thinking, answer) = ThinkBlockSplitter.Split(choice?.Message?.Content, choice?.Message?.ReasoningContent ?? choice?.Message?.Reasoning);
 
@@ -329,7 +331,8 @@ public class AzureAIFoundryLlmProvider : ILlmProvider, IMultimodalLlmProvider
             ReasoningTokens = usage.ReasoningTokens,
             IsEstimated = usage.IsEstimated,
             Duration = duration,
-            ModelName = ModelName,
+            ModelName = usage.ModelName,
+            Usage = usage,
             ProviderName = Name,
             Route = Route,
             CallerTag = usage.CallerTag,

@@ -1,0 +1,36 @@
+<Project>
+
+  <!--
+    REQ-FN-056, repair 1226-b (26 Dec 2026): the probe's launch settings live in appsettings.json, never
+    in the process environment. The repository ignores *.json, so a clean checkout has only the
+    committed templates; this file makes the settings file from its template when it is missing and
+    embeds it as the one settings resource, TechieRag.Probe.appsettings.json.
+
+      normal build              appsettings.json.in     -> appsettings.json     (every permission off)
+      -p:ProbeProfile=ci        appsettings.ci.json.in  -> appsettings.ci.json  (CI's Android emulator run)
+
+    A file that already exists is never overwritten, so a developer's own appsettings.json (an
+    auto-run mode and a launch folder for a Mac smoke, say) is kept. The CI profile is neither made nor
+    embedded unless a build asks for it. Uses no .NET SDK property or target, so it also runs on its own
+    (ProbeLaunchSettingsTests runs it on a fixture holding only the templates and this file).
+  -->
+  <PropertyGroup>
+    <ProbeSettingsFile Condition="'$(ProbeProfile)' == 'ci'">$(MSBuildThisFileDirectory)appsettings.ci.json</ProbeSettingsFile>
+    <ProbeSettingsFile Condition="'$(ProbeProfile)' != 'ci'">$(MSBuildThisFileDirectory)appsettings.json</ProbeSettingsFile>
+    <ProbeSettingsTemplate>$(ProbeSettingsFile).in</ProbeSettingsTemplate>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Remove="$(MSBuildThisFileDirectory)appsettings*.json" />
+    <EmbeddedResource Include="$(ProbeSettingsFile)" LogicalName="TechieRag.Probe.appsettings.json" />
+  </ItemGroup>
+
+  <Target Name="ProbeGenerateSettings" BeforeTargets="PrepareForBuild;PrepareResources">
+    <Error Condition="!Exists('$(ProbeSettingsFile)') And !Exists('$(ProbeSettingsTemplate)')"
+           Text="The probe's settings template $(ProbeSettingsTemplate) is missing." />
+    <Copy Condition="!Exists('$(ProbeSettingsFile)')"
+          SourceFiles="$(ProbeSettingsTemplate)"
+          DestinationFiles="$(ProbeSettingsFile)" />
+  </Target>
+
+</Project>

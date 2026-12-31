@@ -12,9 +12,14 @@ namespace TechieRag.Probe;
 /// <remarks>
 /// <para>The embedder is <see cref="EmbeddedEmbeddingProvider.CreateDefault"/>, the same selection
 /// <c>UseEmbedded()</c> makes: bge-m3 on Windows and Mac Catalyst, all-MiniLM-L6-v2 on Android and
-/// iOS (REQ-RAG-054). No model root is set, so the files land in the per-user application data
-/// folder (REQ-RAG-053). The components are used directly rather than through
-/// <c>IngestTextAsync</c> so embedding and storing are timed separately.</para>
+/// iOS (REQ-RAG-054). A manual press uses the per-user application data folder (REQ-RAG-053); a test
+/// launch has already moved the model root and data root into its own launch folder
+/// (<see cref="ProbeLaunchFolder"/>) and passes that folder's database folder here. The components are
+/// used directly rather than through <c>IngestTextAsync</c> so embedding and storing are timed
+/// separately.</para>
+/// <para>An offline test launch (repair job 1, 26 Dec 2026) checks the model's files with
+/// <see cref="ProbeModelGate"/> before <c>InitializeAsync</c>, which would otherwise download every
+/// missing file.</para>
 /// </remarks>
 public sealed class ProbeRunner
 {
@@ -32,12 +37,19 @@ public sealed class ProbeRunner
     private EmbeddedEmbeddingProvider? provider;
 
     /// <summary>Runs the probe once.</summary>
-    /// <param name="databaseFolder">A writable folder for the SQLite file.</param>
+    /// <param name="databaseFolder">A writable folder for the SQLite file: a test launch's own database folder, or the app data folder for a manual press.</param>
+    /// <param name="offline">When true, a missing model file stops the run before any request.</param>
     /// <param name="cancellationToken">Cancels the run.</param>
     /// <returns>The measurements.</returns>
-    public async Task<ProbeResult> RunAsync(string databaseFolder, CancellationToken cancellationToken = default)
+    /// <exception cref="ProbeModelMissingException">Offline and a model file is missing; nothing was requested or written.</exception>
+    public async Task<ProbeResult> RunAsync(string databaseFolder, bool offline, CancellationToken cancellationToken = default)
     {
         var stopwatch = Stopwatch.StartNew();
+        if (offline)
+        {
+            ProbeModelGate.EnsureOnDisk(EmbeddedModel.PlatformDefault);
+        }
+
         provider ??= EmbeddedEmbeddingProvider.CreateDefault();
         await provider.InitializeAsync(cancellationToken);
         var loadMs = stopwatch.Elapsed.TotalMilliseconds;

@@ -30,6 +30,8 @@ public class LlmCompletionOptions
     public bool JsonMode { get; set; }
 
     /// <summary>Gets or sets the JSON schema for structured output.</summary>
+    /// <remarks>The OpenAI-compatible provider sends it as <c>response_format: json_schema</c>, unless the
+    /// connector's body fields already carry a <c>response_format</c> (REQ-RAG-008).</remarks>
     public string? JsonSchema { get; set; }
 
     /// <summary>Gets or sets tool definitions for function calling.</summary>
@@ -83,4 +85,8 @@ public class LlmCompletionOptions
     /// own cancellation token cancels sooner. This overrides the provider's default 120-second timeout
     /// (TR-RAG-010).</remarks>
     public TimeSpan? RequestTimeout { get; set; }
+
+    /// <summary>A shallow copy, so a provider can adjust a call without changing the caller's options.</summary>
+    /// <returns>The copy.</returns>
+    internal LlmCompletionOptions Clone() => (LlmCompletionOptions)MemberwiseClone();
 }

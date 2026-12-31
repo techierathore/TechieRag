@@ -39,6 +39,21 @@ public sealed class ChatGptSubscriptionOptions
     /// <remarks>The Codex backend requires instructions on every call. Model-facing, invariant English.</remarks>
     public string DefaultInstructions { get; set; } = "You are a helpful assistant.";
 
+    /// <summary>
+    /// Gets or sets whether a host's test stands in for OpenAI with a server on this machine
+    /// (Chatur TR-RAG-012). Off by default.
+    /// </summary>
+    /// <remarks>
+    /// With it on, <see cref="Issuer"/> and <see cref="BackendEndpoint"/> must both be this machine: an IP
+    /// address in 127.0.0.0/8 or ::1, or the name <c>localhost</c>. No other name is accepted. Requests
+    /// follow no redirect and use no proxy, so nothing leaves the machine. The stand-in's session is stored
+    /// under its own connector name, so a real session is never read, sent or replaced by name; a store
+    /// that ignores the name can still have its one session replaced, so give a test its own
+    /// <see cref="SessionStore"/>. With the option off the guarded handler refuses every private address,
+    /// loopback included. The provider reads this and both addresses once, when it is created.
+    /// </remarks>
+    public bool UseLoopbackStandIn { get; set; }
+
     /// <summary>Gets or sets the handler all requests go through; null means the library's guarded handler.</summary>
     /// <remarks>Test seam: a fake authorisation server and backend are plugged in here.</remarks>
     internal HttpMessageHandler? Handler { get; set; }

@@ -94,21 +94,23 @@ The probe constructs `LocalLlmProvider` directly rather than through the builder
 
 ![The probe's Mac Catalyst head after the memory gate let Phi-3 mini load and generate](screenshots/TechieRag/probe-maccatalyst-generate.png)
 
-**Runtime:** `renders (probe Mac Catalyst head, 2026-09-25)`; the refusal is covered by `MemoryGateTests` and `AvailableMemoryIosTests`.
+**Runtime:** `renders (probe Mac Catalyst head, 2026-09-25)`; the refusal is covered by `MemoryGateTests`, `AvailableMemoryIosTests` and `MacAvailableMemoryTests` (Mac reading, 26 Dec, next release).
 
-**Call chain:** `LocalLlmProvider.LoadAsync` → `LocalModel.EstimateMemoryBytes(weightBytes, ContextSize)` → `MemoryGate.Ensure(Model.Id, required)` → `AvailableMemory.Read` → one of `ReadProcMeminfo` (Linux, Android), `ReadWindows` (`GlobalMemoryStatusEx`), `OsProcAvailableMemory` + `FromIosLimit` (iOS), `ReadRuntimeEstimate` (Mac Catalyst, macOS, anything else) → `throw new LocalModelMemoryException` or return → `ILocalLlmRuntime.Load` on the thread pool.
+**Call chain:** `LocalLlmProvider.LoadAsync` → `LocalModel.EstimateMemoryBytes(weightBytes, ContextSize)` → `MemoryGate.Ensure(Model.Id, required)` → `AvailableMemory.Read` → one of `ReadProcMeminfo` (Linux, Android), `ReadWindows` (`GlobalMemoryStatusEx`), `ReadMacPages` + `FromMacPages` (macOS, Mac Catalyst: `host_statistics64(HOST_VM_INFO64)`), `OsProcAvailableMemory` + `FromIosLimit` (iOS), `ReadRuntimeEstimate` (anything else) → `throw new LocalModelMemoryException` or return → `ILocalLlmRuntime.Load` on the thread pool.
 
 A phone kills a process that allocates past its limit, so the provider estimates the load first: weight files (pinned size, or the folder's size) plus the key/value cache for the context size plus 256 MiB. Catalogue models carry their cache cost per token (Qwen 12,288 bytes, Phi-3 393,216); a Hugging Face model reads it from `genai_config.json`.
 
-If nothing could be read, the gate returns null and the load proceeds. On iOS `os_proc_available_memory()` is the room left before the app is killed; the simulator reports 0, which `FromIosLimit` replaces with the .NET estimate (`GC.GetGCMemoryInfo().TotalAvailableMemoryBytes` minus the working set), the figure Mac Catalyst always uses. A refusal names the model, bytes needed, bytes free and the shortfall; both are logged at `LocalLlmProvider.cs:189`.
+If nothing could be read, the gate returns null and the load proceeds. On iOS `os_proc_available_memory()` is the room left before the app is killed; the simulator reports 0, which `FromIosLimit` replaces with the .NET estimate (`GC.GetGCMemoryInfo().TotalAvailableMemoryBytes` minus the working set). On macOS and Mac Catalyst the figure is free plus inactive pages times the page size (Sevak TR-RAG-068: the .NET estimate there is the whole memory). A refusal names the model, bytes needed, bytes free and the shortfall; both are logged at `LocalLlmProvider.cs:189`.
 
 | File and line | Function | Watch | Expected value |
 |---|---|---|---|
 | `src/TechieRag.Local/LocalLlmProvider.cs:186` | `LoadAsync` | `weightBytes` | the variant's `DownloadBytes` (Phi-3: 2,725,536,824) |
 | `src/TechieRag.Local/LocalLlmProvider.cs:187` | `LoadAsync` | `required` | Phi-3 at 4,096 tokens: 4,604,585,016; Qwen at 2,048: 626,190,428 |
 | `src/TechieRag.Local/MemoryGate.cs:31` | `MemoryGate.Ensure` | `available` | bytes free, or null (load proceeds) |
-| `src/TechieRag.Local/AvailableMemory.cs:41` | `AvailableMemory.Read` | `OsProcAvailableMemory()` | non-zero on a real iPhone; 0 on simulator |
-| `src/TechieRag.Local/AvailableMemory.cs:66` | `ReadRuntimeEstimate` | `info.TotalAvailableMemoryBytes - Environment.WorkingSet` | the Catalyst figure; never below 0 |
+| `src/TechieRag.Local/AvailableMemory.cs:56` | `AvailableMemory.Read` | `FromMacPages(ReadMacPages)` | on a Mac, near `vm_stat`'s free + inactive pages; below the machine's memory |
+| `src/TechieRag.Local/AvailableMemory.cs:61` | `AvailableMemory.Read` | `OsProcAvailableMemory()` | non-zero on a real iPhone; 0 on simulator |
+| `src/TechieRag.Local/AvailableMemory.cs:92` | `FromMacPages` | `pages` | free and inactive page counts and the page size (16,384 on Apple silicon), or null |
+| `src/TechieRag.Local/AvailableMemory.cs:109` | `ReadRuntimeEstimate` | `info.TotalAvailableMemoryBytes - Environment.WorkingSet` | the fallback figure; never below 0 |
 
 **Calculations on this service:** `LocalModel.EstimateMemoryBytes` (`src/TechieRag.Local/LocalModel.cs:348`): weights + KvBytesPerToken × contextSize + 256 MiB; `GenAiConfigInfo.Parse` (`src/TechieRag.Local/Runtime/GenAiConfigInfo.cs:60`): KvBytesPerToken = layers × kvHeads × headSize × 2 × elementBytes (2 unless `kv_cache_dtype` differs); `AvailableMemory.ParseMemAvailable` (`src/TechieRag.Local/AvailableMemory.cs:72`): `MemAvailable` kilobytes × 1,024.
 
@@ -159,7 +161,7 @@ The template is applied in managed code so the same characters reach the engine 
 
 **Runtime:** `renders (probe Mac Catalyst head, 2026-09-25)`.
 
-**Call chain:** `MainPage.GenerateAsync` (the `RunGenerateButton` click, or `OnAppearing` when `ProbeLaunch.AutoRunLocal` is set by `TECHIERAG_PROBE_AUTORUN=local` or the Android extra `autorunlocal`) → `Task.Run(localRunner.RunAsync)` → `new LocalLlmProvider(new LocalLlmOptions { ConfirmTermsAsync })` → `LocalLlmProvider.LoadAsync` (first run: `MainPage.ConfirmTermsAsync` → `DisplayAlertAsync`, then the download) → `LocalLlmProvider.ChatStreamEventsAsync` → `PeakMemory.ReadBytes` → `ProcPidRusage` (Apple) or `Process.PeakWorkingSet64` → `new GenerationResult(...)` → `MainPage.Report` (console line prefixed `TECHIERAG_PROBE_RESULT:`, plus `probe-result.txt`).
+**Call chain:** `MainPage.GenerateAsync` (the `RunGenerateButton` click, or `OnAppearing` when `ProbeLaunch.AutoRunLocal` is set by `"AutoRun": "local"` in the probe's `appsettings.json` or the Android extra `autorunlocal`) → `Task.Run(localRunner.RunAsync)` → `new LocalLlmProvider(new LocalLlmOptions { ConfirmTermsAsync })` → `LocalLlmProvider.LoadAsync` (first run: `MainPage.ConfirmTermsAsync` → `DisplayAlertAsync`, then the download) → `LocalLlmProvider.ChatStreamEventsAsync` → `PeakMemory.ReadBytes` → `ProcPidRusage` (Apple) or `Process.PeakWorkingSet64` → `new GenerationResult(...)` → `MainPage.Report` (console line prefixed `TECHIERAG_PROBE_RESULT:`, plus `probe-result.txt`).
 
 The runner uses the package as an app would: platform default model, terms through the callback, provider kept between presses so a second press measures a warm model. The prompt is "Write one sentence about the sea." with `MaxTokens` 64, temperature 0 and a newline stop. Load time wraps `LoadAsync`; time to first token runs to the first `TextDelta`; tokens per second excludes that token. Peak memory is `Process.PeakWorkingSet64` except on iOS and Mac Catalyst, where .NET reports 0, so `PeakMemory` calls `proc_pid_rusage` with `RUSAGE_INFO_V4` and reads `ri_lifetime_max_phys_footprint`.
 
@@ -174,28 +176,36 @@ The runner uses the package as an app would: platform default model, terms throu
 **Calculations on this service:** tokens per second and time to first token as above (`LocalProbeRunner.cs:65` to `66`); peak MB (`GenerationResult.cs:26`, `:31`) divides by 1,048,576 while `ModelDownloadService.FormatBytes` uses decimal units, so the two "MB" figures differ by about 5 percent.
 ### Probe screen: MainPage (`samples/TechieRag.Probe`)
 
-![The probe's Mac Catalyst head after a warm "Embed, store, search" press: Done, Paris top result at 0.796, timings and the model root under Library/Application Support](screenshots/TechieRag/probe-maccatalyst-embed.png)
+![The probe's Mac Catalyst head after a warm press: Done, Paris at 0.796](screenshots/TechieRag/probe-maccatalyst-embed.png)
 
 **Runtime:** `renders (probe Mac Catalyst head and iOS simulator, 2026-09-25)`
 
 **Call chain:** `MainPage.OnAppearing` → `MainPage.RunAsync` → `ProbeRunner.RunAsync` → `EmbeddedEmbeddingProvider.CreateDefault` → `EmbeddedEmbeddingProvider.InitializeAsync` → `EmbeddedEmbeddingProvider.EmbedBatchAsync` → `SqliteVecStore.UpsertBatchAsync` → `SqliteVecStore.SearchAsync` → `ProbeResult.ToLine` → `MainPage.Report`
 
-One MAUI page built in code, no XAML. Every control carries an `AutomationId`; the Windows, Android and Apple drivers find controls by that id, never by position.
+One MAUI page in code; drivers find every control by its `AutomationId`, never by position.
 
-`RunAsync` disables the button, sets `StatusLabel` to `Running`, runs `ProbeRunner.RunAsync` on a worker thread, fills the labels from the returned `ProbeResult` and sets `Done`; an exception sets `Error: …` and `FAIL <type>: <message>`. `Report` then writes the line to the console with the prefix `TECHIERAG_PROBE_RESULT:` and to `probe-result.txt`; the emulator script greps logcat for that prefix.
+`RunAsync` runs `ProbeRunner.RunAsync` on a worker thread and fills the labels (`Done`, or `Error: …` and `FAIL <type>: <message>`); `Report` writes the line with the prefix `TECHIERAG_PROBE_RESULT:` to the console and `probe-result.txt`.
 
-CI presses the button through autorun: `OnAppearing` calls `RunAsync` once when `TECHIERAG_PROBE_AUTORUN=1` or the Android intent extra `--ez autorun true` is set.
+`OnAppearing` calls `RunAsync` once when `ProbeLaunch.AutoRun` is set (`"AutoRun": "embed"`, or Android's `--ez autorun true`).
+
+Launch settings (repair 1226-b): `MauiProgram.CreateMauiApp` and Android's `MainActivity.OnCreate` / `OnNewIntent` call `ProbeLaunch.Apply(ProbeLaunch.ReadBundledSettings(), intent)`; no environment. They are `Probe:Launch` of the embedded `appsettings.json`, made from `appsettings.json.in` by `ProbeSettings.targets` (imported by the folder's `Directory.Build.targets`; `-p:ProbeProfile=ci`: `appsettings.ci.json`). `ProbeLaunch.Decide` parses strictly: bad settings refuse with all off; on Android a download needs `AllowModelDownload` and that intent's `allowdownload`, and each `Apply` replaces the last decision (`ProbeLaunch.Applied` tells the page).
+
+A test launch first claims its folder (`OpenLaunchFolder` → `ProbeLaunch.OpenStorage`); a refusal returns before any write. `ProbeLaunchFolder.Open` takes `tests/.artifacts` from the build-stamped root (`TechieRagRepoRoot`, holding `TechieRag.slnx`, no link), refuses any other `tests/.artifacts`, and keeps the missing, non-empty, linked and shared checks; Android gets a fresh app-storage folder. Offline unless allowed (`ProbeModelGate.EnsureOnDisk`).
 
 | File and line | Function | Watch | Expected value |
 |---|---|---|---|
-| `samples/TechieRag.Probe/MainPage.cs:36` | `MainPage` constructor | `runButton.AutomationId` | `RunEmbedButton`; line 47 is `RunGenerateButton` |
-| `samples/TechieRag.Probe/MainPage.cs:105` | `OnAppearing` | `ProbeLaunch.AutoRun` | `true` only with `TECHIERAG_PROBE_AUTORUN=1` or the Android `autorun` extra |
-| `samples/TechieRag.Probe/MainPage.cs:122` | `RunAsync` | `result.TopResult` | `Paris is the capital city of France.`, score near 0.80 (bge-m3) or 0.82 (MiniLM) |
-| `samples/TechieRag.Probe/MainPage.cs:181` | `Report` | `ProbeLaunch.ResultPrefix` | `TECHIERAG_PROBE_RESULT:` then a space and the line |
-| `samples/TechieRag.Probe/ProbeRunner.cs:50` | `ProbeRunner.RunAsync` | `store` | `SqliteVecStore` on `<app data>/probe.db`, `Pooling=False`, cleared before the upserts |
+| `samples/TechieRag.Probe/MainPage.cs:44` | `MainPage` constructor | `runButton.AutomationId` | `RunEmbedButton` (line 64: `RunGenerateButton`) |
+| `samples/TechieRag.Probe/ProbeLaunch.cs:113` | `Decide` | return | `Refusal` and all off on bad settings; Android download only with both leaves |
+| `samples/TechieRag.Probe/ProbeLaunchFolder.cs:147` | `ProjectArtifactsRoot` | return | `<repository root>/tests/.artifacts`; null when unstamped, linked or no `TechieRag.slnx` |
+| `samples/TechieRag.Probe/MainPage.cs:195` | `OpenLaunchFolder` | `start.Folder`, `start.Refusal` | the `LaunchFolder` in this project's `tests/.artifacts`; a refusal shows `FAIL launch folder: …`, no file written |
+| `samples/TechieRag.Probe/MainPage.cs:119` | `OnAppearing` | `ProbeLaunch.AutoRun` | `true` only for `embed` or the `autorun` extra |
+| `samples/TechieRag.Probe/MainPage.cs:213` | `RunAsync` | `result.TopResult` | the Paris sentence, score about 0.80 (bge-m3) or 0.82 (MiniLM) |
+| `samples/TechieRag.Probe/MainPage.cs:301` | `Report` | `ProbeLaunch.ResultPrefix` | `TECHIERAG_PROBE_RESULT:`, a space, the line |
+| `samples/TechieRag.Probe/ProbeRunner.cs:50` | `ProbeRunner.RunAsync` | `ProbeModelGate.EnsureOnDisk` | offline test launch: throws naming each missing file, no request |
+| `samples/TechieRag.Probe/ProbeRunner.cs:61` | `ProbeRunner.RunAsync` | `store` | `SqliteVecStore` on `<launch folder or app data>/probe.db`, cleared first |
 | `samples/TechieRag.Probe/ProbeResult.cs:35` | `ProbeResult.ToLine` | return | `OK platform=… model=… top="…" score=0.7960 loadMs=… embedMs=… storeMs=… searchMs=… modelDir="…"` |
 
-**Calculations on this service:** `ProbeRunner.RunAsync` (`ProbeRunner.cs:40-69`) times four phases with one restarted `Stopwatch`: load (provider creation, including any download), embed, store and search (`SearchAsync`, `topK: 1`). `ProbeResult.Timings` (`ProbeResult.cs:29`) formats them as `load N ms · embed N ms · store N ms · search N ms`, invariant culture.
+**Calculations on this service:** `ProbeRunner.RunAsync` (`ProbeRunner.cs:40-69`) times load (with any download), embed, store and search (`topK: 1`) with one restarted `Stopwatch`; `ProbeResult.Timings` (`ProbeResult.cs:29`) prints `load N ms · embed N ms · store N ms · search N ms`.
 
 ### Model root and the phone default: ModelRoot, EmbeddedModel, UseEmbedded (`TechieRag`, `TechieRag.Embedded`)
 
@@ -297,29 +307,31 @@ The Local file repeats the Catalyst and Android parts for GenAI 0.16.0 (ORTGENAI
 
 ### CI and the scripts: probe.yml, select-xcode.sh, run-android-emulator.sh, Invoke-ProbeWindows.ps1 (`.github/workflows`, `samples/TechieRag.Probe/scripts`)
 
-![The iOS head that CI builds for the simulator, run in the iOS 26.1 simulator on this Mac on 2026-09-25](screenshots/TechieRag/probe-ios-simulator-embed.png)
+![CI's iOS head in the iOS 26.1 simulator, 2026-09-25](screenshots/TechieRag/probe-ios-simulator-embed.png)
 
-CI itself has no screen; its run page is the evidence (run 36152358243), and the workflow is covered by tests in tests/TechieRag.Tests.
+No screen; the run page is the evidence (run 36152358243); tests in tests/TechieRag.Tests cover the workflow.
 
 **Runtime:** `static-only (unconfirmed)`
 
-**Call chain:** `probe.yml` jobs `windows`, `android`, `maccatalyst`, `ios` (in parallel) → `report`; per job `dotnet workload install` → (Apple) `select-xcode.sh` → `dotnet build -f <head> -p:ProbeHead=<head>` → (Windows) `Invoke-ProbeWindows.ps1` / (Android) `reactivecircus/android-emulator-runner` → `run-android-emulator.sh`
+**Call chain:** `probe.yml` jobs `windows`, `android`, `maccatalyst`, `ios` (in parallel) → `report`; per job `dotnet workload install` → (Apple) `select-xcode.sh` → `dotnet build -f <head> -p:ProbeHead=<head>` (Android: plus `-p:ProbeProfile=ci`) → (Windows) `Invoke-ProbeWindows.ps1` / (Android) `probe-settings.sh init --profile ci` → `reactivecircus/android-emulator-runner` → `run-android-emulator.sh --settings tests/probe/probe.settings.ci.json`
 
-REQ-FN-057: every head is built and reported on every push. One job per head, then a `report` job that always runs, writes a `Probe heads` table to the step summary and exits non-zero unless all four builds succeeded.
+REQ-FN-057: one job per head, then a `report` job that always runs, writes a `Probe heads` table and fails unless all four builds succeeded.
 
 Apple jobs run on `macos-26`. `select-xcode.sh` reads the newest `Microsoft.iOS.Sdk` or `Microsoft.MacCatalyst.Sdk` pack for the Xcode major.minor .NET demands, selects `/Applications/Xcode_<wanted>.app` when it exists, and otherwise writes `PROBE_BUILD_FLAGS=-p:ValidateXcodeVersion=false` to `$GITHUB_ENV`.
 
-`run-android-emulator.sh` installs the APK, starts the activity with `--ez autorun true` and polls logcat every five seconds for the last `TECHIERAG_PROBE_RESULT:` line until the timeout.
+`run-android-emulator.sh [--settings <file>] <apk> <out-dir> [timeout]` reads its permissions, model host and timeout from a JSON file (default `tests/probe/probe.settings.json`, made by `probe-settings.sh init`), never the environment. `python3 -I` checks it strictly (`Emulator` with `AllowDeviceCommands`, `AllowNetwork`, `AllowModelDownload`, a non-empty `ModelHost`, `NetworkTimeoutSeconds` ≥ 1); exit 5 on anything else, 4 for download without network, 3 without `AllowDeviceCommands`, all before any adb call or output write. CI names `tests/probe/probe.settings.ci.json` (made by `init --profile ci`). The script installs the APK, starts it with `--ez autorun true` and polls logcat every five seconds for the last `TECHIERAG_PROBE_RESULT:` line.
 
 `Invoke-ProbeWindows.ps1` launches the exe, finds its top-level window by process id, invokes `RunEmbedButton` by AutomationId, polls `StatusLabel` until `Done` or `Error`, then reads every label and captures the window. No global input is sent.
 
 | File and line | Function | Watch | Expected value |
 |---|---|---|---|
 | `.github/workflows/probe.yml:47` | job `windows`, step Build | `-p:ProbeHead` | `net10.0-windows10.0.19041.0`; also lines 80, 124, 142 |
-| `.github/workflows/probe.yml:99` | job `android`, emulator step | `script` | `run-android-emulator.sh <apk> probe-artifacts 1500`, with `continue-on-error` |
+| `.github/workflows/probe.yml:137` | job `android`, emulator step | `script` | `run-android-emulator.sh --settings tests/probe/probe.settings.ci.json <apk> probe-artifacts 1500`, with `continue-on-error`; line 126 makes that file |
 | `.github/workflows/probe.yml:174` | job `report` | `for r in …` | exits 1 unless all four job results are `success` |
 | `samples/TechieRag.Probe/scripts/select-xcode.sh:44` | main | `FLAGS` | `-p:ValidateXcodeVersion=false` when `/Applications/Xcode_<WANT>.app` is absent (`WANT` read at line 27) |
-| `samples/TechieRag.Probe/scripts/run-android-emulator.sh:25` | main | exit status | 0 only when the captured line contains `TECHIERAG_PROBE_RESULT: OK` |
+| `samples/TechieRag.Probe/scripts/run-android-emulator.sh:97` | settings check | `PARSED` | `<device> <network> <download> <host> <timeout>`; bad file: exit 5 |
+| `samples/TechieRag.Probe/scripts/run-android-emulator.sh:131` | permission check | `ALLOW_EMULATOR` | not `1` (`AllowDeviceCommands` false): plan printed, exit 3, no adb call |
+| `samples/TechieRag.Probe/scripts/run-android-emulator.sh` (last line) | main | exit status | 0 only when the captured line contains `TECHIERAG_PROBE_RESULT: OK` |
 | `samples/TechieRag.Probe/scripts/Invoke-ProbeWindows.ps1:88` | main loop | `$status` | exits the loop on `Done…` or `Error…`; line 111 exits 1 unless `Done` |
 
 **Calculations on this service:** none; `select-xcode.sh:24` reduces a version to major.minor, `run-android-emulator.sh:15` derives the deadline from the timeout argument.
@@ -746,7 +758,7 @@ Static-only: the July 2026 Sevak screen that showed usage; covered by tests in t
 Phase 1's flows are unchanged and stay in `docs/TechieRag-DevGuide.md` (data connectors, MCP client, flow orchestration, web ingestion, workspaces and memory, speech, telemetry, resilience). Phase 2 changed three of them; the rest of this section says where.
 
 ### Configuration
-**Call chain:** `ServiceCollectionExtensions.AddTechieRag(IConfiguration)` → `TechieRagConfigMapper` → `TechieRagBuilder.Build()`; every field the builder accepts is mapped, and keys or headers in the section are refused; they come in code through `WithApiKeys` / `WithLlmHeaders` (entry "Configuration mapping" above). Environment variables the library reads: `TECHIERAG_MODEL_ROOT`, `TECHIERAG_MODEL_BASE_URL`, `TECHIERAG_RERANKER_BASE_URL`, `TECHIERAG_PROBE_AUTORUN` (probe only).
+**Call chain:** `ServiceCollectionExtensions.AddTechieRag(IConfiguration)` → `TechieRagConfigMapper` → `TechieRagBuilder.Build()`; every field the builder accepts is mapped, and keys or headers in the section are refused; they come in code through `WithApiKeys` / `WithLlmHeaders` (entry "Configuration mapping" above). Environment variables the library reads: `TECHIERAG_MODEL_ROOT`, `TECHIERAG_MODEL_BASE_URL`, `TECHIERAG_RERANKER_BASE_URL`. The probe reads none since repair 1226-b: its launch settings are in its own `appsettings.json`.
 
 ### Model files on disk
 **Call chain:** `ModelRoot.Current` → `ModelDownloadService.DownloadAsync` → `<ModelRoot>/<model>` (embedding, reranker) or `<ModelRoot>/<model>-<format>` (local model, with a `.techierag-verified` marker); entries "Model root and the phone default", "Download size, decline and resume" and "Terms, download and verification" above.

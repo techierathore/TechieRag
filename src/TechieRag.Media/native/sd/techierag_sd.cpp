@@ -1,5 +1,6 @@
 // TechieRag's flat entry point over the carried stable-diffusion.cpp (leejet, MIT).
 // One call: load the model file, make one picture from a prompt, write it as PNG.
+// Progress goes to a callback; a nonzero return from it cancels the run.
 #include "ggml.h"
 #include "stable-diffusion.h"
 
@@ -12,10 +13,20 @@
 
 typedef int (*trsd_progress)(const char* phase, int completed, int total);
 
+// What the progress callback needs: the host's callback and the context to stop.
+struct trsd_run {
+    trsd_progress callback;
+    sd_ctx_t* context;
+};
+
+// TechieRag (REQ-RAG-191): a nonzero answer from the host stops the run. stable-diffusion.cpp has its own stop
+// hook, sd_cancel_generation (thread-safe, checked at the engine's next step), so no source patch is needed.
 static void trsd_progress_bridge(const sd_generation_progress_t* progress, void* data) {
-    auto callback = reinterpret_cast<trsd_progress>(data);
-    if (callback && progress) {
-        callback(progress->stage ? progress->stage : "", static_cast<int>(progress->completed), static_cast<int>(progress->total));
+    auto run = reinterpret_cast<trsd_run*>(data);
+    if (run && run->callback && progress) {
+        if (run->callback(progress->stage ? progress->stage : "", static_cast<int>(progress->completed), static_cast<int>(progress->total)) != 0) {
+            sd_cancel_generation(run->context, SD_CANCEL_ALL);
+        }
     }
 }
 
@@ -46,7 +57,8 @@ extern "C" __attribute__((visibility("default"))) int trsd_txt2img(
     sd_status_t status = sd_ctx_create(context_options, &context);
     sd_opt_free((sd_opt_t*)context_options);
     if (status != SD_STATUS_OK || !context) return trsd_fail(error, error_size, "load model", 2);
-    sd_ctx_set_progress_callback(context, trsd_progress_bridge, reinterpret_cast<void*>(progress), nullptr);
+    trsd_run run{progress, context};
+    sd_ctx_set_progress_callback(context, trsd_progress_bridge, &run, nullptr);
 
     int code = 0;
     sd_img_gen_opt_t* image_options = sd_img_gen_opt_create();

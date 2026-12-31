@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout no-toc">
   <main>
     <h1>TechieRag — Business Requirements — Phase 2: Agents, platforms, local model, and the harvested v3 library</h1>
-    <div class="subtitle">Rendered 2026-12-24 &middot; source <code>TechieRag-P2-BRD.md</code></div>
+    <div class="subtitle">Rendered 2026-12-30 &middot; source <code>TechieRag-P2-BRD.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -145,7 +145,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </tbody>
 </table>
 <h2 id="summary"><a id="1-summary"></a>1. Summary<a class="anchor-link" href="#summary">#</a></h2>
-<p>Phase 2 adds what makes the library go where its consumers go. From the 2026-09-03 amendments: the agentic retrieval contract in core and the <code>TechieRag.Agents</code> package on Microsoft Agent Framework, and the repository separation that gave the application, now <strong>Sevak</strong>, its own repository (executed 2026-09-24). From the 2026-09-24 amendments: four-platform groundwork inside .NET MAUI apps, the <code>TechieRag.Local</code> package that runs a language model in-process with no server and no network after one download, typed streaming events so a tool-using turn can stream, and subscription sign-in through a browser flow the host app drives. Harvested on 2026-09-24 from the application's ledger, where they had been recorded between July and September 2026: the v3 library features already built and mostly verified (chunking strategies, more formats, web ingestion, data connectors, MCP tools, flow orchestration, workspaces and persistent memory, reranking, provider breadth, the telemetry package), each given its own TechieRag id with its status carried in. Finally, the packaging and configuration gaps the 2026-09-24 code scan found. Ids run on from phase 1: BRD-83 to BRD-173 (BRD-166 to 173 added 2026-09-25 to 2026-10-06). BRD-120 (YouTube transcripts) was removed on 2026-09-24 by owner decision and BRD-164 deletes its code.</p>
+<p>Phase 2 adds what makes the library go where its consumers go. From the 2026-09-03 amendments: the agentic retrieval contract in core and the <code>TechieRag.Agents</code> package on Microsoft Agent Framework, and the repository separation that gave the application, now <strong>Sevak</strong>, its own repository (executed 2026-09-24). From the 2026-09-24 amendments: four-platform groundwork inside .NET MAUI apps, the <code>TechieRag.Local</code> package that runs a language model in-process with no server and no network after one download, typed streaming events so a tool-using turn can stream, and subscription sign-in through a browser flow the host app drives. Harvested on 2026-09-24 from the application's ledger, where they had been recorded between July and September 2026: the v3 library features already built and mostly verified (chunking strategies, more formats, web ingestion, data connectors, MCP tools, flow orchestration, workspaces and persistent memory, reranking, provider breadth, the telemetry package), each given its own TechieRag id with its status carried in. Finally, the packaging and configuration gaps the 2026-09-24 code scan found. Ids run on from phase 1: BRD-83 to BRD-173 (166 to 173 added later). BRD-282 to 290: GGUF models (2026-12-29). BRD-120 (YouTube transcripts) was removed on 2026-09-24 by owner decision and BRD-164 deletes its code.</p>
 <h2 id="screens-and-flow"><a id="2-screens-and-flow"></a>2. Screens and flow<a class="anchor-link" href="#screens-and-flow">#</a></h2>
 <p>Each row is a public surface this phase adds or extends; the Route column names its entry point. No mockups exist for a library.</p>
 <table>
@@ -348,9 +348,9 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </li>
 </ul>
 </li>
-<li><strong>BRD-97</strong> — The package shall have one public provider and an internal runtime interface with one implementation per platform, chosen per the recorded comparison in <code>DECISIONS.md</code>; the provider's behaviour is identical on every platform and the consuming app never sees which runtime is used <em>(F-LOCAL-LLM)</em> <em>Screen:</em> Local model
+<li><strong>BRD-97</strong> — The package shall have one public provider over an internal runtime interface with two engines carried in the package: ONNX Runtime GenAI for ONNX models (the four built-in models and the platform defaults, unchanged, per the comparison of 2026-09-25 in <code>DECISIONS.md</code>) and llama.cpp for GGUF text models, built from a pinned source archive into the package's own native library, so no separate program (LM Studio, Ollama) and no separate installation is needed. The engine is chosen inside the package from the requested model; the public API and the ONNX behaviour stay as they were, the provider behaves the same on both engines (the memory check before loading, streaming, cancellation), and the consuming app never sees which engine runs. llama.cpp uses Metal on supported Apple devices, the graphics processor elsewhere when the build supports it, and the processor otherwise <em>(F-LOCAL-LLM; amended 2026-12-29, owner 2026-12-01)</em> <em>Screen:</em> Local model
 <ul>
-<li><em>Acceptance:</em> When the conformance suite runs on each platform that has a runtime, then every test passes and the app cannot observe which runtime is in use.
+<li><em>Acceptance:</em> When the conformance suite runs on ONNX and GGUF models and a clean consumer loads the packed GGUF engine, then all pass with no separate installation.
 </li>
 </ul>
 </li>
@@ -429,6 +429,60 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <li><strong>BRD-166</strong> — A developer can run any ONNX Runtime GenAI model published on Hugging Face by naming it: <code>LocalModel.FromHuggingFace(repository, folder inside it, exact version)</code> lists the files through Hugging Face's public API, shows the model card's licence for acceptance before any download (BRD-101), downloads to the model root (BRD-89) through <code>ModelDownloadService</code>, and checks every file against the fingerprint Hugging Face publishes (SHA-256 for large files, the git checksum for small ones); an unpinned name is resolved to its current version once and recorded, so later changes on the page never reach an installed app. The built-in phone default stays the library's own Qwen2.5 0.5B conversion, published on the owner's Hugging Face account <em>(added 2026-09-25, owner decisions 1 and 2)</em> <em>Screen:</em> Local model
 <ul>
 <li><em>Acceptance:</em> When a developer calls <code>UseLocalLlm(LocalModel.FromHuggingFace("Arm/gemma-3-1b-instruct-onnx-genai-int4-emb-int8"))</code> and the host accepts the shown licence, then the files download, every fingerprint is checked, and the provider answers a prompt.
+</li>
+</ul>
+</li>
+<li><strong>BRD-282</strong> — A developer can run a small GGUF text model by naming its Hugging Face repository, a pinned revision and one GGUF file. The model's terms are accepted before the download; the size is reported before the first byte, progress is reported, an interrupted download resumes, and the file is checked by SHA-256, in the existing model folder <em>(F-LOCAL-LLM; added 2026-12-29, owner 2026-12-01)</em> <em>Screen:</em> Local model
+<ul>
+<li><em>Acceptance:</em> When a developer names a pinned GGUF file and the host accepts its terms, then the size shows first, progress is reported, a restart resumes and SHA-256 is checked.
+</li>
+</ul>
+</li>
+<li><strong>BRD-283</strong> — A developer can load a LoRA adapter in GGUF format on a GGUF base model, named the same way (repository, pinned revision, one file), with its own terms, download and SHA-256 check <em>(F-LOCAL-LLM; added 2026-12-29, owner 2026-12-01)</em> <em>Screen:</em> Local model
+<ul>
+<li><em>Acceptance:</em> When a developer adds a matching LoRA adapter to a GGUF base model, then it downloads after its terms, loads, and changes the answer to the same prompt.
+</li>
+</ul>
+</li>
+<li><strong>BRD-284</strong> — The GGUF engine shall be proven on macOS on the Mac mini (Apple M5 Pro): load time, tokens per second, peak memory, one chat answer and one retrieval answer recorded with device and date <em>(F-LOCAL-LLM; added 2026-12-29)</em> <em>Screen:</em> Local model
+<ul>
+<li><em>Acceptance:</em> When the GGUF proof runs on the Mac mini under macOS, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+</li>
+</ul>
+</li>
+<li><strong>BRD-285</strong> — The GGUF engine shall be proven inside a Mac Catalyst app on the Mac mini, with the same five figures, when its library builds for Mac Catalyst <em>(F-LOCAL-LLM; added 2026-12-29)</em> <em>Screen:</em> Local model
+<ul>
+<li><em>Acceptance:</em> When the GGUF proof runs inside a Mac Catalyst app on the Mac mini, then load time, tokens per second, peak memory, a chat and a retrieval answer are recorded.
+</li>
+</ul>
+</li>
+<li><strong>BRD-286</strong> — The GGUF engine shall be proven on a Windows laptop, using its graphics processor when supported and the processor otherwise, with the same five figures <em>(F-LOCAL-LLM; added 2026-12-29)</em> <em>Screen:</em> Local model
+<ul>
+<li><em>Acceptance:</em> When the GGUF proof runs on the Windows laptop, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+</li>
+</ul>
+</li>
+<li><strong>BRD-287</strong> — The GGUF engine shall be proven on an iPhone, using Metal, with the same five figures <em>(F-LOCAL-LLM; added 2026-12-29)</em> <em>Screen:</em> Local model
+<ul>
+<li><em>Acceptance:</em> When the GGUF proof runs on the iPhone, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+</li>
+</ul>
+</li>
+<li><strong>BRD-288</strong> — The GGUF engine shall be proven on an iPad Air, using Metal, with the same five figures <em>(F-LOCAL-LLM; added 2026-12-29)</em> <em>Screen:</em> Local model
+<ul>
+<li><em>Acceptance:</em> When the GGUF proof runs on the iPad Air, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+</li>
+</ul>
+</li>
+<li><strong>BRD-289</strong> — The GGUF engine shall be proven on an Android phone, using its graphics processor when supported and the processor otherwise, with the same five figures <em>(F-LOCAL-LLM; added 2026-12-29)</em> <em>Screen:</em> Local model
+<ul>
+<li><em>Acceptance:</em> When the GGUF proof runs on the Android phone, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
+</li>
+</ul>
+</li>
+<li><strong>BRD-290</strong> — The GGUF engine shall be proven on the MacBook (Apple M4 Max) under macOS, using Metal, with the same five figures <em>(F-LOCAL-LLM; added 2026-12-29)</em> <em>Screen:</em> Local model
+<ul>
+<li><em>Acceptance:</em> When the GGUF proof runs on the MacBook under macOS, then load time, tokens per second, peak memory, a chat answer and a retrieval answer are recorded.
 </li>
 </ul>
 </li>
@@ -791,17 +845,17 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </table>
 <h2 id="development-status"><a id="5-development-status"></a>5. Development status<a class="anchor-link" href="#development-status">#</a></h2>
 <p>Written by the status gate after every build, verify and handoff; not by hand.</p>
-<p><strong>Snapshot as of 2026-12-24.</strong> Live per-requirement status: <code>PROJECT-STATUS.md</code> and the Requirements Status table in <code>docs/TechieRag-P2-Checklist.md</code>.</p>
+<p><strong>Snapshot as of 2026-12-30.</strong> Live per-requirement status: <code>PROJECT-STATUS.md</code> and the Requirements Status table in <code>docs/TechieRag-P2-Checklist.md</code>.</p>
 <table>
 <thead><tr><th>Screen</th><th>Requirements</th><th>Verified</th><th>Open</th><th>Status</th></tr></thead>
 <tbody>
 <tr><td>Surface: Agents package</td><td>3</td><td>3</td><td>0</td><td>Done</td></tr>
-<tr><td>Surface: Packaging and quality follow-ups</td><td>9</td><td>8</td><td>1</td><td>Partial</td></tr>
+<tr><td>Surface: Packaging and quality follow-ups</td><td>9</td><td>9</td><td>0</td><td>Done</td></tr>
 <tr><td>Surface: Repository separation</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
 <tr><td>Surface: Flow orchestration</td><td>6</td><td>6</td><td>0</td><td>Done</td></tr>
 <tr><td>Surface: Provider breadth</td><td>10</td><td>10</td><td>0</td><td>Done</td></tr>
 <tr><td>Surface: Platform groundwork</td><td>9</td><td>9</td><td>0</td><td>Done</td></tr>
-<tr><td>Surface: Local model</td><td>15</td><td>15</td><td>0</td><td>Done</td></tr>
+<tr><td>Surface: Local model</td><td>15</td><td>14</td><td>1</td><td>Partial</td></tr>
 <tr><td>Surface: Typed streaming</td><td>2</td><td>2</td><td>0</td><td>Done</td></tr>
 <tr><td>Surface: Subscription sign-in</td><td>3</td><td>3</td><td>0</td><td>Done</td></tr>
 <tr><td>Surface: Ingestion breadth</td><td>7</td><td>7</td><td>0</td><td>Done</td></tr>
@@ -811,7 +865,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <tr><td>Surface: Reranking</td><td>2</td><td>2</td><td>0</td><td>Done</td></tr>
 <tr><td>Installed agent files</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
 <tr><td>F-LLM</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
-<tr><td>RAG / AI requirements</td><td>4</td><td>4</td><td>0</td><td>Done</td></tr>
+<tr><td>RAG / AI requirements</td><td>13</td><td>8</td><td>5</td><td>Partial</td></tr>
 <tr><td>Packaging and publishing</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
 </tbody>
 </table>

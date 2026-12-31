@@ -44,18 +44,23 @@ Three rules hold this together:
 
 ### Packages published
 
-All four packable projects go to both feeds, listed by path in the Restore, Build and Pack steps of
+All nine packable projects go to both feeds, listed by path in the Restore, Build and Pack steps of
 both workflows:
 
 - **`TechieRag`** — `src/TechieRag/TechieRag.csproj` (targets `net10.0;net8.0`)
 - **`TechieRag.Embedded`** — `src/TechieRag.Embedded/TechieRag.Embedded.csproj` (targets `net10.0`)
 - **`TechieRag.Telemetry`** — `src/TechieRag.Telemetry/TechieRag.Telemetry.csproj` (targets `net10.0;net8.0`; REQ-FN-065, added 2026-09-24)
-- **`TechieRag.Agents`** — `src/TechieRag.Agents/TechieRag.Agents.csproj` (REQ-FN-005, added 2026-09-24)
+- **`TechieRag.Agents`** — `src/TechieRag.Agents/TechieRag.Agents.csproj` (targets `net10.0;net8.0`; REQ-FN-005, added 2026-09-24)
+- **`TechieRag.PgVector`** — `src/TechieRag.PgVector/TechieRag.PgVector.csproj` (targets `net10.0;net8.0`; REQ-RAG-168)
+- **`TechieRag.Qdrant`** — `src/TechieRag.Qdrant/TechieRag.Qdrant.csproj` (targets `net10.0;net8.0`; REQ-RAG-168)
+- **`TechieRag.Local`** — `src/TechieRag.Local/TechieRag.Local.csproj` (targets `net10.0`; packed on the Mac, because it carries the GGUF engine; REQ-RAG-058)
+- **`TechieRag.Media`** — `src/TechieRag.Media/TechieRag.Media.csproj` (targets `net10.0`; packed on the Mac; REQ-FN-072)
+- **`TechieRag.Terminals`** — `src/TechieRag.Terminals/TechieRag.Terminals.csproj` (targets `net10.0`; managed only, packed on Ubuntu; REQ-FN-073, added 2026-12-29)
 
-The three satellites depend on `TechieRag`, so all four are pushed in the same run and always share a
+The other eight depend on `TechieRag`, so all nine are pushed in the same run and always share a
 version number (`publish-nuget.yml` checks every one in `Determine version` and `Confirm packed
 version`). Symbol packages (`.snupkg`) are pushed alongside to NuGet.org's symbol server. Adding a
-fifth package means adding its path to both workflows and its id to `PACKAGE_IDS`;
+tenth package means adding its path to both workflows and its id to `PACKAGE_IDS`;
 `PublishingWorkflowTests` fails until both workflows pack every packable `src/` project.
 
 ### A note on the workflow file names
@@ -132,11 +137,11 @@ So: once the dry run looks right, do the real run reasonably promptly rather tha
 
 ## 3. Package metadata checklist
 
-Audited and enforced on all four packable projects. Verified by unpacking a locally built `.nupkg`.
+Audited and enforced on all nine packable projects. Verified by unpacking a locally built `.nupkg`.
 
 | Requirement | Property | Status |
 |---|---|---|
-| Package ID | `PackageId` | `TechieRag`, `TechieRag.Embedded`, `TechieRag.Telemetry`, `TechieRag.Agents` |
+| Package ID | `PackageId` | `TechieRag`, `TechieRag.Embedded`, `TechieRag.Telemetry`, `TechieRag.Agents`, `TechieRag.Local`, `TechieRag.PgVector`, `TechieRag.Qdrant`, `TechieRag.Media`, `TechieRag.Terminals` |
 | Author | `Authors` | `Techie Rathor` |
 | Description | `Description` | Present on every package, consumer-facing |
 | License | `PackageLicenseExpression` | `MIT` (renders as a license link on nuget.org) |
@@ -215,7 +220,7 @@ touches nuget.org not at all, and is the last chance to see what would ship.
 1. **"Checkout <ref>"** — the requested ref. Check the resolved SHA is the commit you meant.
 2. **"Determine version"** — `determine-version.sh` prints where the version came from. On a tag:
    `TechieRag: latest on nuget.org = 1.0.6; 1.0.7 is new and greater.` (and the same line for
-   `TechieRag.Embedded`, `TechieRag.Telemetry` and `TechieRag.Agents`; a package never published yet
+   the eight others; a package never published yet
    reports `<none>`). This is the **increment check**: if the tag's version is already on
    nuget.org, or is not greater than the latest published, the run fails **here**, before restore. On
    a dry run from a non-tag ref it reports the `-dryrun.<run>` version instead. On a real run from a
@@ -227,13 +232,13 @@ touches nuget.org not at all, and is the last chance to see what would ship.
    with net10.0 `TechieRag.dll`, `TechieRag.Embedded.dll` and `TechieRag.Telemetry.dll` at 1.0.0.0
    (Sevak TR-RAG-048, REQ-FN-071).
 4. **Pack** — `Successfully created package …/TechieRag.<version>.nupkg` (and `.snupkg`), likewise for
-   `TechieRag.Embedded`, `TechieRag.Telemetry` and `TechieRag.Agents`.
+   the six others packed on Ubuntu. TechieRag.Media and TechieRag.Local come from the Mac job.
 5. **"Confirm packed version"** — verifies the `.nupkg` file names carry exactly the version
    `Determine version` decided on (a mismatch means a csproj property fought the `-p:Version`
    override, and the run stops), then prints the banner box:
    ```
    ==============================================
-     PUBLISHING TechieRag, .Embedded, .Telemetry, .Agents VERSION 1.0.7
+     PUBLISHING TechieRag, .Embedded, .Telemetry, .Agents, .Local, .PgVector, .Qdrant, .Media, .Terminals VERSION 1.0.7
      from ref 'v1.0.7' (e2e7218)
      dry_run = false
    ==============================================
@@ -244,7 +249,7 @@ touches nuget.org not at all, and is the last chance to see what would ship.
    `.github/workflows/scripts/check-package-assembly-versions.cs`, which opens every packed
    `lib/*/TechieRag*.dll` and checks that its AssemblyVersion is `<version>.0` and that every
    TechieRag-to-TechieRag reference binds to the same number. Expect
-   `PASS 8 assemblies in 5 packages all carry 1.1.2.0`. Any `::error::` line fails the run before
+   `PASS 14 assemblies in 9 packages all carry <version>.0`. Any `::error::` line fails the run before
    the login, so a mis-stamped package never burns a token. The file names alone prove nothing,
    because 1.0.9 to 1.1.1 had correct names and 1.0.0.0 inside. The internal workflow runs the same
    step after its Pack. Locally:
@@ -316,18 +321,24 @@ Checklist on the nuget.org listing page:
 
 ## 6. Troubleshooting
 
-**A push to main or a tag: "TechieRag.Media not published" (REQ-FN-072).** `TechieRag.Media` is built
-on a GitHub Mac (`macos-26`), the seven other packages on Ubuntu. GitHub is sometimes short of Macs and
+**A push to main or a tag: "TechieRag.Media and TechieRag.Local not published" (REQ-FN-072, REQ-RAG-058).**
+`TechieRag.Media` and `TechieRag.Local` (its GGUF engine is built only on a Mac) are built on a GitHub Mac
+(`macos-26`), the seven other packages on Ubuntu. The package check after the Mac job's pack fails when a
+`TechieRag.Local` package lacks `runtimes/osx-arm64/native/libtechierag_llama.dylib` or
+`runtimes/maccatalyst-arm64/native/libtechierag_llama.dylib`. GitHub is sometimes short of Macs and
 cancels a job that waits 15 minutes for one ("The job was not acquired by Runner of type hosted"; run
 51622599539, 24 Dec 2026). Since that run:
 
 - `publish-github` publishes the seven Ubuntu packages whatever happened to the Mac job, then fails the
-  run with a note naming why `TechieRag.Media` is missing.
-- `.github/workflows/retry-mac-jobs.yml` sees a run of the publish or Probe workflow, after a push, that
-  ended with a job GitHub gave no machine. It waits five minutes and re-runs that run's failed jobs, up
-  to three times. The try that gets a Mac publishes `TechieRag.Media` at the same version. After the
-  third try it writes "No Mac machine after 4 tries" on its own run page; then press **Re-run failed
-  jobs** on the publish run when GitHub has Macs again. A job that ran and failed is never retried.
+  run with a note naming why `TechieRag.Media` and `TechieRag.Local` are missing.
+- `.github/workflows/retry-mac-jobs.yml` sees a run of the publish or Probe workflow, after a push or for
+  a pull request from a branch of this repository (never a fork), that ended with a Mac job GitHub gave no
+  machine (the iOS and Mac Catalyst heads and `build-media`; a Windows or Ubuntu job starts nothing). It
+  waits five minutes and re-runs that run's failed jobs, up to three times. The try that gets a Mac
+  publishes both at the same version. After the third try it writes "No Mac machine after 4 tries" on its
+  own run page; then press **Re-run failed jobs** on the publish run when GitHub has Macs again. A job that ran and failed is never retried: when
+  one did, nothing of that run is started again, and a note on the retry's page names it. A pull request's
+  run is also left alone when its branch has a newer commit, because that commit has a run of its own.
 - While the native build runs, its Build step prints a line every two minutes with the picture
   library's percent. When the build fails or passes its time limit, **Show where the native build
   stopped** prints the last lines of `sd-configure.log` / `sd-build.log` as a note on the run page.

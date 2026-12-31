@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TechieRag.Abstractions;
 using TechieRag.Diagnostics;
 using TechieRag.Models;
+using TechieRag.Services;
 
 namespace TechieRag.Llm;
 
@@ -192,13 +193,14 @@ public class AnthropicLlmProvider : ILlmProvider, IMultimodalLlmProvider
                 IsEstimated = result.Usage is null,
                 Route = Route,
                 CallerTag = options?.CallerTag,
-                ModelName = ModelName,
+                ModelName = options?.Model ?? ModelName,
                 ProviderName = Name
             },
             FinishReason = result.StopReason == "tool_use" ? "tool_calls" : result.StopReason ?? "stop",
             ModelName = result.Model ?? ModelName
         };
 
+        TokenUsageTracker.PriceFromBuiltInTable(llmResponse.Usage);
         RaiseCompletionEvent(llmResponse.Usage, sw.Elapsed, false, llmResponse.HasToolCalls);
         return llmResponse;
     }
@@ -251,7 +253,7 @@ public class AnthropicLlmProvider : ILlmProvider, IMultimodalLlmProvider
             yield return heldToolCall;
         }
 
-        var context = new StreamReadContext(Name, ModelName, messages, EstimateTokenCount, (_, _) => { }, Route, options?.CallerTag);
+        var context = new StreamReadContext(Name, options?.Model ?? ModelName, messages, EstimateTokenCount, (_, _) => { }, Route, options?.CallerTag);
         var usage = context.BuildUsage(state.InputTokens, state.OutputTokens, state.CacheReadTokens, state.OutputText.ToString(), state.CacheWriteTokens);
         sw.Stop();
         RaiseCompletionEvent(usage, sw.Elapsed, true, state.ToolCallCount > 0);
@@ -640,7 +642,8 @@ public class AnthropicLlmProvider : ILlmProvider, IMultimodalLlmProvider
             ReasoningTokens = usage.ReasoningTokens,
             IsEstimated = usage.IsEstimated,
             Duration = duration,
-            ModelName = ModelName,
+            ModelName = usage.ModelName,
+            Usage = usage,
             ProviderName = Name,
             Route = Route,
             CallerTag = usage.CallerTag,

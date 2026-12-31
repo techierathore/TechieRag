@@ -83,6 +83,7 @@ internal static class LlmStreamEventFallback
             ModelName = provider.ModelName,
             ProviderName = provider.Name
         };
+        Services.TokenUsageTracker.PriceFromBuiltInTable(usage);
         yield return LlmStreamEvent.FromCompleted(usage, "stop", provider.ModelName);
     }
 }

@@ -3,12 +3,21 @@
 # GitHub cancels a job that waits 15 minutes for a macos-26 machine ("The job was not acquired by Runner of
 # type hosted even after multiple attempts"). The job never ran, so nothing is wrong with the code, and a push
 # to main should still publish without anyone pressing "Re-run". When one of the workflows below ends without
-# success after a push, this looks at its jobs. If a job was cancelled before any machine took it, this waits
-# five minutes and re-runs the failed jobs of that run, up to three times; publish-github is among them, so
-# TechieRag.Media is published on the try that gets a machine. A job that ran and failed is never retried
-# here: that is a real failure, and the run page shows its reason.
+# success after a push, or for a pull request (since 30 Dec 2026: check run 163341181627 kept one red), this looks
+# at its jobs. If a job that needs a Mac (MAC_JOBS below) was cancelled before any machine took it, this waits five
+# minutes and re-runs the failed jobs of that run, up to three times; publish-github is among them, so
+# TechieRag.Media is published on the try that gets a machine. A Windows or Ubuntu job without a machine, or a
+# report alone, starts nothing.
 #
-# GitHub runs this file from the default branch (main), whatever branch the watched run was on.
+# It starts nothing again when
+#   - a job of the run really failed (it ran and failed, passed its time limit or was stopped): "re-run failed jobs"
+#     would run that one again too. A job that is red only because it reports the missing one does not count.
+#   - the pull request comes from a fork.
+#   - the pull request's branch has moved on: the newer commit has a run of its own, and the older one would only
+#     take a Mac away from it.
+#
+# GitHub runs this file from the default branch (main), whatever branch the watched run was on, with a token that may
+# start runs. So it checks out no code and uses nothing from the pull request.
 name: Retry Mac jobs that got no machine
 
 on:
@@ -24,7 +33,10 @@ jobs:
   retry:
     name: Retry jobs that never started
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'success'
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'pull_request')
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
@@ -32,19 +44,49 @@ jobs:
       RUN_ID: ${{ github.event.workflow_run.id }}
       ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
       WORKFLOW: ${{ github.event.workflow_run.name }}
+      RUN_EVENT: ${{ github.event.workflow_run.event }}
+      HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      # The names of the jobs that run on a Mac in the two workflows above; RetryMacJobsTests keeps them equal.
+      MAC_JOBS: '["iOS head (simulator)", "Mac Catalyst head", "build-media"]'
       MAX_ATTEMPTS: 4
     steps:
       - name: Find jobs GitHub gave no machine, and start them again
         run: |
           set -euo pipefail
-          # A job that never got a machine is cancelled and has no runner name.
-          starved=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
-            --jq '.jobs[] | select(.conclusion == "cancelled" and ((.runner_name // "") == "")) | .name')
-          if [ -z "$starved" ]; then
-            echo "Run $RUN_ID ($WORKFLOW, try $ATTEMPT): every job got a machine, so its failure is real and is not retried." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$HEAD_REPO" != "$GH_REPO" ]; then
+            echo "Run $RUN_ID ($WORKFLOW) comes from a fork and is not started again." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          names=$(echo "$starved" | paste -sd, - | sed 's/,/, /g')
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100")
+          list() { paste -sd, - | sed 's/,/, /g'; }
+          # A job that never got a machine is cancelled and has no runner name. Only one that needs a Mac counts.
+          starved=$(jq -r --argjson mac "$MAC_JOBS" '.jobs[]
+            | select(.conclusion == "cancelled" and ((.runner_name // "") == ""))
+            | select(.name | IN($mac[])) | .name' <<< "$jobs")
+          if [ -z "$starved" ]; then
+            echo "Run $RUN_ID ($WORKFLOW, try $ATTEMPT): no job was left without a Mac, so nothing is started again." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          names=$(echo "$starved" | list)
+          # Every other job that did not succeed is a real failure, except one whose only failed step is the one that
+          # reports the missing job: the last step of "Probe heads report" and of publish-github.
+          failed=$(jq -r '.jobs[]
+            | select(.conclusion == "success" or .conclusion == "skipped" or .conclusion == "neutral" | not)
+            | select(.conclusion == "cancelled" and ((.runner_name // "") == "") | not)
+            | select([.steps[]? | select(.conclusion == "failure") | .name]
+                | . == ["Write the head table"] or . == ["Say whether TechieRag.Media and TechieRag.Local were published"] | not)
+            | .name' <<< "$jobs")
+          if [ -n "$failed" ]; then
+            echo "::warning title=Not started again: a job really failed::$WORKFLOW run $RUN_ID, try $ATTEMPT: GitHub gave no machine to $names, but $(echo "$failed" | list) did not succeed on a machine of its own. Repair that first."
+            echo "Run $RUN_ID ($WORKFLOW, try $ATTEMPT): not started again, because a job really failed: $(echo "$failed" | list)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Whether a pull request's branch still stands at the commit this run tested. A branch that is gone does not.
+          current() { [ "$RUN_EVENT" != pull_request ] || [ "$(gh api "repos/$GH_REPO/git/ref/heads/$HEAD_BRANCH" --jq .object.sha)" = "$HEAD_SHA" ]; }
+          outdated() { echo "Run $RUN_ID ($WORKFLOW, try $ATTEMPT): the pull request's branch has moved on, so this run is not started again." | tee -a "$GITHUB_STEP_SUMMARY"; }
+          if ! current; then outdated; exit 0; fi
           if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
             echo "::error title=No Mac machine after $ATTEMPT tries::$WORKFLOW run $RUN_ID: GitHub gave no machine to $names on $ATTEMPT tries. Press Re-run failed jobs on that run when GitHub has Macs again."
             exit 1
@@ -52,5 +94,6 @@ jobs:
           echo "::notice title=Starting again: no machine::$WORKFLOW run $RUN_ID, try $ATTEMPT: GitHub gave no machine to $names. Try $(( ATTEMPT + 1 )) starts in 5 minutes."
           echo "Run $RUN_ID ($WORKFLOW, try $ATTEMPT): no machine for $names. Re-running its failed jobs in 5 minutes." >> "$GITHUB_STEP_SUMMARY"
           sleep 300
+          if ! current; then outdated; exit 0; fi
           gh run rerun "$RUN_ID" --failed
           echo "Re-run started: https://github.com/$GH_REPO/actions/runs/$RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"

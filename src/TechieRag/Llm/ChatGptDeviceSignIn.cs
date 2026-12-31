@@ -27,14 +27,17 @@ internal sealed class ChatGptDeviceSignIn
 
     private readonly HttpClient httpClient;
     private readonly ChatGptSubscriptionOptions options;
+    private readonly Uri issuer;
 
     /// <summary>Creates the sign-in client.</summary>
     /// <param name="httpClient">The client requests go through.</param>
-    /// <param name="options">Issuer, client id, timeout and test seams.</param>
-    public ChatGptDeviceSignIn(HttpClient httpClient, ChatGptSubscriptionOptions options)
+    /// <param name="options">Client id, timeout and test seams.</param>
+    /// <param name="issuer">The authorisation server, fixed for this instance's life.</param>
+    public ChatGptDeviceSignIn(HttpClient httpClient, ChatGptSubscriptionOptions options, Uri issuer)
     {
         this.httpClient = httpClient;
         this.options = options;
+        this.issuer = issuer;
     }
 
     /// <summary>Runs the device-code flow to completion.</summary>
@@ -245,7 +248,7 @@ internal sealed class ChatGptDeviceSignIn
         return seconds > 0 ? TimeSpan.FromSeconds(seconds) : DefaultPollInterval;
     }
 
-    private Uri IssuerUri(string relativePath) => new(new Uri(options.Issuer.ToString().TrimEnd('/') + "/"), relativePath);
+    private Uri IssuerUri(string relativePath) => new(new Uri(issuer.ToString().TrimEnd('/') + "/"), relativePath);
 
     private sealed record DeviceCode(string DeviceAuthId, string UserCode, TimeSpan Interval);
 

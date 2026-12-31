@@ -831,11 +831,13 @@ public sealed class FlowRunner
         {
             if (turn is null) return;
 
+            var isPriceKnown = usage.IsPriceKnown && turn.IsPriceKnown;
             usage.InputTokens += turn.InputTokens;
             usage.OutputTokens += turn.OutputTokens;
             usage.CacheReadTokens += turn.CacheReadTokens;
             usage.CacheWriteTokens += turn.CacheWriteTokens;
             usage.EstimatedCostUsd += turn.EstimatedCostUsd;
+            usage.IsPriceKnown = isPriceKnown;
             usage.ModelName = string.IsNullOrEmpty(turn.ModelName) ? usage.ModelName : turn.ModelName;
             usage.ProviderName = string.IsNullOrEmpty(turn.ProviderName) ? usage.ProviderName : turn.ProviderName;
         }

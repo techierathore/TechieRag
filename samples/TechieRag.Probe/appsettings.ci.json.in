@@ -1,0 +1,9 @@
+{
+  "Probe": {
+    "Launch": {
+      "AutoRun": "embed",
+      "LaunchFolder": "",
+      "AllowModelDownload": true
+    }
+  }
+}

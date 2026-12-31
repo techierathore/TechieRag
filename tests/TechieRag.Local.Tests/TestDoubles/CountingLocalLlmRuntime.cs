@@ -11,6 +11,7 @@ internal sealed class CountingLocalLlmRuntime : ILocalLlmRuntime
 {
     private readonly ILocalLlmRuntime inner;
     private int generateCount;
+    private int loadCount;
 
     /// <summary>Wraps a runtime.</summary>
     /// <param name="inner">The real runtime.</param>
@@ -22,6 +23,9 @@ internal sealed class CountingLocalLlmRuntime : ILocalLlmRuntime
     /// <summary>Gets how many generations started.</summary>
     public int GenerateCount => Volatile.Read(ref generateCount);
 
+    /// <summary>Gets how many times a model was loaded.</summary>
+    public int LoadCount => Volatile.Read(ref loadCount);
+
     /// <inheritdoc/>
     public string Name => inner.Name;
 
@@ -32,8 +36,11 @@ internal sealed class CountingLocalLlmRuntime : ILocalLlmRuntime
     public ILocalTokenizer LoadTokenizer(string modelDirectory) => inner.LoadTokenizer(modelDirectory);
 
     /// <inheritdoc/>
-    public ILocalLlmModel Load(string modelDirectory, int contextSize, int? threads) =>
-        new CountingModel(inner.Load(modelDirectory, contextSize, threads), this);
+    public ILocalLlmModel Load(string modelDirectory, int contextSize, int? threads)
+    {
+        Interlocked.Increment(ref loadCount);
+        return new CountingModel(inner.Load(modelDirectory, contextSize, threads), this);
+    }
 
     private sealed class CountingModel : ILocalLlmModel
     {
@@ -47,6 +54,9 @@ internal sealed class CountingLocalLlmRuntime : ILocalLlmRuntime
         }
 
         public int CountTokens(string text) => model.CountTokens(text);
+
+        // A model-defined chat template (every Hugging Face model, REQ-RAG-108 / REQ-RAG-192) reaches the real model.
+        public string ApplyChatTemplate(string messagesJson) => model.ApplyChatTemplate(messagesJson);
 
         public async IAsyncEnumerable<string> GenerateAsync(
             string prompt,

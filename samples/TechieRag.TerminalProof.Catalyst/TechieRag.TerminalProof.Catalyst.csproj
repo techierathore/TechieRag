@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    REQ-FN-081 / BRD-302 (with REQ-FN-074): the Mac Catalyst proof of TechieRag.Terminals. A plain UIKit app, no MAUI,
+    that references the PACKED TechieRag.Terminals from the project-local feed (nupkg/terminals), so it proves the
+    package as Chatur and Sevak will take it. On launch it runs the checks inside its own Catalyst process with the
+    deterministic test program (bundled), drives the seven tools through a fake caller, writes the evidence to the file
+    named by TERMINAL_PROOF_OUT and quits. A macOS console run proves nothing about Catalyst; this app is the proof.
+
+    Build on a Mac with the maccatalyst workload, after packing TechieRag and TechieRag.Terminals into the feed:
+      dotnet build samples/TechieRag.TerminalProof.Catalyst -p:ValidateXcodeVersion=false
+        -p:TechieRagPackageVersion=<version> -p:TechieRagPackageSource=<feed> -p:RestorePackagesPath=<clean folder>
+    Not part of TechieRag.slnx: the library's own build must not need the Apple workloads.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-maccatalyst</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifier>maccatalyst-arm64</RuntimeIdentifier>
+    <ApplicationTitle>TechieRag terminal proof</ApplicationTitle>
+    <ApplicationId>com.techierathore.techierag.terminalproof</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <TechieRagPackageVersion Condition="'$(TechieRagPackageVersion)' == ''">1.3.0-terminals.20261229h</TechieRagPackageVersion>
+    <TechieRagPackageSource Condition="'$(TechieRagPackageSource)' == ''">$(MSBuildThisFileDirectory)../../nupkg/terminals</TechieRagPackageSource>
+    <RestoreAdditionalProjectSources>$(TechieRagPackageSource)</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TechieRag.Terminals" Version="$(TechieRagPackageVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <BundleResource Include="../../tests/TechieRag.Terminals.Tests/TestProgram/terminal-test-program.sh" Link="Resources/terminal-test-program.sh" LogicalName="terminal-test-program.sh" />
+  </ItemGroup>
+
+</Project>

@@ -55,6 +55,45 @@
     </NativeReference>
   </ItemGroup>
 
+  <!-- REQ-RAG-195 / BRD-285: the GGUF engine (llama.cpp, libtechierag_llama) needs nothing here for an app that uses the
+       package. The package carries it as a runtime asset under runtimes/maccatalyst-arm64/native and
+       runtimes/osx-arm64/native, which NuGet and the Apple SDK put in the app bundle or beside the program (a second
+       NativeReference would bundle it twice and break the build; measured 2026-12-29).
+
+       An app that references the TechieRag.Local PROJECT instead (samples/TechieRag.Probe) gets the project's copied
+       files, and the project, plain net10.0, copies its macOS library whatever the app is. The iOS link then failed
+       ("building for 'iOS-simulator', but linking in dylib built for 'macOS'", GitHub run 52748593989, 30 Dec 2026) and
+       a Mac Catalyst app silently carried the macOS library. The two targets below act on that copied file alone, never
+       on the package's (it has a NuGetPackageId): an iOS or Android app gets none, a Mac Catalyst app on Apple silicon
+       gets the Catalyst build beside it in the project's obj/native folder. macOS and plain programs are untouched. -->
+  <PropertyGroup>
+    <_TechieRagLlamaLibrary>libtechierag_llama.dylib</_TechieRagLlamaLibrary>
+    <_TechieRagSwapMacLlama Condition="'$(TechieRagDisableLocalNativeWiring)' != 'true' AND ('$(_TechieRagLocalTargetPlatform)' == 'ios' OR '$(_TechieRagLocalTargetPlatform)' == 'tvos' OR '$(_TechieRagLocalTargetPlatform)' == 'maccatalyst' OR '$(_TechieRagLocalTargetPlatform)' == 'android')">true</_TechieRagSwapMacLlama>
+  </PropertyGroup>
+
+  <!-- The app's output folder. -->
+  <Target Name="TechieRagRemoveMacLlamaFromOutput"
+          AfterTargets="GetCopyToOutputDirectoryItems"
+          Condition="'$(_TechieRagSwapMacLlama)' == 'true'">
+    <ItemGroup>
+      <_TechieRagMacLlamaCopied Include="@(_SourceItemsToCopyToOutputDirectory)" Condition="'%(Filename)%(Extension)' == '$(_TechieRagLlamaLibrary)'" />
+      <_SourceItemsToCopyToOutputDirectory Remove="@(_TechieRagMacLlamaCopied)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- The app bundle (the Apple SDK links and bundles what this list holds). -->
+  <Target Name="TechieRagSelectLlamaForBundle"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(_TechieRagSwapMacLlama)' == 'true'">
+    <ItemGroup>
+      <_TechieRagMacLlamaBundled Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == '$(_TechieRagLlamaLibrary)' AND '%(ResolvedFileToPublish.NuGetPackageId)' == ''" />
+      <ResolvedFileToPublish Remove="@(_TechieRagMacLlamaBundled)" />
+      <_TechieRagCatalystLlama Include="@(_TechieRagMacLlamaBundled->'%(RootDir)%(Directory)../llama-maccatalyst/$(_TechieRagLlamaLibrary)')"
+                               Condition="'$(_TechieRagLocalTargetPlatform)' == 'maccatalyst' AND '$(RuntimeIdentifier)' == 'maccatalyst-arm64'" />
+      <ResolvedFileToPublish Include="@(_TechieRagCatalystLlama->Distinct())" RelativePath="$(_TechieRagLlamaLibrary)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
   <Target Name="TechieRagCheckGenAiXcframework"
           BeforeTargets="BeforeBuild"
           Condition="'$(_TechieRagWireGenAi)' == 'true' AND '$(_TechieRagLocalTargetPlatform)' == 'maccatalyst'">

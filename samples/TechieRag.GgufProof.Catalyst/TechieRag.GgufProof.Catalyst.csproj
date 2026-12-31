@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    REQ-RAG-195 / BRD-285: the Mac Catalyst proof of TechieRag.Local's GGUF engine (llama.cpp). A plain UIKit app,
+    no MAUI, that references the PACKED TechieRag.Local, so it also proves the package carries the Catalyst library
+    (runtimes/maccatalyst-arm64/native, wired by buildTransitive/TechieRag.Local.targets) with nothing installed or
+    copied by hand. On launch it loads the GGUF model, records load time, tokens per second, peak memory, one chat
+    answer and one retrieval answer to the file named by TECHIERAG_PROOF_OUT, then quits.
+
+    Build (a Mac with the maccatalyst workload), after packing TechieRag, TechieRag.Embedded and TechieRag.Local
+    with -p:Version=$(TechieRagPackageVersion) into a folder:
+      dotnet build samples/TechieRag.GgufProof.Catalyst -p:TechieRagPackageSource=<that folder>
+    Not part of TechieRag.slnx: the library's own build must not need the Apple workloads.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-maccatalyst</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifier>maccatalyst-arm64</RuntimeIdentifier>
+    <ApplicationTitle>TechieRag GGUF proof</ApplicationTitle>
+    <ApplicationId>com.techierathore.techierag.ggufproof</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <TechieRagPackageVersion Condition="'$(TechieRagPackageVersion)' == ''">0.0.0-ofr1229</TechieRagPackageVersion>
+    <RestoreAdditionalProjectSources Condition="'$(TechieRagPackageSource)' != ''">$(TechieRagPackageSource)</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TechieRag.Local" Version="$(TechieRagPackageVersion)" />
+    <PackageReference Include="TechieRag.Embedded" Version="$(TechieRagPackageVersion)" />
+  </ItemGroup>
+
+</Project>

@@ -11,7 +11,8 @@
 // consumer's FileNotFoundException at run time. The workflows now pass the version to every step, and
 // this check reads the packed assemblies themselves, so no future build path can repeat it unseen.
 //
-// A TechieRag.Media package must also hold its three native files under runtimes/osx-arm64/native (REQ-FN-072).
+// A TechieRag.Media package must also hold its three native files under runtimes/osx-arm64/native (REQ-FN-072),
+// and a TechieRag.Local package its GGUF engine for osx-arm64 and maccatalyst-arm64 (REQ-RAG-058).
 //
 // Exit 0 every assembly matches · 1 a mismatch (each printed as a ::error:: line) · 2 bad arguments.
 using System.IO.Compression;
@@ -57,6 +58,19 @@ foreach (var package in packages)
             if (zip.GetEntry($"runtimes/osx-arm64/native/{native}") is null)
             {
                 failures.Add($"{Path.GetFileName(package)}: runtimes/osx-arm64/native/{native} is missing");
+            }
+        }
+    }
+
+    // REQ-RAG-058 / BRD-97: TechieRag.Local carries the GGUF engine (llama.cpp), built only on a Mac. A package packed
+    // anywhere else would load ONNX models and fail on every .gguf model, so it must never ship.
+    if (Path.GetFileName(package).StartsWith("TechieRag.Local.", StringComparison.OrdinalIgnoreCase))
+    {
+        foreach (var native in new[] { "runtimes/osx-arm64/native/libtechierag_llama.dylib", "runtimes/maccatalyst-arm64/native/libtechierag_llama.dylib" })
+        {
+            if (zip.GetEntry(native) is null)
+            {
+                failures.Add($"{Path.GetFileName(package)}: {native} is missing");
             }
         }
     }

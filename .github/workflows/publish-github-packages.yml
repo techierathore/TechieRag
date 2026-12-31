@@ -84,6 +84,7 @@ jobs:
           dotnet restore src/TechieRag.Local/TechieRag.Local.csproj
           dotnet restore src/TechieRag.PgVector/TechieRag.PgVector.csproj
           dotnet restore src/TechieRag.Qdrant/TechieRag.Qdrant.csproj
+          dotnet restore src/TechieRag.Terminals/TechieRag.Terminals.csproj
 
       - name: Build
         run: |
@@ -91,12 +92,13 @@ jobs:
           dotnet build src/TechieRag.Embedded/TechieRag.Embedded.csproj --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
           dotnet build src/TechieRag.Telemetry/TechieRag.Telemetry.csproj --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
           dotnet build src/TechieRag.Agents/TechieRag.Agents.csproj --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
-          dotnet build src/TechieRag.Local/TechieRag.Local.csproj --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
           dotnet build src/TechieRag.PgVector/TechieRag.PgVector.csproj --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
           dotnet build src/TechieRag.Qdrant/TechieRag.Qdrant.csproj --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
+          dotnet build src/TechieRag.Terminals/TechieRag.Terminals.csproj --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
           dotnet build tests/TechieRag.Tests/TechieRag.Tests.csproj --configuration Release -p:Version=${{ steps.version.outputs.version }}
 
       - name: Run tests
+        id: tests
         # Blocking gate: test failures fail the build and prevent publish.
         # Only the library test project is built/tested — the sample (samples/TechieRagWeb)
         # cannot restore in CI (private TrBlazeUI feed), so never test the .slnx or globs.
@@ -104,7 +106,14 @@ jobs:
         # -p:Version. A `dotnet test` that builds rebuilds the net10.0 outputs of every project it
         # references WITHOUT the version, over the release build, and `pack --no-build` then packed
         # those 1.0.0.0 assemblies - 1.0.9 to 1.1.1 shipped that way.
-        run: dotnet test tests/TechieRag.Tests/TechieRag.Tests.csproj --configuration Release --no-build --verbosity normal
+        # shell: bash turns pipefail on, so tee cannot hide a failed run.
+        shell: bash
+        run: dotnet test tests/TechieRag.Tests/TechieRag.Tests.csproj --configuration Release --no-build --verbosity normal 2>&1 | tee "$RUNNER_TEMP/tests.log"
+
+      - name: Name the failed tests on the run page
+        # A failed test is named here, so it can be read without signing in; the job's log cannot.
+        if: failure() && steps.tests.outcome == 'failure'
+        run: bash .github/workflows/scripts/annotate-failed-tests.sh "$RUNNER_TEMP/tests.log"
 
       - name: Pack NuGet packages
         run: |
@@ -112,9 +121,9 @@ jobs:
           dotnet pack src/TechieRag.Embedded/TechieRag.Embedded.csproj --configuration Release --no-build -p:Version=${{ steps.version.outputs.version }} --output ./nupkgs
           dotnet pack src/TechieRag.Telemetry/TechieRag.Telemetry.csproj --configuration Release --no-build -p:Version=${{ steps.version.outputs.version }} --output ./nupkgs
           dotnet pack src/TechieRag.Agents/TechieRag.Agents.csproj --configuration Release --no-build -p:Version=${{ steps.version.outputs.version }} --output ./nupkgs
-          dotnet pack src/TechieRag.Local/TechieRag.Local.csproj --configuration Release --no-build -p:Version=${{ steps.version.outputs.version }} --output ./nupkgs
           dotnet pack src/TechieRag.PgVector/TechieRag.PgVector.csproj --configuration Release --no-build -p:Version=${{ steps.version.outputs.version }} --output ./nupkgs
           dotnet pack src/TechieRag.Qdrant/TechieRag.Qdrant.csproj --configuration Release --no-build -p:Version=${{ steps.version.outputs.version }} --output ./nupkgs
+          dotnet pack src/TechieRag.Terminals/TechieRag.Terminals.csproj --configuration Release --no-build -p:Version=${{ steps.version.outputs.version }} --output ./nupkgs
 
       - name: Check assembly versions
         # TR-RAG-048 / REQ-FN-071: every lib/*/TechieRag*.dll in every package must carry the
@@ -135,6 +144,8 @@ jobs:
   # REQ-FN-072 / BRD-241: TechieRag.Media carries Mac native libraries (libtechierag_h3.dylib with its Metal
   # shader source, libtechierag_sd.dylib), which Ubuntu cannot build. This job builds, tests and packs that one
   # package on Apple Silicon at the version the build job decided; publish-github pushes it with the others.
+  # It also builds and packs TechieRag.Local, whose GGUF engine (llama.cpp, osx-arm64 and maccatalyst-arm64) is
+  # built only on a Mac (REQ-RAG-058 / BRD-97); its tests are not run here.
   build-media:
     needs: build
     # Not on a pull request. This job compiles two native libraries from source, about 24 minutes on GitHub's
@@ -148,7 +159,8 @@ jobs:
     timeout-minutes: 60
 
     env:
-      # The picture library is built with cmake; naming it makes a missing cmake fail the build, not skip.
+      # The picture library and the GGUF engine are built with cmake; naming it makes a missing cmake fail the
+      # build, not skip.
       TECHIERAG_CMAKE: cmake
 
     steps:
@@ -173,6 +185,7 @@ jobs:
           bash .github/workflows/scripts/watch-native-build.sh src/TechieRag.Media 120 &
           watcher=$!
           trap 'kill $watcher 2>/dev/null || true' EXIT
+          dotnet build src/TechieRag.Local/TechieRag.Local.csproj --configuration Release -p:Version=${{ steps.version.outputs.version }}
           dotnet build src/TechieRag.Media/TechieRag.Media.csproj --configuration Release -p:Version=${{ steps.version.outputs.version }}
           dotnet build tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj --configuration Release -p:Version=${{ steps.version.outputs.version }}
 
@@ -183,7 +196,7 @@ jobs:
         if: failure() || cancelled()
         run: |
           found=0
-          for f in $(find src/TechieRag.Media -name 'sd-configure.log' -o -name 'sd-build.log'); do
+          for f in $(find src/TechieRag.Media src/TechieRag.Local -name 'sd-configure.log' -o -name 'sd-build.log' -o -name 'llama*-configure.log' -o -name 'llama*-build.log'); do
             found=1
             echo "::group::last 80 lines of $f"
             tail -n 80 "$f"
@@ -196,17 +209,27 @@ jobs:
           fi
 
       - name: Run tests
+        id: tests
         # --no-build for the same reason as the build job (TR-RAG-048 / REQ-FN-071). The live picture and clip
         # tests skip here: no model is in the runner's model folder.
-        run: dotnet test tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj --configuration Release --no-build --verbosity normal
+        # shell: bash turns pipefail on, so tee cannot hide a failed run.
+        shell: bash
+        run: dotnet test tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj --configuration Release --no-build --verbosity normal 2>&1 | tee "$RUNNER_TEMP/tests.log"
 
-      - name: Pack TechieRag.Media
-        run: dotnet pack src/TechieRag.Media/TechieRag.Media.csproj --configuration Release --no-build -p:Version=${{ steps.version.outputs.version }} --output ./nupkgs
+      - name: Name the failed tests on the run page
+        # A failed test is named here, so it can be read without signing in; the job's log cannot.
+        if: failure() && steps.tests.outcome == 'failure'
+        run: bash .github/workflows/scripts/annotate-failed-tests.sh "$RUNNER_TEMP/tests.log"
+
+      - name: Pack TechieRag.Media and TechieRag.Local
+        run: |
+          dotnet pack src/TechieRag.Media/TechieRag.Media.csproj --configuration Release --no-build -p:Version=${{ steps.version.outputs.version }} --output ./nupkgs
+          dotnet pack src/TechieRag.Local/TechieRag.Local.csproj --configuration Release --no-build -p:Version=${{ steps.version.outputs.version }} --output ./nupkgs
 
       - name: Check assembly versions and native files
         run: dotnet run .github/workflows/scripts/check-package-assembly-versions.cs -- ./nupkgs ${{ steps.version.outputs.version }}
 
-      - name: Upload TechieRag.Media package as artifact
+      - name: Upload TechieRag.Media and TechieRag.Local packages as artifact
         uses: actions/upload-artifact@v4
         with:
           name: nuget-packages-media
@@ -219,8 +242,8 @@ jobs:
     # Run on push to main/master or on tags, also allow manual trigger.
     # always(): the seven packages built on Ubuntu are published even when the Mac job got no machine or
     # failed (run 51622599539, 24 Dec 2026, published nothing because GitHub had no macos-26 for it). The last
-    # step then fails the run and says why TechieRag.Media is missing; retry-mac-jobs.yml re-runs the Mac job
-    # and this one, and the try that gets a machine publishes TechieRag.Media at the same version.
+    # step then fails the run and says why TechieRag.Media and TechieRag.Local are missing; retry-mac-jobs.yml
+    # re-runs the Mac job and this one, and the try that gets a machine publishes both at the same version.
     if: always() && needs.build.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
 
     permissions:
@@ -234,7 +257,7 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Download NuGet packages
-        # Both artifacts into one folder: nuget-packages (Ubuntu) and nuget-packages-media (macOS, REQ-FN-072).
+        # Both artifacts into one folder: nuget-packages (Ubuntu) and nuget-packages-media (macOS: Media and Local).
         uses: actions/download-artifact@v4
         with:
           pattern: nuget-packages*
@@ -257,16 +280,16 @@ jobs:
             dotnet nuget push "$package" --source "github" --skip-duplicate --api-key ${{ secrets.GITHUB_TOKEN }}
           done
 
-      - name: Say whether TechieRag.Media was published
-        # The run is green only when all eight packages went out. Otherwise this names the reason on the run page.
+      - name: Say whether TechieRag.Media and TechieRag.Local were published
+        # The run is green only when all nine packages went out. Otherwise this names the reason on the run page.
         env:
           MEDIA: ${{ needs.build-media.result }}
         run: |
           case "$MEDIA" in
-            success) echo "All eight packages published." ;;
-            cancelled) echo "::error title=TechieRag.Media not published::The Mac job was cancelled: GitHub gave it no macos-26 machine within 15 minutes, or it passed its 60-minute limit (its Show where the native build stopped step says which). The other seven packages were published. A job that got no machine is started again by retry-mac-jobs.yml."; exit 1 ;;
-            failure) echo "::error title=TechieRag.Media not published::The Mac job failed; its run page notes name the step. The other seven packages were published."; exit 1 ;;
-            *) echo "::error title=TechieRag.Media not published::The Mac job did not run ($MEDIA). The other seven packages were published."; exit 1 ;;
+            success) echo "All nine packages published." ;;
+            cancelled) echo "::error title=TechieRag.Media and TechieRag.Local not published::The Mac job was cancelled: GitHub gave it no macos-26 machine within 15 minutes, or it passed its 60-minute limit (its Show where the native build stopped step says which). The other seven packages were published. A job that got no machine is started again by retry-mac-jobs.yml."; exit 1 ;;
+            failure) echo "::error title=TechieRag.Media and TechieRag.Local not published::The Mac job failed; its run page notes name the step. The other seven packages were published."; exit 1 ;;
+            *) echo "::error title=TechieRag.Media and TechieRag.Local not published::The Mac job did not run ($MEDIA). The other seven packages were published."; exit 1 ;;
           esac
 
   # There is deliberately NO nuget.org job in this workflow (REQ-FN-067 / BRD-160, DECISIONS.md

@@ -41,6 +41,7 @@ public sealed class LocalModel
     private volatile bool imageSupportKnown;
     private volatile string? modelType;
     private HuggingFaceResolution? huggingFaceResolution;
+    private IReadOnlyList<LocalModelAdapter> adapters = [];
 
     /// <summary>Creates a model description.</summary>
     /// <param name="id">The id apps and <c>local/&lt;id&gt;</c> routes use.</param>
@@ -361,6 +362,15 @@ public sealed class LocalModel
     /// <summary>Gets the Hugging Face name this model was created from, or null.</summary>
     internal HuggingFaceModelSource? HuggingFace { get; }
 
+    /// <summary>
+    /// Gets the format the model's files are in, which chooses its engine: one GGUF file runs on llama.cpp, everything
+    /// else on ONNX Runtime GenAI (REQ-RAG-058 / BRD-97).
+    /// </summary>
+    internal LocalModelFormat Format => HuggingFace?.IsGguf == true ? LocalModelFormat.Gguf : LocalModelFormat.OnnxGenAi;
+
+    /// <summary>Gets the LoRA adapters loaded on this GGUF model, in order (REQ-RAG-193 / BRD-283).</summary>
+    internal IReadOnlyList<LocalModelAdapter> Adapters => adapters;
+
     /// <summary>Gets the pinned commit, files and folder of a Hugging Face model, once known.</summary>
     internal HuggingFaceResolution? Resolution => Volatile.Read(ref huggingFaceResolution);
 
@@ -461,6 +471,14 @@ public sealed class LocalModel
     internal static LocalModel FromHuggingFace(string repository, string? folder, string? version, string? modelRoot)
     {
         var source = HuggingFaceModelSource.Create(repository, folder, version, modelRoot);
+        if (source.IsGguf && version is null)
+        {
+            // REQ-RAG-192 / BRD-282: a GGUF model is named by its repository, a revision and one file.
+            throw new ArgumentException(
+                $"Name a revision for the GGUF file '{source.Folder}' in '{source.Repository}': a commit id, or a branch or tag that is "
+                + "resolved to one commit once and recorded.", nameof(version));
+        }
+
         var model = new LocalModel(
             source.Id,
             source.Id,
@@ -472,9 +490,94 @@ public sealed class LocalModel
             runsOnPhones: true,
             variants: [],
             huggingFace: source,
-            readsImages: null);
+            readsImages: source.IsGguf ? false : null);
         HuggingFaceResolution.TryRestore(model);
         return model;
+    }
+
+    /// <summary>
+    /// Gives this GGUF model a LoRA adapter in GGUF format, named the same way: its Hugging Face repository, a revision
+    /// and one <c>.gguf</c> file (REQ-RAG-193 / BRD-283). The adapter has its own terms, download and SHA-256 check, and
+    /// is applied at <paramref name="scale"/> when the model loads. Nothing is requested until the model is first used.
+    /// </summary>
+    /// <param name="repository">The adapter's repository id, <c>owner/name</c>.</param>
+    /// <param name="file">The adapter's GGUF file inside the repository.</param>
+    /// <param name="version">A commit id, or a branch or tag resolved to one commit once and recorded.</param>
+    /// <param name="scale">How strongly the adapter applies; 1 is as trained.</param>
+    /// <returns>A new model: this one with the adapter added. This model is unchanged.</returns>
+    /// <exception cref="InvalidOperationException">This model is not a GGUF model named on Hugging Face.</exception>
+    /// <exception cref="ArgumentException">The adapter is not named by a GGUF file and a revision, or the scale is not positive.</exception>
+    /// <remarks>
+    /// The adapter must have been made for this base model; llama.cpp refuses one whose shapes do not match when the model
+    /// loads. Its terms are asked through <see cref="LocalLlmOptions.ConfirmTermsAsync"/> before its download, as the base
+    /// model's are.
+    /// </remarks>
+    public LocalModel WithAdapter(string repository, string file, string version, float scale = 1f)
+    {
+        var source = HuggingFace is { IsGguf: true } gguf
+            ? gguf
+            : throw new InvalidOperationException(
+                $"A LoRA adapter can be added only to a GGUF model named on Hugging Face (LocalModel.FromHuggingFace(repository, \"file.gguf\", revision)); '{Id}' is not one.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(file);
+        ArgumentException.ThrowIfNullOrWhiteSpace(version);
+        if (!file.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException($"A LoRA adapter is named by its GGUF file; '{file}' is not one.", nameof(file));
+        }
+
+        if (!(scale > 0f) || float.IsInfinity(scale))
+        {
+            throw new ArgumentException("The adapter's scale must be a positive number.", nameof(scale));
+        }
+
+        var adapter = FromHuggingFace(repository, file, version, source.ModelRootOverride);
+        var combined = new LocalModel(
+            Id + "+" + adapter.Id,
+            DisplayName + " + " + adapter.DisplayName,
+            licenceName,
+            termsUrl,
+            ChatTemplate,
+            ContextLength,
+            KvBytesPerToken,
+            RunsOnPhones,
+            variants,
+            Folder,
+            source,
+            SupportsToolCalling,
+            readsImages: false)
+        {
+            adapters = [.. adapters, new LocalModelAdapter(adapter, scale)],
+        };
+        combined.huggingFaceResolution = Resolution;
+        return combined;
+    }
+
+    /// <summary>
+    /// Records the context length and the cache size read from the model's GGUF header; a GGUF text model reads no
+    /// pictures (REQ-RAG-192).
+    /// </summary>
+    /// <param name="header">The values read.</param>
+    /// <exception cref="InvalidOperationException">The file is a LoRA adapter, not a model.</exception>
+    internal void ApplyGgufHeader(GgufHeader header)
+    {
+        if (header.IsAdapter)
+        {
+            throw new InvalidOperationException(
+                $"'{Id}' is a LoRA adapter, not a model. Name the base model with LocalModel.FromHuggingFace and add the adapter with WithAdapter.");
+        }
+
+        if (header.KvBytesPerToken > 0)
+        {
+            Volatile.Write(ref kvBytesPerToken, header.KvBytesPerToken);
+        }
+
+        if (header.ContextLength > 0)
+        {
+            Volatile.Write(ref contextLength, header.ContextLength);
+        }
+
+        readsImages = false;
+        imageSupportKnown = true;
     }
 
     /// <summary>
@@ -497,7 +600,7 @@ public sealed class LocalModel
     /// <exception cref="InvalidOperationException">A Hugging Face model is gated, private, missing, or not in ONNX Runtime GenAI's format.</exception>
     /// <exception cref="HttpRequestException">Hugging Face could not be reached.</exception>
     public Task<LocalModelTerms> GetTermsAsync(CancellationToken cancellationToken = default) =>
-        LocalModelStore.Shared.GetTermsAsync(this, LocalModelFormat.OnnxGenAi, cancellationToken);
+        LocalModelStore.Shared.GetTermsAsync(this, Format, cancellationToken);
 
     /// <inheritdoc/>
     public override string ToString() => $"{DisplayName} ({Id}, {LicenceName})";
@@ -580,7 +683,7 @@ public sealed class LocalModel
 
         long? weightBytes = Folder is not null
             ? Directory.Exists(Folder) ? FolderBytes(Folder) : null
-            : FindVariant(LocalModelFormat.OnnxGenAi)?.DownloadBytes;
+            : FindVariant(Format)?.DownloadBytes + Adapters.Sum(a => a.Model.FindVariant(LocalModelFormat.Gguf)?.DownloadBytes ?? 0);
         if (weightBytes is not { } weights)
         {
             return null;

@@ -4,11 +4,11 @@
 |---|---|
 | App | TrStudio |
 | Upstream | TechieRag |
-| Updated | 2026-11-19 (copy created in the TechieRag repository from TrStudio's `docs/TrStudio-TechieRag-Feedback.md` of 2026-11-15; TR-RAG-002 to TR-RAG-006 answered under each entry: fixed for the next TechieRag release); 2026-12-24: the section "What TrStudio must call for pictures and talking video" added by TechieRag (BRD-235 to BRD-240); 2026-12-24 10:05: that section now takes `TechieRag.Media` as a package and lists the steps from 1.1.5 (BRD-241) |
+| Updated | 2026-12-26 (TR-RAG-007 to TR-RAG-011 copied in from the reports the owner supplied: one fault of TR-RAG-007 fixed for the next TechieRag release; the rest is new capability, put to the owner as Decisions 5 to 9 on TechieRag's decision page); 2026-11-19 (copy created in the TechieRag repository from TrStudio's `docs/TrStudio-TechieRag-Feedback.md` of 2026-11-15; TR-RAG-002 to TR-RAG-006 answered under each entry: fixed for the next TechieRag release); 2026-12-24: the section "What TrStudio must call for pictures and talking video" added by TechieRag (BRD-235 to BRD-240); 2026-12-24 10:05: that section now takes `TechieRag.Media` as a package and lists the steps from 1.1.5 (BRD-241) |
 
 ## Summary
 
-6 entries: 0 blocking, 0 open; TR-RAG-001 fixed upstream in 1.1.7; TR-RAG-002 to TR-RAG-006 fixed upstream on 2026-11-19 for the next TechieRag release, not yet re-checked here. With that release TrStudio adds the `TechieRag.PgVector` package (TR-RAG-006).
+11 entries: 0 blocking. TR-RAG-007 to TR-RAG-011 (filed by 2026-12-26) are open: one fault in TR-RAG-007 (an unpriced call read as $0) was fixed upstream on 2026-12-26; its balance controls and TR-RAG-008 to TR-RAG-011 are new capability waiting on TechieRag's owner (Decisions 5 to 9). TR-RAG-001 fixed upstream in 1.1.7; TR-RAG-002 to TR-RAG-006 fixed upstream on 2026-11-19 for the next TechieRag release, not yet re-checked here. With that release TrStudio adds the `TechieRag.PgVector` package (TR-RAG-006).
 
 Nothing is blocked. On 15 Nov 2026 TrStudio moved from 1.0.5 to TechieRag 1.1.5, the newest on nuget.org (the only source this Mac's settings list); 1.1.5 already carries TR-RAG-001's fix, `ChatMessage.UserWithImages`, though Prompt studio still posts pictures directly. TR-RAG-005 and TR-RAG-006 were checked again on 1.1.5: both are still there and are rewritten against it, each with the smallest program that shows it. TR-RAG-002 to TR-RAG-004 were not part of this check and keep their July text.
 
@@ -179,3 +179,73 @@ Rewritten 2026-11-15 against 1.1.5: unchanged.
 - **Suggested fix:** move the stores and clients into `TechieRag.PgVector`, `TechieRag.Qdrant` and `TechieRag.Azure`, as `TechieRag.Embedded` and `TechieRag.Local` already are
 
 > **Reply from TechieRag, 2026-11-19 — fixed for the next release (`TechieRag#REQ-RAG-168`), as suggested.** The PostgreSQL stores are in a new package, `TechieRag.PgVector`, and `QdrantStore` in `TechieRag.Qdrant`; the Azure OpenAI embedding provider now speaks plain HTTP, so the Azure SDK is gone without a third package. Names and calls are unchanged, so **TrStudio adds `TechieRag.PgVector` (for `UsePgVector` in `RagModule`) and changes no code**; without it `Build()` names the package. **Proven:** a console app whose only package is a packed next-release TechieRag lists none of Npgsql, Pgvector, Qdrant.Client, Grpc.*, Azure.*, OpenAI or System.ClientModel, nor their files. Tests: `REQ-RAG-168 CorePackageCarriesNoServerClients` (fails with 1.2.0's packages), `StoresArePackagesOfTheirOwn`, `BuilderFindsTheStorePackageByName`, `MissingPackageIsNamed`, `AzureEmbeddingSpeaksHttpItself`.
+
+### TR-RAG-007 — The usage record has no provider balance, and nothing refuses a call the balance cannot pay — **one fault fixed upstream 2026-12-26; the balance controls wait on the owner (Decision 8)**
+
+- **Status:** split — the unpriced-call fault fixed upstream 2026-12-26 (TechieRag REQ-RAG-164 Verified), ships in the next release; the balance, times and refusal are new and wait on the owner. (Copied into this file on 2026-12-26 from the report the owner supplied).
+- **Severity:** major
+- **Blocks:** no
+- **Repro:** a chat call through `ILlmProvider.ChatAsync` or `CompleteAsync` on a paid provider; read `LlmResponse.Usage`. It carries tokens, model name and an estimated cost, and no balance before or after the call, no moment the request went or the answer came, and no way to stop a call the account cannot pay.
+- **Expected:** for every provider, the usage record carries the provider's balance just before and just after the call with its unit and source, the sent and received moments and the time taken; where a provider gives no balance the record says "not given by the provider", never zero. Before sending, a call whose expected price is above the balance is refused with a plain message saying how much is missing.
+- **Actual:** token counts and an estimated cost only; a short balance shows up only as the provider's own error (Venice: 402 INSUFFICIENT_BALANCE) after the request has gone.
+- **Suggested fix:** an optional `IProviderBalanceSource` per provider, `Usage.BalanceBefore`, `Usage.BalanceAfter`, `Usage.RequestSentUtc`, `Usage.AnswerReceivedUtc`, and a refusal checked before sending.
+
+> **Reply from TechieRag, 2026-12-26 — split in two: one fault fixed on the existing requirement, the balance controls put to the owner.**
+>
+> **The new part (not built).** The balance before and after, its unit and source, the sent and received moments, and a refusal before sending are new capability. No requirement asks for them today, so nothing of this is built. They are Decision 8 on TechieRag's decision page. What exists now: `BudgetEnforcingLlmProvider` refuses a call on a token or cost budget you set, not on the provider's balance. A Venice 402 already reaches you as `LlmHttpException` with the status, the body and Venice's own message (REQ-RAG-134).
+>
+> **The fault on an existing requirement:** see the next reply.
+
+> **Reply from TechieRag, 2026-12-26 — the fault is fixed, ships in the next release (`TechieRag#REQ-RAG-164`).** The `Usage` returned by a call now carries its price when the model has one (the built-in table, or your configured price when usage tracking is on) and `IsPriceKnown = false` when it has none. A usage with tokens and no cost never reads as $0. A total over several calls (agent loop, flow) is not known when any call in it is not, and a cost you write onto a call's usage yourself counts as known. **Proving tests**, written before the fix: `REQ-RAG-164 CallOnUnpricedModelSaysPriceNotKnown` (a stand-in server answers "Hi" with token counts for a model with no price; both `ChatAsync` and `CompleteAsync` give a usage that says price not known, not $0), `CallOnClaudeModelCarriesListPrice`, `ConfiguredPriceReachesTheCallUsage`, `ModelOverrideIsPricedAsItself`, `StreamedUsageOnUnpricedModelSaysPriceNotKnown`, `UnpricedUsageNeverReadsAsFree`, `HostCostOnUnpricedCallIsKnown`, `HostCostOverBuiltInPriceStands`. The verifier marked the row Verified on 26 Dec. Note: a call to a free local model (Ollama, LM Studio, the built-in model) now reads "price not known" rather than $0, because nothing prices it. The balance controls are unchanged by this: still Decision 8.
+
+### TR-RAG-008 — A picture cannot be made from kept pictures, only from a line of text — **open, new capability, with the owner**
+
+- **Status:** open — new capability, put to the owner on TechieRag's decision page; nothing built. (Copied into this file on 2026-12-26 from the report the owner supplied).
+- **Severity:** major
+- **Blocks:** no
+- **Repro:** `new PictureRequest { Prompt = "...", OutputPath = "a.png" }` has no property for a reference picture; `GeneratePictureAsync` passes only the prompt, size, steps, guidance and seed to stable-diffusion.cpp.
+- **Expected:** a picture request can take one or more pictures that the new picture follows, so the same face and clothes come back in every scene.
+- **Actual:** only text in; each picture is a new face.
+- **Suggested fix:** `PictureRequest.Pictures` (paths, in order) with a strength value, carried to the engine's image-to-image or reference-image input, and a picture model that supports it.
+
+> **Reply from TechieRag, 2026-12-26 — new capability, put to the owner; nothing built tonight.** Your reading of the code is right. The picture bridge hands the engine one model file and the prompt, size, steps, guidance and seed, nothing else (`native/sd/techierag_sd.cpp`). The stable-diffusion.cpp source TechieRag carries already takes a starting picture with a strength (`init_image`, `strength`) and reference pictures (`ref_images`); neither is passed through. SD-Turbo is a text-to-picture model, so a model that follows reference pictures also needs choosing. No requirement asks for reference pictures today. This is Decision 5 on TechieRag's decision page, with its own choices, apart from Decisions 2 (editing) and 3 (a second video model).
+
+### TR-RAG-009 — Only one picture model can be named, and FLUX.2 klein cannot be — **open, new capability, with the owner**
+
+- **Status:** open — new capability, put to the owner on TechieRag's decision page; nothing built. (Copied into this file on 2026-12-26 from the report the owner supplied).
+- **Severity:** minor
+- **Blocks:** no
+- **Repro:** `MediaModel` lists `SdTurbo` and `MiniMaxH3Talking`; `GeneratePictureAsync` loads `Folders[0]` as one model file, so a model whose text encoder and picture decoder are separate files (klein4b-distilled, qwen_3_4b, flux2-vae) cannot be run.
+- **Expected:** the picture models the app already uses on this Mac can be named, each with its separate files.
+- **Actual:** SD-Turbo only, best at 512 x 512.
+- **Suggested fix:** a `MediaModel` for FLUX.2 klein whose request passes the encoder and decoder files to the engine.
+
+> **Reply from TechieRag, 2026-12-26 — new capability, put to the owner; nothing built tonight.** Right: the bridge sets only the engine's single `model_path`. The carried engine has separate inputs for the parts (`diffusion_model_path`, `llm_path`, `vae_path`) and FLUX.2 klein code of its own, so a model in three files is a change on TechieRag's side, not the engine's. It is not built, proven or measured on this Mac, and no local manifest gives the files' sizes, so none is quoted here. This is Decision 6 on TechieRag's decision page.
+
+### TR-RAG-010 — No silent shot that moves from a first picture to a last picture — **open, new capability, with the owner**
+
+- **Status:** open — new capability, put to the owner on TechieRag's decision page; nothing built. (Copied into this file on 2026-12-26 from the report the owner supplied).
+- **Severity:** major
+- **Blocks:** no
+- **Repro:** `MediaModel.MiniMaxH3Talking` fetches the Ref2VA form only ("the FL2VA transformer is not fetched"); `VideoRequest.Pictures` are references, not the first and last frame.
+- **Expected:** a video request can give the exact first picture and last picture of a shot and get the movement between them, with no speech.
+- **Actual:** only the talking form; the engine always writes a clip with sound.
+- **Suggested fix:** a `MediaModel` for H3's FL2VA form and `VideoRequest.FirstPicture` / `LastPicture`, with a way to ask for no sound.
+
+> **Reply from TechieRag, 2026-12-26 — new capability, put to the owner; nothing built tonight.** Right. The installed talking model shares its tokenizer, text encoder and the video and sound decoders with the FL2VA form (they sit in the `FL2VA` folder on this Mac), but the FL2VA transformer itself was never fetched. Running FL2VA therefore needs a download, and no local manifest gives that transformer's size, so none is quoted here; the size would be listed for the owner's yes before anything is fetched. This is Decision 7 on TechieRag's decision page, kept apart from Decision 3 (a different video model).
+
+### TR-RAG-011 — Nothing says whether a model's files are all in place, or how big they are, without downloading — **open, new capability, with the owner**
+
+- **Status:** open — new capability, put to the owner on TechieRag's decision page; nothing built. (Copied into this file on 2026-12-26 from the report the owner supplied).
+- **Severity:** minor
+- **Blocks:** no
+- **Repro:** the only public calls are `GetModelDirectory` (a folder name) and `EnsureModelAsync` (downloads whatever is missing); `HuggingFaceDownloader.ListAsync`, which knows each file's size, is internal.
+- **Expected:** a call that returns, without downloading, each file of a model with its size and whether it is already in place and checked.
+- **Actual:** a screen cannot say "installed" or "144 GB to download" before a button that starts the download.
+- **Suggested fix:** `MediaGenerator.GetModelStatusAsync(MediaModel)` returning each file's path, size and in-place flag.
+
+> **Reply from TechieRag, 2026-12-26 — the status call is new and put to the owner; one finding on the existing download check is put to the owner too.** A public call that lists a model's files with their sizes and in-place flags without downloading is new capability; no requirement asks for it, so it is not built. It is Decision 9 on TechieRag's decision page. Note that the sizes come from Hugging Face's file list, so the call would need the network even though it downloads nothing.
+>
+> While checking, one gap was found against the existing download requirement (REQ-RAG-181, "each file checked by size and SHA-256"): Hugging Face gives a SHA-256 only for its large files, so the small ones (a `config.json`, for example) are checked by size alone (`HuggingFaceDownloader.cs`, the listing and the check), and a file already in place is checked by size, not hashed again. The requirement cannot be met as written for the small files, so this is put to the owner in Decision 9 rather than changed tonight.
+>
+> What works today: `EnsureModelAsync` reports the total of the files still to fetch through `IProgress<MediaProgress>` before the first byte, and a second call downloads nothing when every file is in place.

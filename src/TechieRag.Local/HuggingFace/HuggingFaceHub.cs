@@ -88,6 +88,11 @@ internal sealed class HuggingFaceHub
 
     private async Task<List<LocalModelFileSpec>> ListFilesAsync(HuggingFaceModelSource source, string commit, CancellationToken cancellationToken)
     {
+        if (source.IsGguf)
+        {
+            return [await FindGgufAsync(source, commit, cancellationToken).ConfigureAwait(false)];
+        }
+
         var treePath = $"api/models/{source.Repository}/tree/{commit}" + (source.Folder.Length == 0 ? string.Empty : "/" + source.Folder);
         using var tree = await GetJsonAsync(treePath, source, cancellationToken).ConfigureAwait(false);
         if (tree.RootElement.ValueKind != JsonValueKind.Array)
@@ -113,6 +118,33 @@ internal sealed class HuggingFaceHub
         }
 
         return files;
+    }
+
+    /// <summary>
+    /// Finds the one GGUF file a name points at (REQ-RAG-192 / BRD-282): its size and the SHA-256 Hugging Face publishes
+    /// for it. Only that file is listed and downloaded.
+    /// </summary>
+    private async Task<LocalModelFileSpec> FindGgufAsync(HuggingFaceModelSource source, string commit, CancellationToken cancellationToken)
+    {
+        var slash = source.Folder.LastIndexOf('/');
+        var folder = slash < 0 ? string.Empty : source.Folder[..slash];
+        var treePath = $"api/models/{source.Repository}/tree/{commit}" + (folder.Length == 0 ? string.Empty : "/" + folder);
+        using var tree = await GetJsonAsync(treePath, source, cancellationToken).ConfigureAwait(false);
+        var entry = tree.RootElement.ValueKind == JsonValueKind.Array
+            ? tree.RootElement.EnumerateArray().FirstOrDefault(e => Text(e, "type") == "file" && Text(e, "path") == source.Folder)
+            : default;
+        if (entry.ValueKind != JsonValueKind.Object)
+        {
+            throw new InvalidOperationException($"'{source.Repository}' at {commit} has no file '{source.Folder}'.");
+        }
+
+        var spec = ToFileSpec(entry, source.Folder, source.GgufFileName);
+        if (spec.HashKind != LocalModelHashKind.Sha256)
+        {
+            throw new InvalidOperationException($"Hugging Face gives no SHA-256 for '{source.Folder}' in '{source.Repository}', so it cannot be checked.");
+        }
+
+        return spec;
     }
 
     private static LocalModelFileSpec ToFileSpec(JsonElement entry, string path, string fileName)

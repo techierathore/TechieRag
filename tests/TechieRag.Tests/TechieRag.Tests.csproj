@@ -9,6 +9,30 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\unit\TechieRag\*.cs" LinkBase="Unit" />
+    <!-- REQ-FN-056, repair job 1 (26 Dec 2026): the probe's launch-folder and offline-model checks use
+         no MAUI types, so the suite compiles them directly and tests the code the probe runs. -->
+    <Compile Include="..\..\samples\TechieRag.Probe\ProbeLaunch.cs" Link="Probe\ProbeLaunch.cs" />
+    <Compile Include="..\..\samples\TechieRag.Probe\ProbeLaunchFolder.cs" Link="Probe\ProbeLaunchFolder.cs" />
+    <Compile Include="..\..\samples\TechieRag.Probe\ProbeLaunchFolderException.cs" Link="Probe\ProbeLaunchFolderException.cs" />
+    <Compile Include="..\..\samples\TechieRag.Probe\ProbeLaunchRefusal.cs" Link="Probe\ProbeLaunchRefusal.cs" />
+    <Compile Include="..\..\samples\TechieRag.Probe\ProbeModelGate.cs" Link="Probe\ProbeModelGate.cs" />
+    <Compile Include="..\..\samples\TechieRag.Probe\ProbeModelMissingException.cs" Link="Probe\ProbeModelMissingException.cs" />
+    <!-- Repair 1226-b (26 Dec 2026): the launch decision from appsettings.json and the Android intent. -->
+    <Compile Include="..\..\samples\TechieRag.Probe\ProbeLaunchSettings.cs" Link="Probe\ProbeLaunchSettings.cs" />
+    <Compile Include="..\..\samples\TechieRag.Probe\ProbeLaunchSettingsException.cs" Link="Probe\ProbeLaunchSettingsException.cs" />
+    <Compile Include="..\..\samples\TechieRag.Probe\ProbeLaunchIntent.cs" Link="Probe\ProbeLaunchIntent.cs" />
+    <Compile Include="..\..\samples\TechieRag.Probe\ProbeLaunchDecision.cs" Link="Probe\ProbeLaunchDecision.cs" />
+    <Compile Include="..\..\samples\TechieRag.Probe\ProbeLaunchStart.cs" Link="Probe\ProbeLaunchStart.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Repair 1226-b: the same repository-root stamp the probe carries, so ProbeLaunchFolder compiled
+         here binds launch folders to this project's own tests/.artifacts exactly as the probe does. -->
+    <AssemblyMetadata Include="TechieRagRepoRoot" Value="$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Test-only: LegacySqliteSimilaritySearch, the pre-REQ-RAG-056 reference search, still reads
          with Dapper. The library itself no longer references it (REQ-FN-056). -->
     <PackageReference Include="Dapper" Version="2.1.66" />

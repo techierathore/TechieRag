@@ -20,6 +20,25 @@ internal static class LocalRuntimeSelector
         "No local inference runtime is available for this platform. TechieRag.Local runs its models with ONNX Runtime "
         + "GenAI on Windows and Linux (x64, Arm64), macOS on Apple silicon, Android, iOS and Mac Catalyst.";
 
+    /// <summary>
+    /// Gets the engine for a model (REQ-RAG-058 / BRD-97, amended 2026-12-29): a model named by one GGUF file runs on
+    /// llama.cpp, carried in the package; every other model on this platform's ONNX Runtime GenAI.
+    /// </summary>
+    /// <param name="model">The model the provider runs; null for the platform default, an ONNX model.</param>
+    /// <returns>The runtime, or null when the platform has none for an ONNX model.</returns>
+    internal static ILocalLlmRuntime? For(LocalModel? model)
+    {
+        if (model?.HuggingFace is not { IsGguf: true } source)
+        {
+            return ForCurrentPlatform();
+        }
+
+        var adapters = model.Adapters
+            .Select(adapter => ((Func<string>)(() => adapter.FilePath), adapter.Scale))
+            .ToList();
+        return new LlamaCppRuntime(source.GgufFileName, adapters);
+    }
+
     /// <summary>Gets the runtime for the current platform, or null when there is none.</summary>
     /// <returns>The runtime, or null.</returns>
     internal static ILocalLlmRuntime? ForCurrentPlatform() =>

@@ -112,6 +112,7 @@ internal sealed class LocalModelStore
     /// <param name="options">The provider options (terms acceptance).</param>
     /// <param name="mirror">The mirror, or null for the pinned source.</param>
     /// <param name="cancellationToken">Cancels; a partial file is kept for resuming.</param>
+    /// <param name="isAdapter">Whether the file is a LoRA adapter of a GGUF model (REQ-RAG-193): it must be one, and its header sets no model limits.</param>
     /// <returns>A task that completes when the folder is complete and verified.</returns>
     /// <exception cref="LocalModelTermsNotAcceptedException">A download is needed and the terms were not accepted.</exception>
     /// <exception cref="LocalModelIntegrityException">A file failed its hash check; it was deleted.</exception>
@@ -126,7 +127,8 @@ internal sealed class LocalModelStore
         string directory,
         LocalLlmOptions options,
         string? mirror,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool isAdapter = false)
     {
         if (!variant.IsOnDisk(directory))
         {
@@ -137,7 +139,22 @@ internal sealed class LocalModelStore
         }
 
         await VerifyAsync(directory, variant, cancellationToken).ConfigureAwait(false);
-        if (model.HuggingFace is not null)
+        if (model.HuggingFace is { IsGguf: true } gguf)
+        {
+            // REQ-RAG-192: the context length and the cache size the memory check needs come from the GGUF header;
+            // REQ-RAG-193: an adapter must be one, and a model must not be an adapter.
+            var header = GgufHeader.Read(Path.Combine(directory, gguf.GgufFileName));
+            if (isAdapter && !header.IsAdapter)
+            {
+                throw new InvalidOperationException($"'{model.Id}' is a model, not a LoRA adapter; WithAdapter takes an adapter file.");
+            }
+
+            if (!isAdapter)
+            {
+                model.ApplyGgufHeader(header);
+            }
+        }
+        else if (model.HuggingFace is not null)
         {
             model.ApplyGenAiConfig(ReadConfig(directory, variant, model.Id));
         }

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- REQ-RAG-192…195 / BRD-282…285: the proof program for TechieRag.Local's GGUF engine (llama.cpp). It uses the public
+       calls only (LocalModel.FromHuggingFace with a .gguf file, WithAdapter, LocalLlmProvider, UseLocalLlm) and writes
+       the figures each device row records: load time, tokens per second, peak memory, a chat answer and a retrieval
+       answer. Not packed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TechieRag.Local\TechieRag.Local.csproj" />
+    <ProjectReference Include="..\..\src\TechieRag.Embedded\TechieRag.Embedded.csproj" />
+  </ItemGroup>
+
+</Project>

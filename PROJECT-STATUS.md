@@ -1,49 +1,64 @@
 ---
 project: TechieRag
-last_updated: 2026-12-24
-current_phase: Phase 3 of 3 (Consumer feedback from Sevak) · Release — handoff done, 50 of 51 verified, 1 not applicable
+last_updated: 2026-12-30
+current_phase: Phase 3 of 3 (Consumer feedback from Sevak) · Build — 4 not built, 64 of 70 verified, 1 not applicable
 last_verified_build: PASS
-last_verified_date: 2026-12-24
+last_verified_date: 2026-12-30
 ---
 
 # TechieRag — Status
 
 ## Where I am
 
-Phase 3 of 3 (Consumer feedback from Sevak). The owner's merge to main (CI run 51622599539) published nothing because GitHub gave the Mac job no machine. Fixed in the workflows (REQ-FN-072, Verified): the seven Ubuntu packages now publish without the Mac, a new workflow restarts a Mac job that got no machine (up to three tries), and the native build shows its progress on the run page. The Mac job passed on a clean copy here. Nothing is committed.
+Phase 3 of 3 (Consumer feedback from Sevak). The Live PostgreSQL check of pull request 28 no longer depends on which test starts first, and it names a failed test. A pull request's run is started again when GitHub gave it no Mac, once the change is on main. REQ-RAG-044, 152 and REQ-FN-072 are Verified again, the first two on a real PostgreSQL 18.6. GitHub has not run these changes: the owner commits and pushes branch dev first.
 
 ## Next command to run
 
 Claude Code:
 ```
-(owner) commit, then build and publish the package — its shipped documents are current; no agent command
+/TechieFlow:agents:flow-master *build-phase TechieRag
 ```
 OpenCode:
 ```
-(owner) commit, then build and publish the package — its shipped documents are current; no agent command
+/flow-master *build-phase TechieRag
 ```
-Why: every row in this phase's scope is terminal and the shipped documents were brought up to date; working docs/TechieRag-P3-Checklist.md.
+Why: 4 rows are not built yet: REQ-RAG-180, REQ-RAG-183, REQ-RAG-191, REQ-FN-075; working docs/TechieRag-P3-Checklist.md.
 
 ## Open requirements
 
 | Status | Count |
 |---|---|
 | Not Started | 0 |
-| In Progress | 0 |
+| In Progress | 1 |
 | Implemented | 0 |
-| Needs re-verify | 0 |
+| Needs re-verify | 1 |
 | Blocked | 1 |
+| FAIL | 3 |
 
-- [ ] REQ-RAG-155 — The library shall generate images: an `IImageGenerationProvider` with `GenerateImageAsync(prompt, size, options)` returning the image bytes, its media type and the usage, for OpenAI, Gemini and Venice, routed like the chat providers, with no key ever persisted; this re-scopes BRD-161 for images only *(Sevak feedback TR-RAG-058; Sevak BRD-127 and BRD-281; owner, 2026-11-07) (Blocked)
+- [ ] REQ-FN-075 — Windows ConPTY behind the same interface, checked on the Windows laptop (In Progress)
+- [ ] REQ-RAG-180 — A talking clip with one call, `MediaGenerator.GenerateVideoAsync(VideoRequest)` (FAIL)
+- [ ] REQ-RAG-183 — The proof program writes a real picture and a real talking clip (FAIL)
+- [ ] REQ-RAG-191 — A clip proven by its spoken words (FAIL)
+- [ ] REQ-RAG-190 — Refusals before any download; H3 takes at most 9 pictures, 3 voices, 12 files (Needs re-verify)
+- [ ] REQ-RAG-155 — Image generation for OpenAI, Gemini and Venice (Blocked)
 
 ## Known blockers
 
-- The CI fix for run 51622599539 is proven only on this Mac; the next merge to main is the real check. `retry-mac-jobs.yml` works only once it is on main.
-- One push to main still asks GitHub for three macos-26 machines at once (Media job, Probe iOS, Probe Mac Catalyst); the question is in `docs/TechieRag-Decision-Request.md`.
-- REQ-RAG-044 (phase 2) fell to Needs re-verify: its live PostgreSQL tests skip on this Mac (no PostgreSQL, no Docker), so the new per-run test database (`TestDatabase`) has not yet run against a real server.
-- Building `TechieRag.Media` locally needs cmake (`TECHIERAG_CMAKE`, the binary at `tests/.artifacts/tools/cmake-py/cmake/data/bin/cmake`).
-- Values once set as environment variables for live tests must now go in `tests/verify/testsettings.Local.json` under `Live` (see the UsageGuide test users table).
-- REQ-RAG-155 waits on OpenAI and Gemini keys in the live-test settings file.
+- Pull request 28 waits for the owner's push and a green run.
+- `livetests.settings.json` was emptied by mistake on 30 December: put its keys back.
+- Two apps in one database can lose pgvector: Decision 14.
+- The GGUF library needs macOS 27.3 (the build machine's) or newer; not repaired.
+- REQ-RAG-180, 183 and 191: held back by the owner.
+- REQ-FN-075 needs the Windows laptop.
+- Phase 2: REQ-RAG-058 stays Implemented: its ONNX test skips; the owner decides.
+- Phase 2: REQ-RAG-196 to 200 are not run; only osx-arm64 and maccatalyst-arm64 libraries exist.
+- REQ-RAG-190: regraded next repair.
+- The probe's preferences file: Decision 12.
+- Offline test launches have no model: Decision 13.
+- `.gitignore` lines 85–87 and `TechieRag.Media.local.props` are the owner's to remove.
+- Intermittent, cause not found: REQ-RAG-071; `DeletesWorkspaceAndMemberships`.
+- Version above tag v1.2.3: Decision 11.
+- REQ-RAG-155 waits on OpenAI and Gemini keys.
 
 ## Verification log
 
@@ -51,28 +66,30 @@ Last five passes; older passes live in `docs/metrics/gates.jsonl`.
 
 | Date | Phase | Result | Status table |
 |---|---|---|---|
-| 2026-11-28 | triage-and-fix + handoff + amend-docs | 43/44 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
-| 2026-12-24 | amend-docs | 43/50 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
-| 2026-12-24 | triage-and-fix | 49/50 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
-| 2026-12-24 | triage-and-fix | 50/51 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
-| 2026-12-24 | triage-and-fix | 50/51 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-29 | owner-findings sixth repair | 64/70 Verified, 1 N/A; 2 of 2 reopened rows Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-29 | owner-findings seventh repair | 64/70 Verified, 1 N/A; 1 of 1 reopened row Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-30 | owner-findings, pull request 28 | 64/70 Verified, 1 N/A; 4 of 4 reopened rows Verified, 3 of them in phase 2 | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-30 | owner-findings, second run | 64/70 Verified, 1 N/A; 3 of 3 reopened rows Verified, 1 of them in phase 2 | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-30 | owner-findings, three corrections | 64/70 Verified, 1 N/A; 3 of 3 rechecked rows Verified, 1 of them in phase 2 | docs/TechieRag-P3-Checklist.md#requirements-status |
 
 ## Library feedback summary
 
 - OnnxRuntime: 1 open · 0 closed — docs/TechieRag-OnnxRuntime-Feedback.md
 - OnnxRuntimeGenAI: 3 open · 0 closed — docs/TechieRag-OnnxRuntimeGenAI-Feedback.md
-- TechieFlow: 3 open · 10 closed — docs/TechieRag-TechieFlow-Feedback.md
+- TechieFlow: 6 open · 10 closed — docs/TechieRag-TechieFlow-Feedback.md
 
 ## Standards compliance
 
-- Last check 2026-12-24: 0 findings (database reach check and standards scan both PASS), see the checklist Remarks.
+- Last check 2026-12-30: 0 findings, see the checklist Remarks.
 
 ## Deferred / future
 
-- `TechieRag.Media` on Windows, Linux and Intel Macs; a Mac Catalyst head consuming the package is untried.
-- A first-picture clip (H3 FL2VA): 66 GB more, or a smaller GGUF form; see the 24 Dec delivery page.
-- A voice sample under 2 seconds is refused only once the run starts.
-- Cancelling a picture mid-run (no stop hook in the engine).
+- GGUF engine for Windows, Linux, Android and iOS.
+- Terminal windows, chat wiring and approval screens: the Chatur and Sevak runs.
+- Video editing (`IMediaEditor`) and Wan text-to-video: Architecture §3.3 roadmap.
+- `TechieRag.Media` on Windows, Linux and Intel Macs.
+- Reference pictures, FLUX.2 klein, silent shots, balance controls, small-file checks: Decisions 5 to 9.
 - The core targets `net8.0`, out of support since 10 Nov 2026.
-- Anthropic still sends `budget_tokens` and `tool_choice` `any`, which Opus 5.5 and Sonnet 5.5 refuse.
+- Anthropic sends `budget_tokens` and `tool_choice` `any`, refused by Opus and Sonnet 5.5.
 - The default Anthropic model `claude-sonnet-4-5-20250929` is marked deprecated.
+- `*devguide TechieRag --update` for the media part, after the build.

@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="8.0.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- REQ-FN-073..081, REQ-NFR-008/009: the Terminals package's own suite, so the core suite never starts a
+         pseudoterminal. The pseudoterminal tests run on macOS (the Mac Catalyst proof is the app in
+         samples/TechieRag.TerminalProof.Catalyst); the screen, filter, prompt and tool tests run anywhere. -->
+    <ProjectReference Include="..\..\src\TechieRag.Terminals\TechieRag.Terminals.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="TestProgram\terminal-test-program.sh" Link="terminal-test-program.sh" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\TechieRag.Tests\TestSettings.cs" Link="TestSettings.cs" />
+  </ItemGroup>
+
+</Project>

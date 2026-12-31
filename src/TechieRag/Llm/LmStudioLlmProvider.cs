@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TechieRag.Abstractions;
 using TechieRag.Diagnostics;
 using TechieRag.Models;
+using TechieRag.Services;
 
 namespace TechieRag.Llm;
 
@@ -150,9 +151,10 @@ public class LmStudioLlmProvider : ILlmProvider, IMultimodalLlmProvider
             Route = Route,
             CallerTag = options?.CallerTag,
             CacheReadTokens = cacheReadTokens,
-            ModelName = ModelName,
+            ModelName = options?.Model ?? ModelName,
             ProviderName = Name
         };
+        TokenUsageTracker.PriceFromBuiltInTable(usage);
 
         var (thinking, answer) = ThinkBlockSplitter.Split(choice?.Message?.Content, choice?.Message?.ReasoningContent ?? choice?.Message?.Reasoning);
 
@@ -193,7 +195,7 @@ public class LmStudioLlmProvider : ILlmProvider, IMultimodalLlmProvider
         var stream = await response.Content.ReadAsStreamAsync(callToken).ConfigureAwait(false);
         using var reader = new StreamReader(stream);
 
-        var context = new StreamReadContext(Name, ModelName, messages, EstimateTokenCount, (usage, involvedToolCalls) =>
+        var context = new StreamReadContext(Name, options?.Model ?? ModelName, messages, EstimateTokenCount, (usage, involvedToolCalls) =>
             RaiseCompletionEvent(usage, sw.Elapsed, true, involvedToolCalls), Route, options?.CallerTag);
 
         await foreach (var streamEvent in OpenAIStreamReader.ReadAsync(reader, context, callToken).ConfigureAwait(false))
@@ -320,7 +322,8 @@ public class LmStudioLlmProvider : ILlmProvider, IMultimodalLlmProvider
             ReasoningTokens = usage.ReasoningTokens,
             IsEstimated = usage.IsEstimated,
             Duration = duration,
-            ModelName = ModelName,
+            ModelName = usage.ModelName,
+            Usage = usage,
             ProviderName = Name,
             Route = Route,
             CallerTag = usage.CallerTag,

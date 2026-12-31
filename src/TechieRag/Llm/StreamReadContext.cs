@@ -42,7 +42,7 @@ internal sealed record StreamReadContext(
             // Reasoning is never estimated: if the provider did not report it, it stays zero.
         }
 
-        return new TokenUsage
+        var usage = new TokenUsage
         {
             InputTokens = inputTokens,
             OutputTokens = outputTokens,
@@ -55,5 +55,7 @@ internal sealed record StreamReadContext(
             ModelName = ModelName,
             ProviderName = ProviderName
         };
+        Services.TokenUsageTracker.PriceFromBuiltInTable(usage);
+        return usage;
     }
 }

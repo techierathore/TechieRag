@@ -323,11 +323,13 @@ public class AgentLoopRunner
 
     private static void AddUsage(TokenUsage total, TokenUsage call)
     {
+        var isPriceKnown = total.IsPriceKnown && call.IsPriceKnown;
         total.InputTokens += call.InputTokens;
         total.OutputTokens += call.OutputTokens;
         total.CacheReadTokens += call.CacheReadTokens;
         total.CacheWriteTokens += call.CacheWriteTokens;
         total.EstimatedCostUsd += call.EstimatedCostUsd;
+        total.IsPriceKnown = isPriceKnown;
     }
 
     private static AgentStreamEvent Completed(int iteration, LlmResponse response, TokenUsage totalUsage, bool maxIterationsReached)

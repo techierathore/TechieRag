@@ -442,9 +442,9 @@ The small model's failure is not caught: an exception from `ChatAsync` reaches t
 
 ![Sevak's settings screen, July 2026: where a host would let a user name a PostgreSQL server of their own; it predates this change](screenshots/TechieRag/settings.png)
 
-REQ-RAG-152 (Sevak TR-RAG-055, added 2026-11-07). Covered by `tests/TechieRag.Tests/VectorStores/Live/LivePostgresEndToEndTests.cs`, `LivePostgresConcurrentStartTests.cs`, `LivePgVectorStoreTests.cs` and `UsePostgresTests.cs`.
+REQ-RAG-152 (Sevak TR-RAG-055, added 2026-11-07). Covered by `tests/TechieRag.Tests/VectorStores/Live/LivePostgresEndToEndTests.cs`, `LivePostgresConcurrentStartTests.cs`, `LivePgVectorStoreTests.cs`, `LiveTestDatabaseTests.cs` and `UsePostgresTests.cs`.
 
-**Runtime:** `confirmed`: the live tests ran on 2026-11-08 against PostgreSQL 18 + pgvector started by `tests/TechieRag.Tests/livetests/start-postgres.sh` (port 5551), connection string read from the git-ignored `livetests.settings.json`. 14 passed, none skipped. Re-run 2026-11-13 on pgvector 0.8.6 with the HNSW index (next entries): every LivePostgres test passed, none skipped.
+**Runtime:** `confirmed`: the live tests ran on 2026-11-08 against PostgreSQL 18 + pgvector started by `tests/TechieRag.Tests/livetests/start-postgres.sh` (port 5551), connection string read from the git-ignored `livetests.settings.json`. 14 passed, none skipped. Re-run 2026-11-13 on pgvector 0.8.6 with the HNSW index (next entries): every LivePostgres test passed, none skipped. Re-run 2026-12-30 on PostgreSQL 18.6 with pgvector 0.8.6: 16 passed, none skipped, ten workflow runs in a row. Since that day the database a test run makes (`TestDatabase.CreatePostgres`) holds pgvector in `public` before a test opens it, and a test that counts a whole table works in a schema of its own (`LiveTestSchema`).
 
 **Call chain:** `UsePostgres` → `UsePgVector` + `WithPersistence(StoreProvider.Postgres, …)` → `Build()` → `CreatePgVectorStore`, `PostgresConversationStore`, `PostgresWorkspaceStore` (and, from 1.1.10, `PostgresTokenUsageLog`) on one connection string → `InitializeAsync` → each store takes `PostgresSchemaLock` (advisory lock `0x5465636869655261`) → `CREATE … IF NOT EXISTS` → unlock.
 

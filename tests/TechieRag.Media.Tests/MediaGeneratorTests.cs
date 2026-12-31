@@ -48,7 +48,7 @@ public sealed class MediaGeneratorTests : IDisposable
     public void VideoLimitsAreChecked()
     {
         var picture = Touch("p.png");
-        var voice = Touch("v.wav");
+        var voice = TestAudio.WriteVoice(Path.Combine(folder, "v.wav"), 2.5);
         Assert.Throws<ArgumentException>(() => MediaGenerator.ValidateVideo(Video([picture], [voice, voice, voice, voice])));
         Assert.Throws<ArgumentException>(() => MediaGenerator.ValidateVideo(new VideoRequest
         {

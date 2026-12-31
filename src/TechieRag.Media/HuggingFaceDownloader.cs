@@ -152,6 +152,41 @@ internal sealed class HuggingFaceDownloader
         progress?.Report(new MediaProgress("download", total, total));
     }
 
+    /// <summary>
+    /// REQ-RAG-201 / BRD-291: reports each selected file's size, state and missing bytes, and what a download would
+    /// still fetch, from the hub's file list (metadata only) and the folder's file lengths. No file content is
+    /// requested, read or hashed, so a file present at its size is not thereby verified.
+    /// </summary>
+    /// <param name="model">The model.</param>
+    /// <param name="directory">The model's folder.</param>
+    /// <param name="cancellationToken">Cancels the listing.</param>
+    /// <returns>The status.</returns>
+    /// <exception cref="HttpRequestException">The hub refused the listing (a gated model without a token).</exception>
+    public async Task<MediaModelStatus> GetStatusAsync(MediaModel model, string directory, CancellationToken cancellationToken)
+    {
+        var files = await ListAsync(model, cancellationToken).ConfigureAwait(false);
+        var statuses = files.Select(file =>
+        {
+            if (IsComplete(directory, file))
+            {
+                return new MediaModelFileStatus(file.Path, file.Size, MediaModelFileState.PresentBySize, file.Size, 0, file.Sha256);
+            }
+
+            // A part longer than the listed size is deleted by DownloadFileAsync, which starts again: none of it counts.
+            var part = new FileInfo(LocalPath(directory, file) + ".part");
+            var state = part.Exists ? MediaModelFileState.Partial : MediaModelFileState.Missing;
+            var kept = part.Exists && part.Length <= file.Size ? part.Length : 0;
+            return new MediaModelFileStatus(file.Path, file.Size, state, kept, file.Size - kept, file.Sha256);
+        }).ToList();
+
+        // Exactly as DownloadAsync fetches: each distinct content once, through the group's first path (resumed from
+        // its part) unless that path is present; the group's other paths are then linked from it, never fetched.
+        var remaining = files.Select((file, index) => (File: file, Status: statuses[index]))
+            .GroupBy(item => item.File.Oid)
+            .Sum(group => group.First().Status.BytesNeeded);
+        return new MediaModelStatus(model, directory, statuses, remaining);
+    }
+
     /// <summary>Gets whether every selected file is already in place, without downloading.</summary>
     /// <param name="directory">The model's folder.</param>
     /// <param name="files">The model's files.</param>

@@ -26,16 +26,25 @@ internal static class NativeEnvironment
         Set("H3_SHADER_PATH", shader);
         foreach (var (variable, program) in new[] { ("H3_FFMPEG", "ffmpeg"), ("H3_FFPROBE", "ffprobe") })
         {
-            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable(variable)))
-            {
-                Set(variable, Environment.GetEnvironmentVariable(variable)!);
-                continue;
-            }
-
-            var found = FfmpegFolders.Select(f => Path.Combine(f, program)).FirstOrDefault(File.Exists)
-                ?? throw new MediaGenerationException($"{program} was not found; the H3 engine writes the MP4 through it. Install FFmpeg or set {variable}.");
-            Set(variable, found);
+            Set(variable, FindProgram(variable, program));
         }
+    }
+
+    /// <summary>Gets FFmpeg or FFprobe: the one a variable names, else the one in the usual folders.</summary>
+    /// <param name="variable">The variable that names it.</param>
+    /// <param name="program">The program's file name.</param>
+    /// <returns>The path.</returns>
+    /// <exception cref="MediaGenerationException">It is not installed.</exception>
+    internal static string FindProgram(string variable, string program)
+    {
+        var named = Environment.GetEnvironmentVariable(variable);
+        if (!string.IsNullOrEmpty(named))
+        {
+            return named;
+        }
+
+        return FfmpegFolders.Select(f => Path.Combine(f, program)).FirstOrDefault(File.Exists)
+            ?? throw new MediaGenerationException($"{program} was not found; the H3 engine reads voices and writes the MP4 through it. Install FFmpeg or set {variable}.");
     }
 
     private static void Set(string name, string value)

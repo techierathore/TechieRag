@@ -13,6 +13,11 @@ namespace TechieRag.Tests.VectorStores;
 /// name form its <c>tf-resources.sh new-db</c> uses, so a database a killed run leaves behind is swept by the
 /// framework), and drops it when the run ends. The server connection is only used against the maintenance database
 /// <c>postgres</c>, to create and drop it.</para>
+/// <para><b>It holds pgvector in <c>public</c> before a test opens it.</b> A PostgreSQL database holds an extension
+/// once, in one schema. Several live tests work in a schema of their own; when one of them opened a database without
+/// the extension first, its store put <c>vector</c> into that schema, so the tests running beside it did not find the
+/// type, and dropping the schema took the extension away. Which test opens first is chance (Live PostgreSQL run
+/// 52772674280, 30 Dec 2026).</para>
 /// <para><b>SQLite.</b> A test database is a file in the system temp folder; <see cref="CheckedSqlite"/> refuses
 /// any other.</para>
 /// <para>Both refuse the owner's databases by name (<see cref="OwnerDatabases"/>) and throw, so a wrong setting
@@ -25,7 +30,7 @@ public static class TestDatabase
 
     private const string MaintenanceDatabase = "postgres";
 
-    private static readonly Lazy<string?> RunDatabase = new(CreateRunDatabase);
+    private static readonly Lazy<string?> RunDatabase = new(CreatePostgres);
 
     /// <summary>Gets the owner's own databases, never opened by a test (Verify:Db:OwnerDatabases).</summary>
     public static IReadOnlyList<string> OwnerDatabases { get; } = ["techierag"];
@@ -88,9 +93,13 @@ public static class TestDatabase
         return pathOrConnectionString;
     }
 
-    /// <summary>Creates this run's database and arranges for it to be dropped when the run ends.</summary>
+    /// <summary>
+    /// Creates a new PostgreSQL test database with pgvector in its <c>public</c> schema, and arranges for it to be
+    /// dropped when the run ends. A test that needs the run's database uses <see cref="ConnectionString"/>; only one
+    /// that needs a database nobody has opened yet makes another here.
+    /// </summary>
     /// <returns>Its connection string, or null when no server is configured.</returns>
-    private static string? CreateRunDatabase()
+    public static string? CreatePostgres()
     {
         var server = LiveTestSettings.PostgresConnectionString;
         if (server is null)
@@ -102,7 +111,10 @@ public static class TestDatabase
         var maintenance = new NpgsqlConnectionStringBuilder(server) { Database = MaintenanceDatabase, Pooling = false }.ConnectionString;
         Run(maintenance, $"CREATE DATABASE \"{name}\"");
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Drop(maintenance, name);
-        return new NpgsqlConnectionStringBuilder(server) { Database = name }.ConnectionString;
+        var database = new NpgsqlConnectionStringBuilder(server) { Database = name };
+        Run(new NpgsqlConnectionStringBuilder(database.ConnectionString) { Pooling = false }.ConnectionString,
+            "CREATE EXTENSION vector WITH SCHEMA public");
+        return database.ConnectionString;
     }
 
     /// <summary>Drops this run's database; a failure leaves it for the framework's sweep, which knows the name form.</summary>

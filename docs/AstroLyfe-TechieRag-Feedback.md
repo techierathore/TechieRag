@@ -4,11 +4,11 @@
 |---|---|
 | App | AstroLyfe |
 | Upstream | TechieRag |
-| Updated | 2026-11-13 (copy created in the TechieRag repository from AstroLyfe's `docs/AstroLyfe-TechieRag-Feedback.md` of 2026-11-04; TR-RAG-001 answered: fixed for TechieRag 1.1.10) |
+| Updated | 2026-12-26 (TR-RAG-002 and TR-RAG-003 copied in from the reports the owner supplied; both fixed for the next TechieRag release); 2026-11-13 (copy created in the TechieRag repository from AstroLyfe's `docs/AstroLyfe-TechieRag-Feedback.md` of 2026-11-04; TR-RAG-001 answered: fixed for TechieRag 1.1.10) |
 
 ## Summary
 
-1 entry: 0 blocking, 0 open, 1 fixed upstream and not yet re-checked here. TR-RAG-001 (the "model downloaded" flag) was fixed upstream on 2026-11-13 for TechieRag 1.1.10 (not yet published).
+3 entries: 0 blocking, 0 open, 3 fixed upstream and not yet re-checked here. TR-RAG-002 (LM Studio refuses JSON object mode) and TR-RAG-003 (untrimmed Mac Catalyst Release cannot link) were fixed upstream on 2026-12-26 for the next TechieRag release; TR-RAG-001 (the "model downloaded" flag) on 2026-11-13.
 
 Nothing is blocked.
 
@@ -34,9 +34,48 @@ tests/.artifacts/verify/run-6392/models/bge-m3   (empty)
 ~/.cache/techierag-models/bge-m3/model.onnx, model.onnx_data   (2.2 GB)
 ```
 
+### TR-RAG-002 — LM Studio rejects JSON object mode — **fixed upstream 2026-12-26, ships in the next TechieRag release, not yet re-checked here**
+
+- **Status:** fixed upstream 2026-12-26, ships in the next TechieRag release, not yet re-checked here — TechieRag REQ-RAG-008 Verified. (Filed 2026-12-18; copied into this file on 2026-12-26 from the report the owner supplied).
+- **Severity:** not stated
+- **Blocks:** no
+- **Repro:** TechieRag 1.2.1, the OpenAI-compatible loopback reader, `JsonMode = true`. The server rejects `response_format.type = json_object`; it accepts `json_schema` or `text`.
+- **Expected:** allow schema-backed JSON on this connector, or surface a capability mismatch before reading.
+- **Actual:** the default JSON object mode is incompatible. The app sends `response_format.type = json_schema` itself through the public connector's `RequestBodyFields`. In a local run the unconstrained reader reached 8,000 output tokens three times; the schema brought the first successful batch down to 51.
+
+### TR-RAG-003 — An untrimmed Mac Catalyst Release build cannot link the embedded provider — **fixed upstream 2026-12-26, ships in the next TechieRag release, not yet re-checked here**
+
+- **Status:** fixed upstream 2026-12-26, ships in the next TechieRag release, not yet re-checked here — TechieRag REQ-FN-055 Verified; an iOS run not proven. (Filed 2026-12-19; copied into this file on 2026-12-26 from the report the owner supplied).
+- **Severity:** major
+- **Blocks:** no
+- **Repro:** reference TechieRag.Embedded 1.2.2; build for `net10.0-maccatalyst`, `maccatalyst-arm64`, Release with `MtouchLink=None` and the interpreter.
+- **Expected:** untrimmed Release on Mac Catalyst is supported without extra native wiring in the consuming app.
+- **Actual:** the native linker reports "Undefined symbols for architecture arm64: _RegisterCustomOps". Debug links. The package's `TechieRagBuildOnnxCustomOpsStub` runs only in Debug.
+- **Suggested fix:** choose the package's native support by trimming mode and not by configuration name.
+
 ## Replies from TechieRag
 
 <!-- The upstream team's answers, newest block first. -->
+
+### 2026-12-26 — TR-RAG-002 and TR-RAG-003 fixed, ship in the next release
+
+**TR-RAG-002 → `TechieRag#REQ-RAG-008`, Verified 2026-12-26.** On the OpenAI-compatible connector:
+
+- `LlmCompletionOptions.JsonSchema` is now sent as `response_format: {type: json_schema}`. Before, it was never sent.
+- A `response_format` you put in `RequestBodyFields` is never overwritten. Before, `JsonMode` replaced it with `json_object`.
+- `CompleteAsync<T>` still asks for `json_object` first. When the server refuses it (the error names `json_object` or the `response_format` type), the call is made again with a schema built from `T`, and later calls for that model send the schema at once. An unrelated 400 or 422 that only echoes your request body is not taken as a refusal.
+- A malformed `JsonSchema` is refused before anything is sent, with an `ArgumentException` naming it.
+- Not changed: `ChatAsync` with `JsonMode = true` and no schema still sends `json_object`, so LM Studio still refuses that call. Set `JsonSchema` for it.
+
+Proving tests, written before the fix: `REQ-RAG-008 TypedAnswerWhereJsonObjectIsRefused` (a stand-in server that refuses `json_object`, as LM Studio does; `CompleteAsync<Person>("Who?")` comes back as Asha, 41, through a `json_schema` built from `Person`), `CallerSchemaIsSent`, `CallerResponseFormatStands`, `JsonObjectStaysWhereAccepted`, `RefusalIsRemembered`, `RefusalIsRememberedPerModel`, `EchoedBodyForAnotherFieldIsNotARefusal`, `ValidationErrorOnResponseFormatTypeIsARefusal`, `MalformedSchemaIsNamed`. Also run against a local LM Studio: `json_object` was refused with a 400 and `CompleteAsync<City>` returned a filled object.
+
+**Verify from here:** upgrade, drop the `RequestBodyFields` workaround and set `JsonSchema` instead (keeping the workaround also works).
+
+**TR-RAG-003 → `TechieRag#REQ-FN-055`, Verified 2026-12-26.** The `RegisterCustomOps` stub now follows the trimming mode, not the configuration name: it is linked when the link mode is `None` in any configuration, with `TrimMode=copy`, or in Debug with no link mode set. A default (trimmed) Release build is unchanged. Your case was reproduced first: an untrimmed Mac Catalyst Release build (`maccatalyst-arm64`, `MtouchLink=None`) failed with `Undefined symbols: _RegisterCustomOps`; it links now. Also built on this Mac after the fix: Mac Catalyst Release default, Debug and Debug with `MtouchLink=Full`; the iOS simulator Release untrimmed and Debug; Android Debug. A small app using locally packed packages with no native wiring of its own linked in untrimmed Release, and the untrimmed Release Probe on Mac Catalyst embedded and found the right sentence. Not proven: a run on iOS, because Apple's simulator tools did not respond on this Mac tonight.
+
+Proving test: `REQ-FN-055 CustomOpsStubFollowsTheTrimmingMode`, with the existing stub test renamed `TargetsWireCatalystAndroidAndTheStub`.
+
+**Verify from here:** on the new release, build AstroLyfe for `net10.0-maccatalyst`, `maccatalyst-arm64`, Release, `MtouchLink=None` with the interpreter, with no native wiring of your own; the link should pass.
 
 ### 2026-11-13 — TR-RAG-001 fixed for 1.1.10
 

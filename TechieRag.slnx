@@ -26,6 +26,9 @@
     <!-- REQ-RAG-179..184 / BRD-235..240: pictures and talking video made in the app's process from carried native
          engines (stable-diffusion.cpp, antirez/h3.c), a sibling package so the core never carries them. -->
     <Project Path="src/TechieRag.Media/TechieRag.Media.csproj" />
+    <!-- REQ-FN-073 / BRD-292: terminal sessions an assistant can drive (pseudoterminal on macOS and Mac Catalyst,
+         ConPTY on Windows), a sibling package so the core and the Agents package carry no desktop process code. -->
+    <Project Path="src/TechieRag.Terminals/TechieRag.Terminals.csproj" />
   </Folder>
   <Folder Name="/docs/">
     <File Path="docs/TechieRag-BRD.md" />
@@ -51,5 +54,6 @@
     <Project Path="tests/TechieRag.Agents.Tests/TechieRag.Agents.Tests.csproj" />
     <Project Path="tests/TechieRag.Local.Tests/TechieRag.Local.Tests.csproj" />
     <Project Path="tests/TechieRag.Media.Tests/TechieRag.Media.Tests.csproj" />
+    <Project Path="tests/TechieRag.Terminals.Tests/TechieRag.Terminals.Tests.csproj" />
   </Folder>
 </Solution>

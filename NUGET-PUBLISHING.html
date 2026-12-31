@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag NuGet Publishing</h1>
-    <div class="sub">Last rendered: 2026-10-06</div>
+    <div class="sub">Last rendered: 2026-12-30</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#the-dual-feed-model">1. The dual-feed model</a></li>
@@ -129,7 +129,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag NuGet Publishing</h1>
-    <div class="subtitle">Rendered 2026-10-06 &middot; source <code>NUGET-PUBLISHING.md</code></div>
+    <div class="subtitle">Rendered 2026-12-30 &middot; source <code>NUGET-PUBLISHING.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -184,7 +184,7 @@ broader tutorial about NuGet packaging in general; where the two disagree, <stro
 </li>
 </ol>
 <h3 id="packages-published">Packages published<a class="anchor-link" href="#packages-published">#</a></h3>
-<p>All four packable projects go to both feeds, listed by path in the Restore, Build and Pack steps of
+<p>All nine packable projects go to both feeds, listed by path in the Restore, Build and Pack steps of
 both workflows:</p>
 <ul>
 <li><strong><code>TechieRag</code></strong> — <code>src/TechieRag/TechieRag.csproj</code> (targets <code>net10.0;net8.0</code>)
@@ -193,13 +193,23 @@ both workflows:</p>
 </li>
 <li><strong><code>TechieRag.Telemetry</code></strong> — <code>src/TechieRag.Telemetry/TechieRag.Telemetry.csproj</code> (targets <code>net10.0;net8.0</code>; REQ-FN-065, added 2026-09-24)
 </li>
-<li><strong><code>TechieRag.Agents</code></strong> — <code>src/TechieRag.Agents/TechieRag.Agents.csproj</code> (REQ-FN-005, added 2026-09-24)
+<li><strong><code>TechieRag.Agents</code></strong> — <code>src/TechieRag.Agents/TechieRag.Agents.csproj</code> (targets <code>net10.0;net8.0</code>; REQ-FN-005, added 2026-09-24)
+</li>
+<li><strong><code>TechieRag.PgVector</code></strong> — <code>src/TechieRag.PgVector/TechieRag.PgVector.csproj</code> (targets <code>net10.0;net8.0</code>; REQ-RAG-168)
+</li>
+<li><strong><code>TechieRag.Qdrant</code></strong> — <code>src/TechieRag.Qdrant/TechieRag.Qdrant.csproj</code> (targets <code>net10.0;net8.0</code>; REQ-RAG-168)
+</li>
+<li><strong><code>TechieRag.Local</code></strong> — <code>src/TechieRag.Local/TechieRag.Local.csproj</code> (targets <code>net10.0</code>; packed on the Mac, because it carries the GGUF engine; REQ-RAG-058)
+</li>
+<li><strong><code>TechieRag.Media</code></strong> — <code>src/TechieRag.Media/TechieRag.Media.csproj</code> (targets <code>net10.0</code>; packed on the Mac; REQ-FN-072)
+</li>
+<li><strong><code>TechieRag.Terminals</code></strong> — <code>src/TechieRag.Terminals/TechieRag.Terminals.csproj</code> (targets <code>net10.0</code>; managed only, packed on Ubuntu; REQ-FN-073, added 2026-12-29)
 </li>
 </ul>
-<p>The three satellites depend on <code>TechieRag</code>, so all four are pushed in the same run and always share a
+<p>The other eight depend on <code>TechieRag</code>, so all nine are pushed in the same run and always share a
 version number (<code>publish-nuget.yml</code> checks every one in <code>Determine version</code> and <code>Confirm packed
 version</code>). Symbol packages (<code>.snupkg</code>) are pushed alongside to NuGet.org's symbol server. Adding a
-fifth package means adding its path to both workflows and its id to <code>PACKAGE_IDS</code>;
+tenth package means adding its path to both workflows and its id to <code>PACKAGE_IDS</code>;
 <code>PublishingWorkflowTests</code> fails until both workflows pack every packable <code>src/</code> project.</p>
 <h3 id="a-note-on-the-workflow-file-names">A note on the workflow file names<a class="anchor-link" href="#a-note-on-the-workflow-file-names">#</a></h3>
 <p>The private-feed workflow used to live at <code>.github/workflows/publish-nuget.yml</code>. It was <strong>renamed to
@@ -258,11 +268,11 @@ accounts:</p>
 <p>So: once the dry run looks right, do the real run reasonably promptly rather than letting it sit.</p>
 <hr>
 <h2 id="package-metadata-checklist"><a id="3-package-metadata-checklist"></a>3. Package metadata checklist<a class="anchor-link" href="#package-metadata-checklist">#</a></h2>
-<p>Audited and enforced on all four packable projects. Verified by unpacking a locally built <code>.nupkg</code>.</p>
+<p>Audited and enforced on all nine packable projects. Verified by unpacking a locally built <code>.nupkg</code>.</p>
 <table>
 <thead><tr><th>Requirement</th><th>Property</th><th>Status</th></tr></thead>
 <tbody>
-<tr><td>Package ID</td><td><code>PackageId</code></td><td><code>TechieRag</code>, <code>TechieRag.Embedded</code>, <code>TechieRag.Telemetry</code>, <code>TechieRag.Agents</code></td></tr>
+<tr><td>Package ID</td><td><code>PackageId</code></td><td><code>TechieRag</code>, <code>TechieRag.Embedded</code>, <code>TechieRag.Telemetry</code>, <code>TechieRag.Agents</code>, <code>TechieRag.Local</code>, <code>TechieRag.PgVector</code>, <code>TechieRag.Qdrant</code>, <code>TechieRag.Media</code>, <code>TechieRag.Terminals</code></td></tr>
 <tr><td>Author</td><td><code>Authors</code></td><td><code>Techie Rathor</code></td></tr>
 <tr><td>Description</td><td><code>Description</code></td><td>Present on every package, consumer-facing</td></tr>
 <tr><td>License</td><td><code>PackageLicenseExpression</code></td><td><code>MIT</code> (renders as a license link on nuget.org)</td></tr>
@@ -325,17 +335,17 @@ touches nuget.org not at all, and is the last chance to see what would ship.</p>
 <ol>
 <li><strong>"Checkout &lt;ref&gt;"</strong> — the requested ref. Check the resolved SHA is the commit you meant.
 </li>
-<li><strong>"Determine version"</strong> — <code>determine-version.sh</code> prints where the version came from. On a tag: <code>TechieRag: latest on nuget.org = 1.0.6; 1.0.7 is new and greater.</code> (and the same line for <code>TechieRag.Embedded</code>, <code>TechieRag.Telemetry</code> and <code>TechieRag.Agents</code>; a package never published yet reports <code>&lt;none&gt;</code>). This is the <strong>increment check</strong>: if the tag's version is already on nuget.org, or is not greater than the latest published, the run fails <strong>here</strong>, before restore. On a dry run from a non-tag ref it reports the <code>-dryrun.&lt;run&gt;</code> version instead. On a real run from a non-tag ref it fails with <em>"A public release is cut from a v</em> tag…"* — dispatch the release tag instead.
+<li><strong>"Determine version"</strong> — <code>determine-version.sh</code> prints where the version came from. On a tag: <code>TechieRag: latest on nuget.org = 1.0.6; 1.0.7 is new and greater.</code> (and the same line for the eight others; a package never published yet reports <code>&lt;none&gt;</code>). This is the <strong>increment check</strong>: if the tag's version is already on nuget.org, or is not greater than the latest published, the run fails <strong>here</strong>, before restore. On a dry run from a non-tag ref it reports the <code>-dryrun.&lt;run&gt;</code> version instead. On a real run from a non-tag ref it fails with <em>"A public release is cut from a v</em> tag…"* — dispatch the release tag instead.
 </li>
 <li><strong>Restore / Build / Test</strong> — tests are a blocking gate. Red tests, no release. Every <code>dotnet build</code> and <code>dotnet pack</code> carries <code>-p:Version=&lt;tag version&gt;</code>. The test project is built in the Build step, and Test runs <code>--no-build</code>. A test run that builds re-stamps the net10.0 outputs it references, and Pack (<code>--no-build</code>) ships whatever is on disk. That is how 1.0.9 to 1.1.1 reached GitHub Packages with net10.0 <code>TechieRag.dll</code>, <code>TechieRag.Embedded.dll</code> and <code>TechieRag.Telemetry.dll</code> at 1.0.0.0 (Sevak TR-RAG-048, REQ-FN-071).
 </li>
-<li><strong>Pack</strong> — <code>Successfully created package …/TechieRag.&lt;version&gt;.nupkg</code> (and <code>.snupkg</code>), likewise for <code>TechieRag.Embedded</code>, <code>TechieRag.Telemetry</code> and <code>TechieRag.Agents</code>.
+<li><strong>Pack</strong> — <code>Successfully created package …/TechieRag.&lt;version&gt;.nupkg</code> (and <code>.snupkg</code>), likewise for the six others packed on Ubuntu. TechieRag.Media and TechieRag.Local come from the Mac job.
 </li>
 <li><strong>"Confirm packed version"</strong> — verifies the <code>.nupkg</code> file names carry exactly the version <code>Determine version</code> decided on (a mismatch means a csproj property fought the <code>-p:Version</code> override, and the run stops), then prints the banner box:
 </li>
 </ol>
 <pre><code>   ==============================================
-     PUBLISHING TechieRag, .Embedded, .Telemetry, .Agents VERSION 1.0.7
+     PUBLISHING TechieRag, .Embedded, .Telemetry, .Agents, .Local, .PgVector, .Qdrant, .Media, .Terminals VERSION 1.0.7
      from ref 'v1.0.7' (e2e7218)
      dry_run = false
    ==============================================</code></pre>
@@ -345,7 +355,7 @@ touches nuget.org not at all, and is the last chance to see what would ship.</p>
    <code>.github/workflows/scripts/check-package-assembly-versions.cs</code>, which opens every packed
    <code>lib/*/TechieRag*.dll</code> and checks that its AssemblyVersion is <code>&lt;version&gt;.0</code> and that every
    TechieRag-to-TechieRag reference binds to the same number. Expect
-   <code>PASS 8 assemblies in 5 packages all carry 1.1.2.0</code>. Any <code>::error::</code> line fails the run before
+   <code>PASS 14 assemblies in 9 packages all carry &lt;version&gt;.0</code>. Any <code>::error::</code> line fails the run before
    the login, so a mis-stamped package never burns a token. The file names alone prove nothing,
    because 1.0.9 to 1.1.1 had correct names and 1.0.0.0 inside. The internal workflow runs the same
    step after its Pack. Locally:
@@ -406,6 +416,22 @@ feed and give a false pass. Also clear the local cache first (<code>dotnet nuget
 </ul>
 <hr>
 <h2 id="troubleshooting"><a id="6-troubleshooting"></a>6. Troubleshooting<a class="anchor-link" href="#troubleshooting">#</a></h2>
+<p><strong>A push to main or a tag: "TechieRag.Media and TechieRag.Local not published" (REQ-FN-072, REQ-RAG-058).</strong>
+<code>TechieRag.Media</code> and <code>TechieRag.Local</code> (its GGUF engine is built only on a Mac) are built on a GitHub Mac
+(<code>macos-26</code>), the seven other packages on Ubuntu. The package check after the Mac job's pack fails when a
+<code>TechieRag.Local</code> package lacks <code>runtimes/osx-arm64/native/libtechierag_llama.dylib</code> or
+<code>runtimes/maccatalyst-arm64/native/libtechierag_llama.dylib</code>. GitHub is sometimes short of Macs and
+cancels a job that waits 15 minutes for one ("The job was not acquired by Runner of type hosted"; run
+51622599539, 24 Dec 2026). Since that run:</p>
+<ul>
+<li><code>publish-github</code> publishes the seven Ubuntu packages whatever happened to the Mac job, then fails the run with a note naming why <code>TechieRag.Media</code> and <code>TechieRag.Local</code> are missing.
+</li>
+<li><code>.github/workflows/retry-mac-jobs.yml</code> sees a run of the publish or Probe workflow, after a push or for a pull request from a branch of this repository (never a fork), that ended with a Mac job GitHub gave no machine (the iOS and Mac Catalyst heads and <code>build-media</code>; a Windows or Ubuntu job starts nothing). It waits five minutes and re-runs that run's failed jobs, up to three times. The try that gets a Mac publishes both at the same version. After the third try it writes "No Mac machine after 4 tries" on its own run page; then press <strong>Re-run failed jobs</strong> on the publish run when GitHub has Macs again. A job that ran and failed is never retried: when one did, nothing of that run is started again, and a note on the retry's page names it. A pull request's run is also left alone when its branch has a newer commit, because that commit has a run of its own.
+</li>
+<li>While the native build runs, its Build step prints a line every two minutes with the picture library's percent. When the build fails or passes its time limit, <strong>Show where the native build stopped</strong> prints the last lines of <code>sd-configure.log</code> / <code>sd-build.log</code> as a note on the run page.
+</li>
+</ul>
+<p><code>retry-mac-jobs.yml</code> runs from main only (GitHub runs <code>workflow_run</code> workflows from the default branch).</p>
 <p><strong><code>Determine version</code> failed: "already on nuget.org" / "is not greater than the latest published
 version".</strong> The tag's version has already shipped, or it is lower than / equal to what is live. This
 is the increment guard working, not a bug. A published version is permanent (see "unlist, not
