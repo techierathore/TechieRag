@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | App | TechieRag |
-| Count | 82 logged: 6 open, 76 fixed, 0 will not fix |
+| Count | 83 logged: 6 open, 77 fixed, 0 will not fix |
 | Source | `docs/metrics/misses.jsonl`, one row per miss record. Rewritten by `tf-misses-md.sh` on every new record. Never edit it: a wrong row is corrected by a new record. |
-| Updated | 2026-12-30 |
+| Updated | 2026-12-31 |
 
 **Whose gap** answers the four questions of the miss protocol: **the app's spec** did not say it, so the checklist line is fixed; **the framework never said it**, so one requirement line and a check are added; **the check was too weak** (a review, or a script that did not fire), so the check is fixed; **said and ignored**, so the rule becomes a hook or is deleted. **not sorted** means the record predates the sort or nobody has answered yet; `bash .tfcore/utils/tf-emit.sh --amend <miss> sort <spec|unsaid|weak-check|ignored>` completes it.
 
@@ -20,10 +20,11 @@
 | MISS-TechieRag-20261107-01 (REQ-RAG-155) | 2026-11-07 by agent-review | not sorted | BRD-213 asks for PNG bytes of the asked size from all three services, but Gemini sizes images by aspect ratio and tier, so only 1024x1024 comes back exact. |
 | MISS-TechieRag-20260924-06 (REQ-RAG-016) | 2026-09-24 by agent-review | not sorted | The Agents proposal gives UseLmStudio a default endpoint before a required model, which C# cannot express, so both arguments are now required. |
 
-## Fixed (76)
+## Fixed (77)
 
 | Miss | Found | Closed | Whose gap | What went wrong |
 |---|---|---|---|---|
+| MISS-TechieRag-20261231-01 (REQ-RAG-190) | 2026-12-31 by production | 2026-12-31 by log-miss | the app's spec | The talking shot (and the picture) refused to run in a Mac Catalyst app on an Apple-silicon Mac, because the platform check asked only OperatingSystem.IsMacOS(); TrStudio had to call the engine directly (TrStudio TR-RAG-012) |
 | MISS-TechieRag-20261230-12 (REQ-FN-005) | 2026-12-30 by agent-review | 2026-12-30 by fix-issues | the check was too weak | The public failed-test note prints a theory's argument values, which stand in the test's displayed name and can hold a password; its own test expected them |
 | MISS-TechieRag-20261230-11 (REQ-RAG-152) | 2026-12-30 by agent-review | 2026-12-30 by fix-issues | the check was too weak | The failed-test note on the run page lets quoted and upper-case password values of a test message through; it must hold the names of the failed tests only |
 | MISS-TechieRag-20261230-10 (REQ-FN-072) | 2026-12-30 by agent-review | 2026-12-30 by fix-issues | the check was too weak | retry-mac-jobs.yml starts a run again for any job cancelled without a runner, also a Windows or Ubuntu job or the report alone, which need no Mac |

@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag v3 - AI Agent Reference Guide</h1>
-    <div class="sub">Last rendered: 2026-12-30</div>
+    <div class="sub">Last rendered: 2026-12-31</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#overview">Overview</a></li>
@@ -223,7 +223,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag v3 - AI Agent Reference Guide</h1>
-    <div class="subtitle">Rendered 2026-12-30 &middot; source <code>TechieRag-AI-Reference.md</code></div>
+    <div class="subtitle">Rendered 2026-12-31 &middot; source <code>TechieRag-AI-Reference.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -768,6 +768,9 @@ public string Id { get; }  public string DisplayName { get; }  public string Lic
 public LocalChatTemplate ChatTemplate { get; }  public int ContextLength { get; }  public bool RunsOnPhones { get; }
 public LocalModelTerms GetTerms();
 public Task&lt;LocalModelTerms&gt; GetTermsAsync(CancellationToken cancellationToken = default);
+public bool IsDownloaded();                // every final file in place at its pinned size, LoRA adapters included (a .part file does not count); a folder model: genai_config.json and every file it names; reads sizes only, no network, no load (REQ-RAG-204)
+public long GetPendingBytes();             // bytes a download would still fetch, adapters included (.part counts its remainder); -1 for a Hugging Face model or adapter never resolved here (GetTermsAsync resolves both); a folder model 0 or -1
+public Task DownloadAsync(LocalLlmOptions? options = null, CancellationToken cancellationToken = default);   // terms, download, SHA-256 check, then each LoRA adapter's; does not load
 
 public enum LocalChatTemplate { ChatMl, Phi3, Llama3, Gemma, ModelDefined }
 
@@ -1477,7 +1480,7 @@ if (flow.UsesLanguageModel())
 var llm = LlmProviderFactory.CreateForModel($"lmstudio/{ids[0]}", null, endpoint: "http://192.168.1.20:1234");
 var groqIds = await LlmProviderFactory.ListModelsAsync(ModelRouter.Require("groq/llama-3.3-70b-versatile"), groqKey);</code></pre>
 <h3 id="local-model-will-it-run-and-fit-before-the-download">Local model: will it run and fit, before the download<a class="anchor-link" href="#local-model-will-it-run-and-fit-before-the-download">#</a></h3>
-<p>Package <code>TechieRag.Local</code>; namespace <code>TechieRag.Local</code> (REQ-RAG-125, Sevak TR-RAG-047). Nothing here touches the network. <code>LocalLlmProvider.IsRuntimeAvailable</code> is false where there is no local runtime (an Intel Mac, a browser), where <code>LoadAsync</code> would throw <code>PlatformNotSupportedException</code>. <code>LocalModel.EstimateRequiredMemoryBytes(int? contextSize = null)</code> returns the free memory the load needs (weights + context cache + 256 MB runtime), the same figure the load checks; null when the weight size is not known yet (a Hugging Face model before <code>GetTermsAsync</code>, a missing host folder). For a Hugging Face model the context cache is counted only once its <code>genai_config.json</code> is on disk, so the figure before download is a lower bound. <code>AvailableMemory.Read()</code> returns the free memory the library measures, or null (on macOS and Mac Catalyst: the free, speculative and inactive pages). <code>LoadAsync</code> now refuses a model that cannot fit with <code>LocalModelMemoryException</code> before the terms are asked and before the first byte, and checks again after the download. <code>LocalLlmOptions.DownloadProgress</code> (<code>IProgress&lt;ModelDownloadProgress&gt;?</code>) receives this provider's download alone, each report a copy.</p>
+<p>Package <code>TechieRag.Local</code>; namespace <code>TechieRag.Local</code> (REQ-RAG-125, Sevak TR-RAG-047). Nothing here touches the network. <code>LocalLlmProvider.IsRuntimeAvailable</code> is false where there is no local runtime (an Intel Mac, a browser), where <code>LoadAsync</code> would throw <code>PlatformNotSupportedException</code>. <code>LocalModel.EstimateRequiredMemoryBytes(int? contextSize = null)</code> returns the free memory the load needs (weights + context cache + 256 MB runtime), the same figure the load checks; null when the weight size is not known yet (a Hugging Face model before <code>GetTermsAsync</code>, a missing host folder). For a Hugging Face model the context cache is counted only once its <code>genai_config.json</code> is on disk, so the figure before download is a lower bound. <code>AvailableMemory.Read()</code> returns the free memory the library measures, or null (on macOS and Mac Catalyst: the free, speculative and inactive pages). <code>LoadAsync</code> now refuses a model that cannot fit with <code>LocalModelMemoryException</code> before the terms are asked and before the first byte, and checks again after the download. <code>LocalLlmOptions.DownloadProgress</code> (<code>IProgress&lt;ModelDownloadProgress&gt;?</code>) receives this provider's download alone, each report a copy. To fetch a model without loading it, call <code>LocalModel.DownloadAsync(options)</code>: it takes the same <code>TermsAccepted</code> / <code>ConfirmTermsAsync</code> and <code>DownloadProgress</code>, checks each file's SHA-256, and a later <code>LoadAsync</code> finds the model ready; <code>IsDownloaded()</code> and <code>GetPendingBytes()</code> answer from the disk alone (REQ-RAG-204, Kal TR-RAG-003). Loading a model whose files are already verified writes nothing into its folder: <code>.techierag-verified</code> is written only when a file had to be checked (REQ-RAG-205, Kal TR-RAG-005).</p>
 <pre><code class="language-csharp">using var provider = new LocalLlmProvider(new LocalLlmOptions
 {
     Model = LocalModel.Phi3Mini4kInstruct,

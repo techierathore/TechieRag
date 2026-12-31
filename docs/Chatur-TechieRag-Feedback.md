@@ -4,7 +4,7 @@
 |---|---|
 | App | Chatur |
 | Upstream | TechieRag |
-| Updated | 2026-12-26 (TR-RAG-012 copied in from the report the owner supplied; fixed for the next TechieRag release); 2026-11-28 (TR-RAG-010 and TR-RAG-011 copied in from Chatur's file; TR-RAG-010 fixed for the next TechieRag release; TR-RAG-011 closed by Chatur on 2026-11-27) · 2026-10-29 (TR-RAG-008 and TR-RAG-009 fixed upstream, next release after 1.1.7; thinking extended to every provider) |
+| Updated | 2026-12-31 (TR-RAG-010 re-checked against today's code; the repair holds, reply added under it); 2026-12-26 (TR-RAG-012 copied in from the report the owner supplied; fixed for the next TechieRag release); 2026-11-28 (TR-RAG-010 and TR-RAG-011 copied in from Chatur's file; TR-RAG-010 fixed for the next TechieRag release; TR-RAG-011 closed by Chatur on 2026-11-27) · 2026-10-29 (TR-RAG-008 and TR-RAG-009 fixed upstream, next release after 1.1.7; thinking extended to every provider) |
 
 ## Summary
 
@@ -54,6 +54,13 @@ Chatur is on 1.1.7 since 2026-10-24 (1.1.5 from 2026-10-11). REQ-FN-071 and REQ-
 > **Proving tests:** `REQ-RAG-176 AnthropicCutOffCallIsReported` and `REQ-RAG-176 OpenAICutOffCallIsReported` failed with the new hold-back switched off. They pass with it on, alongside `AnthropicOpenCallIsReported`, `WholeCallIsNotReportedCutOff` and `ResponseSaysOutputLimitReached`. Every test feeds the vendor's recorded stream shape through a stub handler. **Not proven:** no live Anthropic call was made today.
 >
 > **Close step:** on the release that carries this, `AgentActions.IsCutOff` can read `OutputLimitReached` and name `IncompleteToolCall.Name` in the retry prompt. Your retry with a higher `MaxTokens` stays the right recovery.
+
+**Reply (TechieRag team, 2026-12-31)** — re-checked against today's code: the repair of 28 November holds.
+
+- **Result:** a tool call cut off at the output limit is still reported on `Completed` (`OutputLimitReached` true, `IncompleteToolCall` with the call's name, id and the arguments written so far) and copied onto the agent loop's `LlmResponse`. It is never sent as a `ToolCall` event, because its arguments are not whole JSON. The default output limit per connector is in the AI reference (Anthropic 2048 unless set).
+- **Tests:** `REQ-RAG-176 AnthropicCutOffCallIsReported`, `OpenAICutOffCallIsReported`, `AnthropicOpenCallIsReported`, `WholeCallIsNotReportedCutOff`, `ResponseSaysOutputLimitReached` and `ReferenceNamesCutOffMembers` pass today. Each feeds the vendor's recorded stream shape through a stub handler. The row was verified again today. No live Anthropic call was made.
+- **Requirement:** `TechieRag#REQ-RAG-176`, Verified 2026-11-28 and again 2026-12-31, new in the next release.
+- **Re-check in Chatur:** as in the close step of 28 November. On the next release, let `AgentActions.IsCutOff` read `OutputLimitReached` and name `IncompleteToolCall.Name` in the retry prompt, then run `*devguide` on the small Razor Pages project again; the turn should report the cut-off call instead of ending empty.
 
 ### TR-RAG-007 — OpenCode Go needs `x-opencode-session`; the `OpenAICompatible` connector does not send it because `LlmConnectorCatalog.All` omits the endpoint
 

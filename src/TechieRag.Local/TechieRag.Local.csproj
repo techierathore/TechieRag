@@ -110,14 +110,27 @@
     </Exec>
     <Error Text="TechieRag.Local: cmake was not found at '$(LocalCmake)' (from $(LocalCmakeSource)); name it as TechieRagCmake in .verify/tools/cmake/TechieRag.Media.local.props at the repository root, set TECHIERAG_CMAKE, or put cmake on PATH. The GGUF engine libtechierag_llama.dylib cannot be built without it."
            Condition="'$(LocalCmakeMissing)' != '0' And !Exists('$(LocalNativeOut)llama/libtechierag_llama.dylib')" />
+    <!-- A build folder configured by a cmake that is gone or is not the one in use (a moved or swept copy) is configured
+         again by the one in use, so nobody deletes a folder by hand; its compiled objects are kept. -->
+    <WriteLinesToFile File="$(LocalNativeOut)cmake-command.cmake" Lines="message(&quot;${CMAKE_COMMAND}&quot;)" Overwrite="true" WriteOnlyWhenDifferent="true" Condition="'$(LocalCmakeMissing)' == '0'" />
+    <Exec Command="c=&quot;$(LocalNativeOut)llama-build/CMakeCache.txt&quot;; if [ -f &quot;$c&quot; ]; then old=`sed -n 's/^CMAKE_COMMAND:INTERNAL=//p' &quot;$c&quot;`; now=`&quot;$(LocalCmake)&quot; -P &quot;$(LocalNativeOut)cmake-command.cmake&quot; 2&gt;&amp;1`; [ &quot;$old&quot; = &quot;$now&quot; ] || echo stale; fi"
+          Condition="'$(LocalCmakeMissing)' == '0'" ConsoleToMSBuild="true" EchoOff="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="LocalLlamaStale" />
+    </Exec>
+    <Message Importance="high" Text="TechieRag.Local: llama-build was configured by another cmake than $(LocalCmake); configuring it again." Condition="'$(LocalLlamaStale)' == 'stale'" />
+    <Exec Command="c=&quot;$(LocalNativeOut)llama-maccatalyst-build/CMakeCache.txt&quot;; if [ -f &quot;$c&quot; ]; then old=`sed -n 's/^CMAKE_COMMAND:INTERNAL=//p' &quot;$c&quot;`; now=`&quot;$(LocalCmake)&quot; -P &quot;$(LocalNativeOut)cmake-command.cmake&quot; 2&gt;&amp;1`; [ &quot;$old&quot; = &quot;$now&quot; ] || echo stale; fi"
+          Condition="'$(LocalCmakeMissing)' == '0'" ConsoleToMSBuild="true" EchoOff="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="LocalLlamaCatalystStale" />
+    </Exec>
+    <Message Importance="high" Text="TechieRag.Local: llama-maccatalyst-build was configured by another cmake than $(LocalCmake); configuring it again." Condition="'$(LocalLlamaCatalystStale)' == 'stale'" />
     <Exec Command="&quot;$(LocalCmake)&quot; -S &quot;$(MSBuildProjectDirectory)/native/llama&quot; -B &quot;$(LocalNativeOut)llama-build&quot; -DCMAKE_BUILD_TYPE=Release -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=&quot;$(LocalNativeOut)llama&quot; $(LocalLlamaArchiveArgument) &gt; &quot;$(LocalNativeOut)llama-configure.log&quot; 2&gt;&amp;1"
-          Condition="'$(LocalCmakeMissing)' == '0' And !Exists('$(LocalNativeOut)llama-build/CMakeCache.txt')" />
+          Condition="'$(LocalCmakeMissing)' == '0' And (!Exists('$(LocalNativeOut)llama-build/CMakeCache.txt') Or '$(LocalLlamaStale)' == 'stale')" />
     <!-- Incremental: a changed source rebuilds, an unchanged tree costs a second or two. -->
     <Exec Command="&quot;$(LocalCmake)&quot; --build &quot;$(LocalNativeOut)llama-build&quot; --target techierag_llama -j 10 &gt; &quot;$(LocalNativeOut)llama-build.log&quot; 2&gt;&amp;1"
           Condition="'$(LocalCmakeMissing)' == '0'" />
     <!-- REQ-RAG-195: the same source for Mac Catalyst, in its own build folder. -->
     <Exec Command="&quot;$(LocalCmake)&quot; -S &quot;$(MSBuildProjectDirectory)/native/llama&quot; -B &quot;$(LocalNativeOut)llama-maccatalyst-build&quot; -DCMAKE_BUILD_TYPE=Release -DTECHIERAG_LLAMA_MACCATALYST=ON -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=&quot;$(LocalNativeOut)llama-maccatalyst&quot; $(LocalLlamaArchiveArgument) &gt; &quot;$(LocalNativeOut)llama-maccatalyst-configure.log&quot; 2&gt;&amp;1"
-          Condition="'$(LocalCmakeMissing)' == '0' And !Exists('$(LocalNativeOut)llama-maccatalyst-build/CMakeCache.txt')" />
+          Condition="'$(LocalCmakeMissing)' == '0' And (!Exists('$(LocalNativeOut)llama-maccatalyst-build/CMakeCache.txt') Or '$(LocalLlamaCatalystStale)' == 'stale')" />
     <Exec Command="&quot;$(LocalCmake)&quot; --build &quot;$(LocalNativeOut)llama-maccatalyst-build&quot; --target techierag_llama -j 10 &gt; &quot;$(LocalNativeOut)llama-maccatalyst-build.log&quot; 2&gt;&amp;1"
           Condition="'$(LocalCmakeMissing)' == '0'" />
   </Target>

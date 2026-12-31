@@ -55,7 +55,9 @@ public sealed class MediaGeneratorFactoryTests
         foreach (var input in inputs)
         {
             var hub = new ScriptedHub(new Dictionary<string, byte[]> { ["Ref2VA/a.safetensors"] = [1] });
-            var generator = MediaGeneratorFactory.CreateForModel("MiniMax-H3", new MediaGeneratorOptions { ModelRoot = folder }, hub, Hub, () => true);
+            // Each input gets its own model folder: a folder whose files are already in place sends nothing (REQ-RAG-203).
+            var root = Path.Combine(folder, input.GetType().Name);
+            var generator = MediaGeneratorFactory.CreateForModel("MiniMax-H3", new MediaGeneratorOptions { ModelRoot = root }, hub, Hub, () => true);
             await Assert.ThrowsAsync<MediaGenerationException>(() => generator.GenerateAsync(input));
             Assert.NotEmpty(hub.Requests);
         }

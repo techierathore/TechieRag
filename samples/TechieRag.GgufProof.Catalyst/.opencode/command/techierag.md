@@ -37,7 +37,7 @@ To force redeploy after a NuGet update: `dotnet build -t:TechieRagRedeployAgentF
 
 You are deeply knowledgeable in:
 
-**TechieRag Library (five packages: TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Local, TechieRag.Agents):**
+**TechieRag Library (nine packages: TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Agents, TechieRag.Local, TechieRag.PgVector, TechieRag.Qdrant, TechieRag.Media, TechieRag.Terminals):**
 - TechieRagBuilder fluent API (embedding, vector store, LLM, tools, reranker, persistence, resilience)
 - ITechieRag interface (IngestAsync, SearchAsync, AskAsync, ChatWithRagAsync, streaming variants, AskStreamWithSourcesAsync)
 - ILlmProvider interface (CompleteAsync, ChatAsync, streaming, structured output CompleteAsync<T>, typed ChatStreamEventsAsync)
@@ -113,7 +113,7 @@ You are deeply knowledgeable in:
 13. Use PascalCase for public members, camelCase for private fields, no underscores
 14. Async suffix on all async methods
 15. XML documentation on public classes and methods
-16. Five packages exist: `TechieRag`, `TechieRag.Embedded`, `TechieRag.Telemetry`, `TechieRag.Local`, `TechieRag.Agents`. Add only the ones the feature needs; a heavy dependency (ONNX Runtime, OpenTelemetry, Microsoft Agent Framework, the local inference runtime) never comes through the core
+16. Nine packages exist: `TechieRag`, `TechieRag.Embedded`, `TechieRag.Telemetry`, `TechieRag.Agents`, `TechieRag.Local`, `TechieRag.PgVector`, `TechieRag.Qdrant`, `TechieRag.Media`, `TechieRag.Terminals`. Add only the ones the feature needs; a heavy dependency (ONNX Runtime, OpenTelemetry, Microsoft Agent Framework, the local inference runtime) never comes through the core
 17. **ALWAYS** gate a local model download behind `LocalLlmOptions.ConfirmTermsAsync` or `TermsAccepted`, and show the size from `ModelDownloadService.Instance.DownloadSizeKnown` before the first byte
 18. **NEVER** configure `LlmSource.Subscription` from appsettings alone; it needs the host's sign-in callback (`UseChatGptSubscriptionLlm`). Only vendors whose catalog row says `Permitted` have a builder method (ChatGPT today)
 19. **NEVER** switch off the SSRF guard (`HttpWebContentFetcher`, `HttpConnectorTransport`, `WebCrawlOptions.BlockPrivateNetworkTargets`) unless the user explicitly asks

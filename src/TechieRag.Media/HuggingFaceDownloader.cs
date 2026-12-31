@@ -1,7 +1,9 @@
 using System.Net.Http.Headers;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using TechieRag.Web;
 
 namespace TechieRag.Media;
@@ -15,6 +17,11 @@ namespace TechieRag.Media;
 /// .NET drops that header when a download is redirected to the content store on another host.</para>
 /// <para><b>Identical files.</b> Files with the same content id are downloaded once and hard-linked to their
 /// other paths (MiniMax H3's FL2VA and Ref2VA folders share 78 GB of encoders and decoders).</para>
+/// <para><b>Nothing sent when in place</b> (REQ-RAG-203, TrStudio TR-RAG-013). Before asking the hub, the folder is checked
+/// against a kept file list: for a built-in model at its pinned revision the list this version carries
+/// (<see cref="KnownModelFiles"/>) decides; for any other model, the one written beside the files after a complete
+/// download (<see cref="KeptListFileName"/>), trusted only when its checksum shows it whole. When every file is there at
+/// its size, nothing is requested. Otherwise the hub's own list is fetched, as before.</para>
 /// <para><b>Guarded.</b> Requests go through the connect-time private-address guard every outbound call of the
 /// library uses.</para>
 /// </remarks>
@@ -22,6 +29,9 @@ internal sealed class HuggingFaceDownloader
 {
     /// <summary>Hugging Face's address.</summary>
     internal static readonly Uri DefaultBaseAddress = new("https://huggingface.co/");
+
+    /// <summary>The file a complete download leaves in the model folder: the model's file list, for the next run (REQ-RAG-203).</summary>
+    internal const string KeptListFileName = ".techierag-files.json";
 
     private const int BufferSize = 1 << 20;
 
@@ -101,6 +111,14 @@ internal sealed class HuggingFaceDownloader
     /// <exception cref="InvalidDataException">A downloaded file's size or SHA-256 does not match.</exception>
     public async Task DownloadAsync(MediaModel model, string directory, IProgress<MediaProgress>? progress, CancellationToken cancellationToken)
     {
+        if (IsInPlace(model, directory))
+        {
+            // The same two reports a complete folder gave when the hub was asked first: nothing to fetch.
+            progress?.Report(new MediaProgress("download", 0, 0));
+            progress?.Report(new MediaProgress("download", 0, 0));
+            return;
+        }
+
         var files = await ListAsync(model, cancellationToken).ConfigureAwait(false);
         if (files.Count == 0)
         {
@@ -149,6 +167,7 @@ internal sealed class HuggingFaceDownloader
             }
         }
 
+        Keep(model, directory, files);
         progress?.Report(new MediaProgress("download", total, total));
     }
 
@@ -201,10 +220,113 @@ internal sealed class HuggingFaceDownloader
     internal static bool IsSelected(MediaModel model, string path) =>
         model.Folders.Any(f => f.EndsWith('/') ? path.StartsWith(f, StringComparison.Ordinal) : path == f);
 
-    private static bool IsComplete(string directory, HuggingFaceFile file)
+    /// <summary>
+    /// REQ-RAG-203: gets whether every file of the model is in its folder at its size by the kept file list, so the hub
+    /// need not be asked. For a built-in model at its pinned revision the list inside the library decides; for any other
+    /// model the folder's saved list counts only when it is whole (its checksum matches). Reads file sizes only.
+    /// </summary>
+    /// <param name="model">The model.</param>
+    /// <param name="directory">The model's folder.</param>
+    /// <returns><see langword="true"/> when a kept list exists and every file on it is present at its size.</returns>
+    internal static bool IsInPlace(MediaModel model, string directory)
     {
-        var path = LocalPath(directory, file);
-        return File.Exists(path) && new FileInfo(path).Length == file.Size;
+        var kept = KnownModelFiles.For(model) ?? ReadKept(model, directory);
+        return kept is { Count: > 0 } && kept.All(f => IsComplete(directory, f.Path, f.Size));
+    }
+
+    /// <summary>
+    /// Reads the folder's kept list when it is for this model, revision and folder selection, and whole: its paths are
+    /// distinct and its stored checksum is that of the complete sorted list, so a shortened or edited list is not trusted.
+    /// </summary>
+    private static IReadOnlyList<KeptModelFile>? ReadKept(MediaModel model, string directory)
+    {
+        var path = Path.Combine(directory, KeptListFileName);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            var root = JsonNode.Parse(File.ReadAllText(path));
+            if (root is null
+                || !string.Equals((string?)root["repository"], model.Repository, StringComparison.OrdinalIgnoreCase)
+                || (string?)root["revision"] != model.Revision
+                || root["folders"] is not JsonArray folders
+                || !folders.Select(f => (string?)f).SequenceEqual(model.Folders)
+                || root["files"] is not JsonArray files
+                || root["checksum"] is not JsonValue checksum)
+            {
+                return null;
+            }
+
+            var kept = new List<KeptModelFile>(files.Count);
+            foreach (var file in files)
+            {
+                if (file?["path"] is not JsonValue filePath || file["size"] is not JsonValue size)
+                {
+                    return null;
+                }
+
+                kept.Add(new KeptModelFile(filePath.GetValue<string>(), size.GetValue<long>()));
+            }
+
+            var paths = kept.Select(f => f.Path).ToList();
+            return paths.Distinct(StringComparer.Ordinal).Count() == paths.Count
+                && checksum.GetValue<string>() == ListChecksum(kept)
+                ? kept
+                : null;
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException
+            or InvalidOperationException or FormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Writes the kept list after a complete download, only when it is missing or differs; a folder that cannot be written is left as it is.</summary>
+    private static void Keep(MediaModel model, string directory, IReadOnlyList<HuggingFaceFile> files)
+    {
+        var path = Path.Combine(directory, KeptListFileName);
+        var sorted = files.OrderBy(f => f.Path, StringComparer.Ordinal).ToList();
+        var text = new JsonObject
+        {
+            ["repository"] = model.Repository,
+            ["revision"] = model.Revision,
+            ["folders"] = new JsonArray(model.Folders.Select(f => (JsonNode?)JsonValue.Create(f)).ToArray()),
+            ["files"] = new JsonArray(sorted
+                .Select(f => (JsonNode?)new JsonObject { ["path"] = f.Path, ["size"] = f.Size }).ToArray()),
+            ["checksum"] = ListChecksum(sorted.Select(f => new KeptModelFile(f.Path, f.Size)).ToList()),
+        }.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        try
+        {
+            if (File.Exists(path) && File.ReadAllText(path) == text)
+            {
+                return;
+            }
+
+            File.WriteAllText(path + ".tmp", text);
+            File.Move(path + ".tmp", path, overwrite: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The download is complete; the next run asks the hub for the list again, as before.
+        }
+    }
+
+    /// <summary>The SHA-256 (lower-case hex) of the complete list sorted by path, one "path, tab, size" line per file.</summary>
+    private static string ListChecksum(IReadOnlyList<KeptModelFile> files)
+    {
+        var lines = string.Concat(files.OrderBy(f => f.Path, StringComparer.Ordinal).Select(f => $"{f.Path}\t{f.Size}\n"));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(lines)));
+    }
+
+    private static bool IsComplete(string directory, HuggingFaceFile file) => IsComplete(directory, file.Path, file.Size);
+
+    private static bool IsComplete(string directory, string repositoryPath, long size)
+    {
+        var path = Path.Combine(directory, repositoryPath.Replace('/', Path.DirectorySeparatorChar));
+        return File.Exists(path) && new FileInfo(path).Length == size;
     }
 
     private static long PartialLength(string directory, HuggingFaceFile file)

@@ -118,6 +118,40 @@ Never commit a `nuget.config` that carries the token. The publishing pipeline fo
 
 </details>
 
+### Local packages from the Mac mini: today's TechieRag in your app without waiting for GitHub
+
+Use this when an app needs a TechieRag change that is in this repository but not yet released.
+
+1. **On the Mac mini**, in this repository, run:
+   ```bash
+   bash pack-local.sh
+   ```
+   It makes all nine TechieRag packages from the code as it stands, the native libraries of `TechieRag.Media`
+   and `TechieRag.Local` included, and prints the version, the time it took and the folder. Make them on the
+   Mac: Windows cannot compile the Mac native parts. The first run compiles the native parts (minutes);
+   later runs compile only what changed.
+2. Every package of one run carries the same version, `<next patch>-local.<N>`, for example `1.3.1-local.4`.
+   It is above the last published version and never used twice. The packages go into `nupkg/local`, which git
+   ignores. The command keeps the last two local versions and removes the older ones it made, from that folder
+   and from this Mac's package store. No other package and no published version is touched. Only one run works
+   at a time: a second one waits for the first (up to 15 minutes), and a run that was killed leaves no lock behind
+   that blocks the next.
+3. **In the app**, add the folder as a package source in the app's `nuget.config` (keep nuget.org as well,
+   for the packages TechieRag needs):
+   ```xml
+   <add key="techierag-local" value="/path/to/TechieRag/nupkg/local" />
+   ```
+   Then set **every** TechieRag package to the printed version, never mixing two runs:
+   ```xml
+   <PackageReference Include="TechieRag"       Version="1.3.1-local.4" />
+   <PackageReference Include="TechieRag.Media" Version="1.3.1-local.4" />
+   ```
+4. A local package does not rewrite the TechieRag help pages your app keeps in git (`.techierag`, `.claude`,
+   `.opencode`, `.codex`). A published package writes them as before. Set
+   `<TechieRagWriteHelpPages>true</TechieRagWriteHelpPages>` in the app to have a local package write them anyway.
+5. Before the app is released, move it back to a published version. Local versions exist only on this Mac;
+   `pack-local.sh` never publishes, tags or commits, and the GitHub release workflows do not use it.
+
 ## Quick Start
 
 ### Using TechieRag.Embedded (downloads once, then works offline)

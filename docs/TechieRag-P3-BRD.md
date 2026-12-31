@@ -11,7 +11,7 @@
 
 ## 1. Summary
 
-Phase 3 takes the Sevak-reported defects still unfixed on 2026-10-06, each checked against the source that day. Their own phase keeps phase 2, waiting for UAT, closed and under 100 items. The items make workspaces testable and faster, make connector runs survive a cancel, let re-syncs replace a document, report what the mail parser drops, stop duplicate tool definitions, answer two flow-builder questions, and give an app that names no database folder a stable per-app location without moving existing data. Ids run on from phase 2: BRD-174 to BRD-193. Added later: BRD-185 (fit check), BRD-186 and 187 (Lekhak), BRD-188 (Chatur), BRD-189 (Sevak), BRD-190 to 193 (routes, from Lekhak's page), BRD-194 (Lekhak, provider error text), BRD-195 and 196 (Chatur, thinking text), BRD-197 to 202 (owner, thinking text for every provider), BRD-203 to 209 (owner, local picture reading), BRD-210 to BRD-213 (owner, 2026-11-07: what Sevak's assistant phases need: PostgreSQL end to end, the host-data skill, image generation), BRD-214 and 215 (owner, 2026-11-08: openai-compatible and Azure OpenAI image routes), BRD-242 to BRD-248 (owner, 2026-12-25: the media package as an interface with implementations chosen by a factory), BRD-291 to 302 (owner, 2026-12-29; from 292: terminals). Each item names the entry it answers.
+Phase 3 takes the Sevak-reported defects still unfixed on 2026-10-06, each checked against the source that day. Their own phase keeps phase 2, waiting for UAT, closed and under 100 items. The items make workspaces testable and faster, make connector runs survive a cancel, let re-syncs replace a document, report what the mail parser drops, stop duplicate tool definitions, answer two flow-builder questions, and give an app that names no database folder a stable per-app location without moving existing data. Ids run on from phase 2: BRD-174 to BRD-193. Added later: BRD-185 (fit check), BRD-186 and 187 (Lekhak), BRD-188 (Chatur), BRD-189 (Sevak), BRD-190 to 193 (routes, from Lekhak's page), BRD-194 (Lekhak, provider error text), BRD-195 and 196 (Chatur, thinking text), BRD-197 to 202 (owner, thinking text for every provider), BRD-203 to 209 (owner, local picture reading), BRD-210 to BRD-213 (owner, 2026-11-07: what Sevak's assistant phases need: PostgreSQL end to end, the host-data skill, image generation), BRD-214 and 215 (owner, 2026-11-08: openai-compatible and Azure OpenAI image routes), BRD-242 to BRD-248 (owner, 2026-12-25: the media package as an interface with implementations chosen by a factory), BRD-291 to 302 (owner, 2026-12-29; from 292: terminals), BRD-303 to 306 (owner, 2026-12-31: four repairs reported by TrStudio and Kal), BRD-307 to 309 (owner, 2026-12-31: local packages made on the Mac). Each item names the entry it answers.
 
 ## 2. Screens and flow
 
@@ -163,6 +163,11 @@ An app reads a picture with a model on the user's own machine, through the same 
 - **BRD-209** — A local model that does not read pictures, given a chat turn with an image, shall throw a clear error naming the model before any inference; an image is never dropped without notice *(owner, added 2026-11-05; today the template formatter keeps only the text parts)* *Screen:* Local picture reading
   - *Acceptance:* When a developer on Local picture reading sends an image to Phi-3 mini, then the call throws an error naming Phi-3 mini before inference.
 
+- **BRD-305** — An app shall ask a local model directly whether it is downloaded and how many bytes are still to fetch, and download and verify it without loading it into memory, through public calls on `LocalModel`: `IsDownloaded()`, `GetPendingBytes()` and `DownloadAsync(...)`, with the same terms, progress and SHA-256 check as a load *(owner, 2026-12-31; Kal TR-RAG-003)* *Screen:* Local picture reading
+  - *Acceptance:* When a developer calls DownloadAsync on Local picture reading, then the files are fetched and checked, the model is not loaded, and IsDownloaded is true.
+- **BRD-306** — Loading a local model whose files are already verified shall leave its model folder unchanged: the verified mark (`.techierag-verified`) is written only when a file had to be checked *(owner, 2026-12-31; Kal TR-RAG-005)* *Screen:* Local picture reading
+  - *Acceptance:* When a developer loads a verified model again on Local picture reading, then no file in its folder is written, the mark included.
+
 ### Local model lifetime
 
 A host can unload or swap a local model while calls are still using it, and the process never crashes.
@@ -250,6 +255,11 @@ The owner, 2026-12-25: "It should be like IMediaGenerator Interface and that med
 - **BRD-248** — A clip shall count as proven only when its spoken words are checked, through TechieRag's own `ISpeechToText`: a local implementation, an adapter for the speech check service on this machine and part of this work, whose address stands in the local test settings file. The result shows the line asked for beside the transcript, with times where the service gives them; sound that was not asked for (a tone, music) is checked apart from the words; missing times or disputed words are marked unresolved, never passed. The scene of 24 December is made again through the factory and checked so. A cancel during a picture run reaches the engine (today the bridge in `native/sd` drops the callback's answer), or the result says that the running step had to end first. Built and proven only with the model files already on the disk; a missing required file stops the run. Proof (owner, 2026-12-25): "When the scene of 24 December is made again through the factory, from both saved pictures, the direction and the voice sample, then a local implementation of ISpeechToText sends the clip's sound to the speech check service on this machine, whose address stands in the local test settings, in Hindi and with timed pieces; the words asked for stand beside the transcript with their times; unwanted music and tones are checked on their own; missing evidence or disputed words stay unresolved and prevent a pass; confirmed wrong words or unwanted sound count as failures; cancelling during a picture is proven on its own." *(owner, 2026-12-25)* *Screen:* Picture and video models
   - *Acceptance:* When the 24 December scene is remade through the factory on Picture and video models, then its words, times and unwanted sound are checked as the proof sentence says.
 
+- **BRD-303** — The picture and talking-video engines shall run in a Mac Catalyst app on an Apple-silicon Mac as they do in a macOS app: the same Mac, the same libraries and the same calls (`GeneratePictureAsync`, `GenerateVideoAsync`); an Intel Mac and other systems are still refused before any download *(owner, 2026-12-31; TrStudio TR-RAG-012)* *Screen:* Picture and video models
+  - *Acceptance:* When a developer asks for a picture or a shot on Picture and video models from a Mac Catalyst app on Apple silicon, then it is not refused.
+- **BRD-304** — A media model whose files are all in its folder at their sizes shall be used as it is, with nothing sent out: the folder is checked against a kept file list (for a built-in model at its pinned revision the list the library carries; for any other model the one written after a complete download, trusted only when its stored checksum shows it whole). Hugging Face is asked only when a file is missing or of another size *(owner, 2026-12-31; TrStudio TR-RAG-013)* *Screen:* Picture and video models
+  - *Acceptance:* When a developer makes a picture on Picture and video models with every model file on the Mac and no network, then nothing is requested.
+
 ### Terminal sessions
 
 The owner, 2026-12-29: a separate terminal window controlled from chat in Chatur and Sevak, to run a program such as codex, see whether it is still running, read its messages and answer. This phase builds the shared package `TechieRag.Terminals` only; each app adds its own visible window, chat wiring and approval screens in its own run. No Codex App Server integration in this version.
@@ -277,15 +287,24 @@ The owner, 2026-12-29: a separate terminal window controlled from chat in Chatur
 - **BRD-302** — The locally packed package shall be proven from a clean Mac Catalyst test app in this repository, with a deterministic interactive test program: a known exit code, a prompt without a newline and its answer, live output, a full-screen redraw, resize, interruption, close with a child running, two sessions at once, access denied across accounts, secret filtering and the owner taking over; the tools are tested with a fake caller. The package and the packages it needs stay in a project-local ignored feed for the Chatur and Sevak runs. If codex is installed, its first screen is checked in an isolated test profile without the owner's account, settings or a model call, and reported apart *(owner, 2026-12-29)* *Screen:* Terminal sessions
   - *Acceptance:* When the Catalyst proof app built from the local feed runs on Terminal sessions, then all eleven checks pass and their evidence is kept.
 
+### Local packages
+
+- **BRD-307** — One command in this repository, run on the Mac mini, shall make all nine TechieRag packages from the code as it stands, the native files of Media and Local included, and print the version, the time it took and the folder. Native parts that did not change are not compiled again. Windows cannot compile the Mac native parts, so the packages are made on the Mac *(owner, 2026-12-31: "why can't we use the TechieRag in our application local code ... so that the development doesn't stop")* *Screen:* Local packages
+  - *Acceptance:* When a developer runs `bash pack-local.sh` on the Mac mini, then nine packages appear in `nupkg/local`, Media and Local carrying their native files, and the version, time and folder are printed.
+- **BRD-308** — All packages of one local build shall carry one shared version ending in `-local.N`, higher than the last published version and never used twice; the packages go into one git-ignored folder, and the command keeps the last two local versions, removing older ones it made itself from that folder and from this machine's package store, touching no other package and no published version *(owner, 2026-12-31)* *Screen:* Local packages
+  - *Acceptance:* When the command runs three times, then the three versions rise, each is above the published one, and only the last two remain in the folder and the package store.
+- **BRD-309** — A build that uses a local TechieRag package shall not rewrite the help pages an app keeps in git (`.techierag`, `.codex`, `.claude`, `.opencode`); with a published package they are written as today, and TechieRag's own release on GitHub is unchanged. Proven by a small test app outside the repository taking Core alone, Media and Local, finding the native files of both *(owner, 2026-12-31)* *Screen:* Local packages
+  - *Acceptance:* When a test app outside the repository builds against the local packages, then no help page is written and the Media and Local native files are in its output; with a published package the help pages are written.
+
 ## 5. Development status
 
 Written by the status gate after every build, verify and handoff; not by hand.
 
-**Snapshot as of 2026-12-30.** Live per-requirement status: `PROJECT-STATUS.md` and the Requirements Status table in `docs/TechieRag-P3-Checklist.md`.
+**Snapshot as of 2026-12-31.** Live per-requirement status: `PROJECT-STATUS.md` and the Requirements Status table in `docs/TechieRag-P3-Checklist.md`.
 
 | Screen | Requirements | Verified | Open | Status |
 |---|---|---|---|---|
-| RAG / AI requirements | 12 | 12 | 0 | Done |
+| RAG / AI requirements | 16 | 16 | 0 | Done |
 | Local model fit check | 1 | 1 | 0 | Done |
 | Model routing | 8 | 8 | 0 | Done |
 | Local model lifetime | 1 | 1 | 0 | Done |
@@ -296,7 +315,7 @@ Written by the status gate after every build, verify and handoff; not by hand.
 | Built-in model JSON | 1 | 1 | 0 | Done |
 | Mail actions | 1 | 1 | 0 | Done |
 | Picture and video models (`MediaGenerator`, `PictureRequest`, `VideoRequest`, `MediaProgress`, `MediaResult`, package `TechieRag.Media`) | 15 | 11 | 4 | Partial |
-| Terminal sessions (`TerminalHost`, `TerminalSession`, `TerminalToolHandler`, `ITerminalAuthorizer`, `TerminalScope` (package `TechieRag.Terminals`)`) | 11 | 10 | 1 | Partial |
+| Terminal sessions (`TerminalHost`, `TerminalSession`, `TerminalToolHandler`, `ITerminalAuthorizer`, `TerminalScope` (package `TechieRag.Terminals`)`) | 14 | 13 | 1 | Partial |
 
 ## 6. Where the rest lives
 

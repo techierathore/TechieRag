@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout">
   <nav class="side">
     <h1>TechieRag — Architecture</h1>
-    <div class="sub">Last rendered: 2026-12-29</div>
+    <div class="sub">Last rendered: 2026-12-31</div>
     <div class="group">Contents</div>
     <ol>
         <li><a href="#stack-decisions">1. Stack decisions</a></li>
@@ -125,7 +125,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
   </nav>
   <main>
     <h1>TechieRag — Architecture</h1>
-    <div class="subtitle">Rendered 2026-12-29 &middot; source <code>TechieRag-Architecture.md</code></div>
+    <div class="subtitle">Rendered 2026-12-31 &middot; source <code>TechieRag-Architecture.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -176,7 +176,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <table>
 <thead><tr><th>Project</th><th>Kind</th><th>Purpose</th></tr></thead>
 <tbody>
-<tr><td><code>TechieRag</code></td><td>class library, NuGet package (<code>net10.0;net8.0</code>)</td><td>The core: ingestion (13 processors, 4 chunkers), 8 embedding providers, the SQLite store (PostgreSQL and Qdrant in their own packages since 1.3.0), search with reranking, 6 LLM providers, auto-RAG, structured output, the agent loop and flows, MCP, connectors, web ingestion, conversation and workspace stores, and the AI-skill targets (modules in §7). 17 packages, no vendor AI SDKs.</td></tr>
+<tr><td><code>TechieRag</code></td><td>class library, NuGet package (<code>net10.0;net8.0</code>)</td><td>The core: ingestion (13 processors, 4 chunkers), 8 embedding providers, the SQLite store (PostgreSQL and Qdrant in their own packages, new in the next release), search with reranking, 6 LLM providers, auto-RAG, structured output, the agent loop and flows, MCP, connectors, web ingestion, conversation and workspace stores, and the AI-skill targets (modules in §7). 17 packages, no vendor AI SDKs.</td></tr>
 <tr><td><code>TechieRag.Embedded</code></td><td>class library, NuGet package (<code>net10.0</code>)</td><td>Offline embeddings and reranking on ONNX Runtime: <code>UseEmbedded()</code> (bge-m3, 1024 dimensions, downloaded once), <code>UseMiniLM</code> / <code>UseBgeSmall</code> (384 dimensions), <code>UseEmbeddedReranker()</code> (bge-reranker-v2-m3), <code>ModelDownloadService</code>, the macOS native-library resolver.</td></tr>
 <tr><td><code>TechieRag.PgVector</code> <em>(BRD-226)</em></td><td>NuGet package (<code>net10.0;net8.0</code>)</td><td>The PostgreSQL stores; a module initializer registers them in the core's <code>StorePackages</code>, which loads the assembly by name.</td></tr>
 <tr><td><code>TechieRag.Qdrant</code> <em>(BRD-226)</em></td><td>NuGet package (<code>net10.0;net8.0</code>)</td><td><code>QdrantStore</code>, found likewise.</td></tr>
@@ -542,6 +542,11 @@ internal interface ILocalLlmModel : ILocalTokenizer   // CountTokens(text): spec
 <tr><td>2026-12-29</td><td>New package <code>TechieRag.Terminals</code>; desktop code stays out of the core and Agents</td><td>Owner</td><td>built (BRD-292…302)</td></tr>
 <tr><td>2026-12-29</td><td>Own pseudoterminal, not Porta.Pty 2.2.7</td><td>Porta.Pty fails inside Catalyst; ours passed there</td><td>built (BRD-293)</td></tr>
 <tr><td>2026-12-29</td><td>Terminals off by default; host approves every operation; agent never answers password or permission prompts</td><td>Owner</td><td>built (BRD-300)</td></tr>
+<tr><td>2026-12-31</td><td>Media engines count a Mac Catalyst app on Apple silicon as supported (<code>NativeRun.IsAppleSilicon</code>)</td><td><code>IsMacOS()</code> is false in a Catalyst app on the same Mac (TrStudio TR-RAG-012)</td><td>built (BRD-303)</td></tr>
+<tr><td>2026-12-31</td><td><code>HuggingFaceDownloader</code> checks a kept file list before asking the hub: <code>KnownModelFiles</code> decides for the built-in models at their pinned revisions; for any other model <code>.techierag-files.json</code>, written after a complete download with a SHA-256 of the sorted list, counts only when that checksum matches</td><td>A model in place needs no network (TrStudio TR-RAG-013); the hub stays the authority for any fetch</td><td>built (BRD-304)</td></tr>
+<tr><td>2026-12-31</td><td>Public <code>LocalModel.IsDownloaded()</code>, <code>GetPendingBytes()</code>, <code>DownloadAsync()</code> over the existing <code>LocalModelStore</code>; <code>IsDownloaded()</code> reads the final files, and all three count the LoRA adapters as loading does</td><td>An app fetches without loading (Kal TR-RAG-003)</td><td>built (BRD-305)</td></tr>
+<tr><td>2026-12-31</td><td><code>.techierag-verified</code> is written only when a file was checked</td><td>A load of a verified model writes nothing (Kal TR-RAG-005)</td><td>built (BRD-306)</td></tr>
+<tr><td>2026-12-31</td><td><code>pack-local.sh</code> at the repository root packs the nine projects in one solution build at <code>&lt;next patch&gt;-local.N</code> into <code>nupkg/local</code> (build cache <code>nupkg/local/.build</code>), runs the release workflows' assembly and native-file check, and keeps the last two versions it made (ledger <code>made-versions.txt</code>); <code>TechieRag.targets</code> skips the help pages when its package-store version folder contains <code>-local.</code></td><td>Apps use today's TechieRag on the Mac without waiting for a release; the release workflows are unchanged</td><td>built (BRD-307 to 309)</td></tr>
 </tbody>
 </table>
 <h2 id="module-responsibilities"><a id="7-module-responsibilities"></a>7. Module responsibilities<a class="anchor-link" href="#module-responsibilities">#</a></h2>

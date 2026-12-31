@@ -16,7 +16,8 @@ namespace TechieRag.Local;
 /// TechieRag model uses, so a host subscribes once.</para>
 /// <para><b>Verified once.</b> A folder whose files all passed is marked with
 /// <see cref="VerifiedMarkerFileName"/> (hash and length per file); a later start re-hashes only a
-/// file whose length or pinned hash no longer matches the mark.</para>
+/// file whose length or pinned hash no longer matches the mark, and writes the mark only then: a load of a
+/// verified folder writes nothing into it (REQ-RAG-205).</para>
 /// <para><b>Hugging Face names</b> (REQ-RAG-108) are resolved first (<see cref="PrepareAsync"/>): from the
 /// pin and manifest on disk when present, else through <see cref="HuggingFaceHub"/>; the commit is pinned
 /// at once, before the terms are shown.</para>
@@ -90,7 +91,8 @@ internal sealed class LocalModelStore
     /// <summary>
     /// Gets a model's terms with the bytes a download of the file set a runtime loads would still
     /// transfer (files on disk and <c>.part</c> remainders subtracted, as <see cref="EnsureAsync"/>
-    /// reports them); a Hugging Face model is resolved first (<see cref="PrepareAsync"/>).
+    /// reports them); a Hugging Face model is resolved first (<see cref="PrepareAsync"/>), and so is each of its LoRA
+    /// adapters, whose bytes are counted too. Nothing is downloaded.
     /// </summary>
     /// <param name="model">The model.</param>
     /// <param name="format">The runtime's format.</param>
@@ -100,7 +102,19 @@ internal sealed class LocalModelStore
     {
         await PrepareAsync(model, cancellationToken).ConfigureAwait(false);
         var variant = model.FindVariant(format);
-        return model.GetTerms() with { DownloadBytes = variant?.GetPendingBytes(model.GetDirectory(variant)) ?? 0 };
+        var bytes = variant?.GetPendingBytes(model.GetDirectory(variant)) ?? 0;
+
+        // REQ-RAG-204: each LoRA adapter is resolved too (nothing downloaded) and its bytes counted, as loading fetches it.
+        foreach (var adapter in model.Adapters)
+        {
+            await PrepareAsync(adapter.Model, cancellationToken).ConfigureAwait(false);
+            if (adapter.Model.FindVariant(LocalModelFormat.Gguf) is { } adapterVariant)
+            {
+                bytes += adapterVariant.GetPendingBytes(adapter.Model.GetDirectory(adapterVariant));
+            }
+        }
+
+        return model.GetTerms() with { DownloadBytes = bytes };
     }
 
     /// <summary>
@@ -279,6 +293,7 @@ internal sealed class LocalModelStore
     {
         var markerPath = Path.Combine(directory, VerifiedMarkerFileName);
         var marked = ReadMarker(markerPath);
+        var checkedNow = false;
         foreach (var file in variant.Files)
         {
             var path = Path.Combine(directory, file.FileName);
@@ -301,6 +316,14 @@ internal sealed class LocalModelStore
             }
 
             marked[file.FileName] = (file.Hash, length);
+            checkedNow = true;
+        }
+
+        // REQ-RAG-205 (Kal TR-RAG-005): a folder the mark already vouches for is only read; the mark is written when a
+        // file had to be checked, so loading a verified model leaves its folder unchanged.
+        if (!checkedNow)
+        {
+            return;
         }
 
         await File.WriteAllLinesAsync(

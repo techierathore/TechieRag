@@ -93,8 +93,16 @@
       <Output TaskParameter="ExitCode" PropertyName="MediaCmakeMissing" />
     </Exec>
     <Warning Text="TechieRag.Media: cmake was not found at '$(MediaCmake)' (from $(MediaCmakeSource)); name it as TechieRagCmake in .verify/tools/cmake/TechieRag.Media.local.props at the repository root, set TECHIERAG_CMAKE, or put cmake on PATH. The picture library libtechierag_sd.dylib was not built." Condition="'$(MediaCmakeMissing)' != '0' And !Exists('$(NativeOut)/sd/libtechierag_sd.dylib')" />
+    <!-- A build folder configured by a cmake that is gone or is not the one in use (a moved or swept copy) is configured
+         again by the one in use, so nobody deletes a folder by hand; its compiled objects are kept. -->
+    <WriteLinesToFile File="$(NativeOut)/cmake-command.cmake" Lines="message(&quot;${CMAKE_COMMAND}&quot;)" Overwrite="true" WriteOnlyWhenDifferent="true" Condition="'$(MediaCmakeMissing)' == '0'" />
+    <Exec Command="c=&quot;$(NativeOut)/sd-build/CMakeCache.txt&quot;; if [ -f &quot;$c&quot; ]; then old=`sed -n 's/^CMAKE_COMMAND:INTERNAL=//p' &quot;$c&quot;`; now=`&quot;$(MediaCmake)&quot; -P &quot;$(NativeOut)/cmake-command.cmake&quot; 2&gt;&amp;1`; [ &quot;$old&quot; = &quot;$now&quot; ] || echo stale; fi"
+          Condition="'$(MediaCmakeMissing)' == '0'" ConsoleToMSBuild="true" EchoOff="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="MediaSdStale" />
+    </Exec>
+    <Message Importance="high" Text="TechieRag.Media: sd-build was configured by another cmake than $(MediaCmake); configuring it again." Condition="'$(MediaSdStale)' == 'stale'" />
     <Exec Command="&quot;$(MediaCmake)&quot; -S &quot;$(MSBuildProjectDirectory)/native/sd&quot; -B &quot;$(NativeOut)/sd-build&quot; -DCMAKE_BUILD_TYPE=Release -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=&quot;$(NativeOut)/sd&quot; &gt; &quot;$(NativeOut)/sd-configure.log&quot; 2&gt;&amp;1"
-          Condition="'$(MediaCmakeMissing)' == '0' And !Exists('$(NativeOut)/sd-build/CMakeCache.txt')" />
+          Condition="'$(MediaCmakeMissing)' == '0' And (!Exists('$(NativeOut)/sd-build/CMakeCache.txt') Or '$(MediaSdStale)' == 'stale')" />
     <!-- Incremental: a changed source rebuilds, an unchanged tree costs a second or two. -->
     <Exec Command="&quot;$(MediaCmake)&quot; --build &quot;$(NativeOut)/sd-build&quot; --target techierag_sd -j 10 &gt; &quot;$(NativeOut)/sd-build.log&quot; 2&gt;&amp;1"
           Condition="'$(MediaCmakeMissing)' == '0'" />

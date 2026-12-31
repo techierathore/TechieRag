@@ -54,6 +54,29 @@ public sealed class ModelDownloadedFlagTests : IDisposable
     }
 
     /// <summary>
+    /// Re-check of 31 Dec 2026 on a model this Mac holds: bge-m3-int8 from TechieRag's own model folder, loaded while the
+    /// model root points at an empty folder (AstroLyfe's case: the app's folder empty, the model elsewhere). After one
+    /// embedding the flag says downloaded and every folder answer names the folder the model runs from. Read-only: the
+    /// model folder is only loaded. Skips where bge-m3-int8 is not on this computer.
+    /// </summary>
+    [Int8OnThisComputerFact(DisplayName = "REQ-RAG-163 LoadedInt8ModelReadsAsDownloaded")]
+    public async Task LoadedInt8ModelReadsAsDownloaded()
+    {
+        using var isolated = EmbeddedModel.IsolateLoadedFolders();
+        Assert.False(EmbeddedModel.BgeM3Int8.IsDownloaded(), "Precondition: the empty model root holds no model.");
+
+        using var provider = new EmbeddedEmbeddingProvider(Int8OnThisComputerFactAttribute.Directory);
+        var vector = await provider.EmbedAsync("Saturn in the seventh house");
+
+        Assert.Equal(1024, vector.Length);
+        Assert.Equal(EmbeddedModel.BgeM3Int8.Name, provider.ModelName);
+        Assert.True(EmbeddedModel.BgeM3Int8.IsDownloaded());
+        Assert.Equal(Int8OnThisComputerFactAttribute.Directory, EmbeddedModel.BgeM3Int8.GetLoadDirectory());
+        Assert.Equal(Int8OnThisComputerFactAttribute.Directory, provider.ModelDirectory);
+        Assert.True(provider.IsLoaded);
+    }
+
+    /// <summary>
     /// With nothing loaded and a complete copy only in the older version's folder, the folder named is that
     /// copy, the one a provider will load, not the empty model root.
     /// </summary>
@@ -148,6 +171,21 @@ public sealed class ModelDownloadedFlagTests : IDisposable
             using var stream = File.Create(Path.Combine(folder, file.FileName));
             stream.SetLength(file.ExpectedBytes);
         }
+    }
+
+    /// <summary>Runs a test only where bge-m3-int8 is in this user's TechieRag model folder, read before any test moves the model root.</summary>
+    private sealed class Int8OnThisComputerFactAttribute : FactAttribute
+    {
+        public Int8OnThisComputerFactAttribute()
+        {
+            if (!File.Exists(Path.Combine(Directory, "model.onnx")))
+            {
+                Skip = $"bge-m3-int8 is not in {Directory}.";
+            }
+        }
+
+        public static string Directory { get; } = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TechieRag", "models", "bge-m3-int8");
     }
 
     /// <summary>Runs a test only where the real bge-m3 weights are staged in the shared cache.</summary>

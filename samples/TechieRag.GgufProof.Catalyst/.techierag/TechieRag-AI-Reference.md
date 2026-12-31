@@ -467,6 +467,9 @@ public string Id { get; }  public string DisplayName { get; }  public string Lic
 public LocalChatTemplate ChatTemplate { get; }  public int ContextLength { get; }  public bool RunsOnPhones { get; }
 public LocalModelTerms GetTerms();
 public Task<LocalModelTerms> GetTermsAsync(CancellationToken cancellationToken = default);
+public bool IsDownloaded();                // every file in place at its pinned size; reads sizes only, no network, no load (REQ-RAG-204)
+public long GetPendingBytes();             // bytes a download would still fetch (.part counts its remainder); -1 for a Hugging Face model never resolved here
+public Task DownloadAsync(LocalLlmOptions? options = null, CancellationToken cancellationToken = default);   // terms, download, SHA-256 check; does not load
 
 public enum LocalChatTemplate { ChatMl, Phi3, Llama3, Gemma, ModelDefined }
 
@@ -1327,7 +1330,7 @@ var groqIds = await LlmProviderFactory.ListModelsAsync(ModelRouter.Require("groq
 
 ### Local model: will it run and fit, before the download
 
-Package `TechieRag.Local`; namespace `TechieRag.Local` (REQ-RAG-125, Sevak TR-RAG-047). Nothing here touches the network. `LocalLlmProvider.IsRuntimeAvailable` is false where there is no local runtime (an Intel Mac, a browser), where `LoadAsync` would throw `PlatformNotSupportedException`. `LocalModel.EstimateRequiredMemoryBytes(int? contextSize = null)` returns the free memory the load needs (weights + context cache + 256 MB runtime), the same figure the load checks; null when the weight size is not known yet (a Hugging Face model before `GetTermsAsync`, a missing host folder). For a Hugging Face model the context cache is counted only once its `genai_config.json` is on disk, so the figure before download is a lower bound. `AvailableMemory.Read()` returns the free memory the library measures, or null (on macOS and Mac Catalyst: the free, speculative and inactive pages). `LoadAsync` now refuses a model that cannot fit with `LocalModelMemoryException` before the terms are asked and before the first byte, and checks again after the download. `LocalLlmOptions.DownloadProgress` (`IProgress<ModelDownloadProgress>?`) receives this provider's download alone, each report a copy.
+Package `TechieRag.Local`; namespace `TechieRag.Local` (REQ-RAG-125, Sevak TR-RAG-047). Nothing here touches the network. `LocalLlmProvider.IsRuntimeAvailable` is false where there is no local runtime (an Intel Mac, a browser), where `LoadAsync` would throw `PlatformNotSupportedException`. `LocalModel.EstimateRequiredMemoryBytes(int? contextSize = null)` returns the free memory the load needs (weights + context cache + 256 MB runtime), the same figure the load checks; null when the weight size is not known yet (a Hugging Face model before `GetTermsAsync`, a missing host folder). For a Hugging Face model the context cache is counted only once its `genai_config.json` is on disk, so the figure before download is a lower bound. `AvailableMemory.Read()` returns the free memory the library measures, or null (on macOS and Mac Catalyst: the free, speculative and inactive pages). `LoadAsync` now refuses a model that cannot fit with `LocalModelMemoryException` before the terms are asked and before the first byte, and checks again after the download. `LocalLlmOptions.DownloadProgress` (`IProgress<ModelDownloadProgress>?`) receives this provider's download alone, each report a copy. To fetch a model without loading it, call `LocalModel.DownloadAsync(options)`: it takes the same `TermsAccepted` / `ConfirmTermsAsync` and `DownloadProgress`, checks each file's SHA-256, and a later `LoadAsync` finds the model ready; `IsDownloaded()` and `GetPendingBytes()` answer from the disk alone (REQ-RAG-204, Kal TR-RAG-003). Loading a model whose files are already verified writes nothing into its folder: `.techierag-verified` is written only when a file had to be checked (REQ-RAG-205, Kal TR-RAG-005).
 
 ```csharp
 using var provider = new LocalLlmProvider(new LocalLlmOptions
@@ -1781,7 +1784,7 @@ A bare model name resolves when it names one service: `gpt-image-*` and `dall-e-
 
 ## 1.3.0 Additions
 
-Seven packages ship together at one version from 1.3.0: TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Agents, TechieRag.Local, and the new TechieRag.PgVector and TechieRag.Qdrant.
+Nine packages ship together at one version: TechieRag, TechieRag.Embedded, TechieRag.Telemetry, TechieRag.Agents, TechieRag.Local, TechieRag.PgVector, TechieRag.Qdrant, TechieRag.Media and TechieRag.Terminals. TechieRag.PgVector and TechieRag.Qdrant came with 1.3.0, TechieRag.Media and TechieRag.Terminals after it.
 
 ### PostgreSQL and Qdrant are packages of their own (REQ-RAG-168)
 
