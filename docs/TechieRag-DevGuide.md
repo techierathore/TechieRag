@@ -13,6 +13,8 @@
 
 This guide maps each public service of the TechieRag library (packages `TechieRag`, `TechieRag.Embedded`, `TechieRag.Telemetry` under `src/`, tests under `tests/TechieRag.Tests`) to the code that serves it, read at file and line on 2026-09-24. The ten screenshots under `docs/screenshots/TechieRag/` were captured in July 2026 from the sample application of that time (TechieDesk, now Sevak, which moved to its own repository on 2026-09-24). No sample application can boot in this repository today, so every entry describes what the screenshot showed as static-only (unconfirmed) and links the sample screen that exercised the service. Line numbers are as of "Verified on"; when a line has moved, search for the function named in the same row.
 
+> **Using today's TechieRag in an app before it is released:** run `bash pack-local.sh` on the Mac mini and follow the steps in the README section "Local packages from the Mac mini" (REQ-FN-082 to REQ-FN-084).
+
 ## Architecture cheat-sheet
 
 ```mermaid

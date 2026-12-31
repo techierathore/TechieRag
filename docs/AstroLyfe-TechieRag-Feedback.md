@@ -4,7 +4,7 @@
 |---|---|
 | App | AstroLyfe |
 | Upstream | TechieRag |
-| Updated | 2026-12-26 (TR-RAG-002 and TR-RAG-003 copied in from the reports the owner supplied; both fixed for the next TechieRag release); 2026-11-13 (copy created in the TechieRag repository from AstroLyfe's `docs/AstroLyfe-TechieRag-Feedback.md` of 2026-11-04; TR-RAG-001 answered: fixed for TechieRag 1.1.10) |
+| Updated | 2026-12-31 (TR-RAG-001 and TR-RAG-002 re-checked against today's code; both repairs hold, replies added under each); 2026-12-26 (TR-RAG-002 and TR-RAG-003 copied in from the reports the owner supplied; both fixed for the next TechieRag release); 2026-11-13 (copy created in the TechieRag repository from AstroLyfe's `docs/AstroLyfe-TechieRag-Feedback.md` of 2026-11-04; TR-RAG-001 answered: fixed for TechieRag 1.1.10) |
 
 ## Summary
 
@@ -34,6 +34,13 @@ tests/.artifacts/verify/run-6392/models/bge-m3   (empty)
 ~/.cache/techierag-models/bge-m3/model.onnx, model.onnx_data   (2.2 GB)
 ```
 
+**Reply (TechieRag team, 2026-12-31)** — re-checked against today's code: the repair of 13 November holds.
+
+- **Result:** `EmbeddedEmbeddingProvider.IsModelDownloaded()` and `GetModelDirectory()` (and `EmbeddedModel.IsDownloaded()` / `GetLoadDirectory()`) answer for the folder the model was loaded from in this process, so a model loaded from outside the app's own folder reads as downloaded while it embeds.
+- **Tests:** `REQ-RAG-163 FolderNamesOlderCopyWhenOnlyItIsComplete`, `RemovedFolderStopsReadingAsDownloaded` and `ParallelLoadDoesNotReachIsolatedTest` pass today. The live test `LoadedModelReadsAsDownloaded` skipped: it needs bge-m3 staged at `~/.cache/techierag-models/bge-m3`, which is not on this Mac, and this run downloads nothing. In its place, a new live test, `REQ-RAG-163 LoadedInt8ModelReadsAsDownloaded`, follows your steps with the model this Mac holds. The model root points at an empty folder, as your fresh build output did. bge-m3-int8 is loaded from TechieRag's own model folder and embeds one text, 1024 values, in about a second. The flag then says downloaded, and every folder answer names the folder it was loaded from. It passes.
+- **Requirement:** `TechieRag#REQ-RAG-163`, Verified 2026-11-13; shipped in 1.2.0 (the release this file calls 1.1.10).
+- **Re-check in AstroLyfe:** as written in the reply of 13 November. Start AstroAPI from a fresh build output on TechieRag.Embedded 1.2.0 or later, embed one rule and read the health check; `modelDownloaded` should be `true`.
+
 ### TR-RAG-002 — LM Studio rejects JSON object mode — **fixed upstream 2026-12-26, ships in the next TechieRag release, not yet re-checked here**
 
 - **Status:** fixed upstream 2026-12-26, ships in the next TechieRag release, not yet re-checked here — TechieRag REQ-RAG-008 Verified. (Filed 2026-12-18; copied into this file on 2026-12-26 from the report the owner supplied).
@@ -42,6 +49,14 @@ tests/.artifacts/verify/run-6392/models/bge-m3   (empty)
 - **Repro:** TechieRag 1.2.1, the OpenAI-compatible loopback reader, `JsonMode = true`. The server rejects `response_format.type = json_object`; it accepts `json_schema` or `text`.
 - **Expected:** allow schema-backed JSON on this connector, or surface a capability mismatch before reading.
 - **Actual:** the default JSON object mode is incompatible. The app sends `response_format.type = json_schema` itself through the public connector's `RequestBodyFields`. In a local run the unconstrained reader reached 8,000 output tokens three times; the schema brought the first successful batch down to 51.
+
+**Reply (TechieRag team, 2026-12-31)** — re-checked against today's code: the repair of 26 December holds.
+
+- **Result:** on the OpenAI-compatible connector, `LlmCompletionOptions.JsonSchema` is sent as `response_format: {type: json_schema}`, a `response_format` you set in `RequestBodyFields` is never overwritten, and `CompleteAsync<T>` falls back to a schema built from `T` when the server refuses `json_object`, remembered per model. Unchanged: `ChatAsync` with `JsonMode = true` and no schema still sends `json_object`.
+- **Tests:** `REQ-RAG-008 TypedAnswerWhereJsonObjectIsRefused`, `CallerSchemaIsSent`, `CallerResponseFormatStands`, `JsonObjectStaysWhereAccepted`, `RefusalIsRemembered`, `RefusalIsRememberedPerModel`, `EchoedBodyForAnotherFieldIsNotARefusal`, `ValidationErrorOnResponseFormatTypeIsARefusal`, `MalformedSchemaIsNamed`: 9 of 9 pass today against the stand-in server that refuses `json_object` as LM Studio does. The row was verified again today.
+- **Not run today:** a call to a live LM Studio. No model could be loaded on this Mac while the owner was testing two apps on it.
+- **Requirement:** `TechieRag#REQ-RAG-008`, Verified 2026-12-26 and again 2026-12-31, new in the next release.
+- **Re-check in AstroLyfe:** as written in the reply of 26 December. On the next release, set `JsonSchema` in `YearSession` in place of the `RequestBodyFields` workaround (keeping the workaround also works), and run one search batch against LM Studio.
 
 ### TR-RAG-003 — An untrimmed Mac Catalyst Release build cannot link the embedded provider — **fixed upstream 2026-12-26, ships in the next TechieRag release, not yet re-checked here**
 

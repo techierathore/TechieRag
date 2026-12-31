@@ -31,7 +31,7 @@ Deliver the configurable .NET RAG library described in `docs/TechieRag-BRD.md` �
 | REQ-RAG-005 | Offline embedded embedding (BGE-M3 ONNX) | Done (pre-existing) | 100% | 2026-12-24 verify: not measured — no test named REQ-RAG-005 ran | [view](#d-req-rag-005) |
 | REQ-RAG-006 | LLM provider integration (6 providers) | Done (pre-existing) | 100% | 2026-12-24 verify: not measured — no test named REQ-RAG-006 ran | [view](#d-req-rag-006) |
 | REQ-RAG-007 | Auto-RAG generation (Ask / AskStream / ChatWithRag) | Done (pre-existing) | 100% | 2026-12-24 verify: not measured — no test named REQ-RAG-007 ran | [view](#d-req-rag-007) |
-| REQ-RAG-008 | Structured / typed output (CompleteAsync&lt;T&gt;) | Verified | 100% | 2026-12-26 verify: PASS — test `REQ-RAG-008 CallerSchemaIsSent` | [view](#d-req-rag-008) |
+| REQ-RAG-008 | Structured / typed output (CompleteAsync&lt;T&gt;) | Verified | 100% | 2026-12-31 verify: PASS — test `REQ-RAG-008 CallerSchemaIsSent`; [REQ-RAG-008] 2026-12-31 re-check for AstroLyfe TR-RAG-002: all nine stand-in tests pass on today's code; a live LM Studio call not made: no model may be loaded while the owner tests two apps on this Mac | [view](#d-req-rag-008) |
 | REQ-RAG-009 | Tool calling & agent loop | Done (pre-existing) | 100% | 2026-12-24 verify: not measured — no test named REQ-RAG-009 ran | [view](#d-req-rag-009) |
 | REQ-RAG-010 | Conversation memory (token-budget trimming) | Done (pre-existing) | 100% | 2026-12-24 verify: not measured — no test named REQ-RAG-010 ran | [view](#d-req-rag-010) |
 | REQ-RAG-011 | Token tracking & budgets | Done (pre-existing) | 100% | 2026-12-24 verify: not measured — no test named REQ-RAG-011 ran | [view](#d-req-rag-011) |

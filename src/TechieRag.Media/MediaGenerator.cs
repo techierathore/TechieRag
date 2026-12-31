@@ -14,7 +14,8 @@ namespace TechieRag.Media;
 /// <see cref="MediaGeneratorFactory"/> (REQ-RAG-189).</para>
 /// <para><b>One at a time.</b> Generations in one process run one after another: each engine takes the GPU and
 /// most of the memory it can.</para>
-/// <para><b>Platforms.</b> Video needs macOS on Apple Silicon (Metal). Pictures are built for macOS here; the
+/// <para><b>Platforms.</b> Video needs macOS on Apple Silicon (Metal), in a macOS app or a Mac Catalyst app
+/// (REQ-RAG-202). Pictures are built for macOS here; the
 /// sources also build elsewhere, which this version does not package.</para>
 /// </remarks>
 public sealed class MediaGenerator

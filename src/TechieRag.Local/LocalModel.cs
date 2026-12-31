@@ -294,7 +294,7 @@ public sealed class LocalModel
 
     /// <summary>
     /// Gets the licence the weights are published under, for example <c>Apache-2.0</c>; for a Hugging Face
-    /// model, the model card's licence once it has been read (<see cref="GetTermsAsync"/>).
+    /// model, the model card's licence once it has been read (<see cref="GetTermsAsync(CancellationToken)"/>).
     /// </summary>
     public string LicenceName => Resolution?.Snapshot.LicenceName ?? licenceName;
 
@@ -358,6 +358,9 @@ public sealed class LocalModel
     /// <summary>Gets the file sets, one per format (one format today); for a Hugging Face model, the resolved one.</summary>
     internal IReadOnlyList<LocalModelVariant> Variants =>
         Resolution is { } resolution ? [resolution.Variant] : variants;
+
+    /// <summary>Gets the file set this platform's engine loads, the one a download fetches; null for a folder model.</summary>
+    internal LocalModelVariant? DownloadVariant => FindVariant(Format) ?? (Variants.Count == 1 ? Variants[0] : null);
 
     /// <summary>Gets the Hugging Face name this model was created from, or null.</summary>
     internal HuggingFaceModelSource? HuggingFace { get; }
@@ -430,7 +433,7 @@ public sealed class LocalModel
 
     /// <summary>
     /// Names any ONNX Runtime GenAI model published on Hugging Face (REQ-RAG-108 / BRD-166). Nothing is
-    /// requested until the model is first used or <see cref="GetTermsAsync"/> is called.
+    /// requested until the model is first used or <see cref="GetTermsAsync(CancellationToken)"/> is called.
     /// </summary>
     /// <param name="repository">The repository id, <c>owner/name</c>, for example <c>Arm/gemma-3-1b-instruct-onnx-genai-int4-emb-int8</c>.</param>
     /// <param name="folder">The folder inside the repository that holds <c>genai_config.json</c>; null for its root.</param>
@@ -585,7 +588,7 @@ public sealed class LocalModel
     /// </summary>
     /// <returns>
     /// The model's id, name, licence and terms URL. For a Hugging Face model not yet resolved, the licence
-    /// is not known yet: use <see cref="GetTermsAsync"/>.
+    /// is not known yet: use <see cref="GetTermsAsync(CancellationToken)"/>.
     /// </returns>
     public LocalModelTerms GetTerms() =>
         new(Id, DisplayName, LicenceName, TermsUrl) { DownloadBytes = Resolution?.Snapshot.DownloadBytes ?? 0 };
@@ -600,7 +603,165 @@ public sealed class LocalModel
     /// <exception cref="InvalidOperationException">A Hugging Face model is gated, private, missing, or not in ONNX Runtime GenAI's format.</exception>
     /// <exception cref="HttpRequestException">Hugging Face could not be reached.</exception>
     public Task<LocalModelTerms> GetTermsAsync(CancellationToken cancellationToken = default) =>
-        LocalModelStore.Shared.GetTermsAsync(this, Format, cancellationToken);
+        GetTermsAsync(LocalModelStore.Shared, cancellationToken);
+
+    /// <summary>Gets the terms through the given store (the shared one in an app; a stand-in hub in tests).</summary>
+    /// <param name="store">The store.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The terms.</returns>
+    internal Task<LocalModelTerms> GetTermsAsync(LocalModelStore store, CancellationToken cancellationToken) =>
+        store.GetTermsAsync(this, Format, cancellationToken);
+
+    /// <summary>
+    /// Gets whether every file this model loads is in its folder at its pinned size (REQ-RAG-204, Kal TR-RAG-003), as
+    /// <c>EmbeddedModel.IsDownloaded()</c> answers for an embedding model. Reads file sizes only: nothing is requested,
+    /// nothing is loaded and nothing is written; the SHA-256 check runs when the model is downloaded or loaded.
+    /// </summary>
+    /// <returns>
+    /// <see langword="true"/> when every final file is in place at its size, each LoRA adapter's included; a <c>.part</c>
+    /// file, even at full length, does not count. A model named on Hugging Face reads as downloaded once it was resolved
+    /// on this computer (its pin and file list on disk) and its files are in place; a folder model
+    /// (<see cref="FromFolder(string, LocalChatTemplate, int, long)"/>) when its folder holds, as final files, the
+    /// <c>genai_config.json</c> loading reads and every file that configuration names.
+    /// </returns>
+    public bool IsDownloaded()
+    {
+        if (Folder is not null && Variants.Count == 0)
+        {
+            return IsFolderComplete(Folder);
+        }
+
+        var variant = PendingVariant(adapter: false);
+        return variant is not null
+            && variant.IsOnDisk(GetDirectory(variant))
+            && Adapters.All(a => a.Model.PendingVariant(adapter: true) is { } adapterVariant
+                && adapterVariant.IsOnDisk(a.Model.GetDirectory(adapterVariant)));
+    }
+
+    /// <summary>
+    /// Gets the bytes a download of this model would still transfer (REQ-RAG-204): a file in place at its pinned size
+    /// costs nothing and an interrupted download's <c>.part</c> file only its remainder, each LoRA adapter's files
+    /// included, the figure
+    /// <see cref="DownloadAsync(LocalLlmOptions, CancellationToken)"/> and <see cref="LocalLlmProvider.LoadAsync"/> report
+    /// before their first byte.
+    /// </summary>
+    /// <returns>
+    /// The bytes still to fetch; 0 when the model is downloaded. A model named on Hugging Face that was never resolved on
+    /// this computer, or with a LoRA adapter never resolved here, answers with -1, because its file list is not known
+    /// without asking Hugging Face: <see cref="GetTermsAsync(CancellationToken)"/> resolves the model and its adapters and
+    /// gives the figure, and this call answers from then on. A folder model has nothing to fetch: 0 when it is complete,
+    /// else -1.
+    /// </returns>
+    public long GetPendingBytes()
+    {
+        if (Folder is not null && Variants.Count == 0)
+        {
+            return IsFolderComplete(Folder) ? 0 : -1;
+        }
+
+        var variant = PendingVariant(adapter: false);
+        if (variant is null)
+        {
+            return -1;
+        }
+
+        var pending = variant.GetPendingBytes(GetDirectory(variant));
+        foreach (var adapter in Adapters)
+        {
+            if (adapter.Model.PendingVariant(adapter: true) is not { } adapterVariant)
+            {
+                return -1;
+            }
+
+            pending += adapterVariant.GetPendingBytes(adapter.Model.GetDirectory(adapterVariant));
+        }
+
+        return pending;
+    }
+
+    /// <summary>
+    /// Whether a placed folder holds what loading reads, as final files: <c>genai_config.json</c> and every file it names
+    /// (a <c>.part</c> file never counts); a configuration that names no file is not complete. Reads the configuration and
+    /// file sizes only.
+    /// </summary>
+    private static bool IsFolderComplete(string folder)
+    {
+        try
+        {
+            return File.Exists(Path.Combine(folder, GenAiConfigInfo.FileName))
+                && GenAiConfigInfo.Read(folder).FileNames is { Count: > 0 } names
+                && names.All(name => File.Exists(Path.Combine(folder, name)));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The file set the download and the disk checks use: the model's own (a GGUF file for an adapter, as loading takes
+    /// it), or <see langword="null"/> when a Hugging Face model was never resolved on this computer.
+    /// </summary>
+    private LocalModelVariant? PendingVariant(bool adapter)
+    {
+        if (HuggingFace is not null && Resolution is null && !HuggingFaceResolution.TryRestore(this))
+        {
+            return null;
+        }
+
+        return adapter ? FindVariant(LocalModelFormat.Gguf) : DownloadVariant;
+    }
+
+    /// <summary>
+    /// Downloads and verifies this model's files without loading it into memory (REQ-RAG-204, Kal TR-RAG-003): the terms
+    /// first, then the resumable download every TechieRag model uses, then the SHA-256 check of each file; then each LoRA
+    /// adapter the same way, with its own terms, as loading does. A model whose
+    /// files are in place and verified is not fetched again. A later <see cref="LocalLlmProvider.LoadAsync"/> finds it ready.
+    /// </summary>
+    /// <param name="options">
+    /// The terms and progress settings, as for the provider: <see cref="LocalLlmOptions.TermsAccepted"/> or
+    /// <see cref="LocalLlmOptions.ConfirmTermsAsync"/>, and <see cref="LocalLlmOptions.DownloadProgress"/>. Its
+    /// <see cref="LocalLlmOptions.Model"/> is ignored. <see langword="null"/> downloads only when nothing needs accepting.
+    /// </param>
+    /// <param name="cancellationToken">Cancels; a partial file is kept and resumed next time.</param>
+    /// <returns>A task that completes when every file is in place and verified.</returns>
+    /// <exception cref="LocalModelTermsNotAcceptedException">A download is needed and the terms were not accepted; nothing was requested.</exception>
+    /// <exception cref="LocalModelIntegrityException">A file failed its hash check; it was deleted.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// This is a folder model, which has nothing to download; or the files have no default address and
+    /// <c>TECHIERAG_MODEL_BASE_URL</c> is not set.
+    /// </exception>
+    /// <exception cref="HttpRequestException">Hugging Face or the download address could not be reached.</exception>
+    public Task DownloadAsync(LocalLlmOptions? options = null, CancellationToken cancellationToken = default) =>
+        DownloadAsync(LocalModelStore.Shared, options, cancellationToken);
+
+    /// <summary>Downloads and verifies through the given store (the shared one in an app; a stand-in hub in tests).</summary>
+    /// <param name="store">The store.</param>
+    /// <param name="options">The terms and progress settings.</param>
+    /// <param name="cancellationToken">Cancels.</param>
+    /// <returns>A task that completes when every file is in place and verified.</returns>
+    internal async Task DownloadAsync(LocalModelStore store, LocalLlmOptions? options, CancellationToken cancellationToken)
+    {
+        await store.PrepareAsync(this, cancellationToken).ConfigureAwait(false);
+        var variant = DownloadVariant ?? throw new InvalidOperationException(
+            $"The local model '{Id}' is a folder the host placed ({Folder}); there is nothing to download.");
+
+        // TECHIERAG_MODEL_BASE_URL is for the built-in catalogue; a Hugging Face name is its own source (as the provider does).
+        var mirror = HuggingFace is null ? LocalModelStore.Mirror : null;
+        var settings = options ?? new LocalLlmOptions();
+        await store.EnsureAsync(this, variant, GetDirectory(variant), settings, mirror, cancellationToken).ConfigureAwait(false);
+
+        // REQ-RAG-193 / BRD-283, as LocalLlmProvider.LoadAsync: each LoRA adapter has its own terms, download and SHA-256 check.
+        foreach (var adapter in Adapters)
+        {
+            await store.PrepareAsync(adapter.Model, cancellationToken).ConfigureAwait(false);
+            var adapterVariant = adapter.Model.FindVariant(LocalModelFormat.Gguf)
+                ?? throw new InvalidOperationException($"The LoRA adapter '{adapter.Model.Id}' is not a GGUF file.");
+            await store.EnsureAsync(adapter.Model, adapterVariant, adapter.Model.GetDirectory(adapterVariant), settings, null, cancellationToken, isAdapter: true)
+                .ConfigureAwait(false);
+        }
+    }
 
     /// <inheritdoc/>
     public override string ToString() => $"{DisplayName} ({Id}, {LicenceName})";

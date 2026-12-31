@@ -1,16 +1,16 @@
 ---
 project: TechieRag
-last_updated: 2026-12-30
-current_phase: Phase 3 of 3 (Consumer feedback from Sevak) · Build — 4 not built, 64 of 70 verified, 1 not applicable
+last_updated: 2026-12-31
+current_phase: Phase 3 of 3 (Consumer feedback from Sevak) · Build — 4 not built, 71 of 77 verified, 1 not applicable
 last_verified_build: PASS
-last_verified_date: 2026-12-30
+last_verified_date: 2026-12-31
 ---
 
 # TechieRag — Status
 
 ## Where I am
 
-Phase 3 of 3 (Consumer feedback from Sevak). The Live PostgreSQL check of pull request 28 no longer depends on which test starts first, and it names a failed test. A pull request's run is started again when GitHub gave it no Mac, once the change is on main. REQ-RAG-044, 152 and REQ-FN-072 are Verified again, the first two on a real PostgreSQL 18.6. GitHub has not run these changes: the owner commits and pushes branch dev first.
+Phase 3 of 3 (Consumer feedback from Sevak). An app can now use today's TechieRag without waiting for GitHub: `bash pack-local.sh` on the Mac mini makes all nine packages at `<next patch>-local.N` into `nupkg/local`, native files included. One run at a time, under a lock. The real packages, 1.3.1-local.1, are in `nupkg/local`. REQ-FN-082 to 084 are Verified; the outside test-app run for 084 was done and reported by the other session. Page: `tests/.artifacts/owner-findings-20261231-local-packages/index.html`. Nothing is committed.
 
 ## Next command to run
 
@@ -44,20 +44,18 @@ Why: 4 rows are not built yet: REQ-RAG-180, REQ-RAG-183, REQ-RAG-191, REQ-FN-075
 
 ## Known blockers
 
-- Pull request 28 waits for the owner's push and a green run.
-- `livetests.settings.json` was emptied by mistake on 30 December: put its keys back.
-- Two apps in one database can lose pgvector: Decision 14.
-- The GGUF library needs macOS 27.3 (the build machine's) or newer; not repaired.
-- REQ-RAG-180, 183 and 191: held back by the owner.
+- Not run, needs a window or a model: a shot inside a Catalyst app (REQ-RAG-202); live LM Studio; bge-m3 (absent, int8 stood in).
+- `livetests.settings.json` was emptied on 30 December: put its keys back.
+- Pgvector shared by two apps: Decision 14.
+- GGUF library needs macOS 27.3 or newer.
+- REQ-RAG-180, 183, 191: held back by the owner.
 - REQ-FN-075 needs the Windows laptop.
-- Phase 2: REQ-RAG-058 stays Implemented: its ONNX test skips; the owner decides.
-- Phase 2: REQ-RAG-196 to 200 are not run; only osx-arm64 and maccatalyst-arm64 libraries exist.
+- Phase 2: REQ-RAG-058 stays Implemented, the owner decides; REQ-RAG-196 to 200 not run.
 - REQ-RAG-190: regraded next repair.
-- The probe's preferences file: Decision 12.
-- Offline test launches have no model: Decision 13.
-- `.gitignore` lines 85–87 and `TechieRag.Media.local.props` are the owner's to remove.
-- Intermittent, cause not found: REQ-RAG-071; `DeletesWorkspaceAndMemberships`.
-- Version above tag v1.2.3: Decision 11.
+- Probe preferences file: Decision 12. Offline test launches: Decision 13.
+- `.gitignore` lines 85–87 and `TechieRag.Media.local.props`: the owner's to remove.
+- Intermittent: REQ-RAG-071; `DeletesWorkspaceAndMemberships`.
+- Version above v1.2.3 and "1.3.0" in earlier text: Decision 11.
 - REQ-RAG-155 waits on OpenAI and Gemini keys.
 
 ## Verification log
@@ -66,11 +64,11 @@ Last five passes; older passes live in `docs/metrics/gates.jsonl`.
 
 | Date | Phase | Result | Status table |
 |---|---|---|---|
-| 2026-12-29 | owner-findings sixth repair | 64/70 Verified, 1 N/A; 2 of 2 reopened rows Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
-| 2026-12-29 | owner-findings seventh repair | 64/70 Verified, 1 N/A; 1 of 1 reopened row Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
-| 2026-12-30 | owner-findings, pull request 28 | 64/70 Verified, 1 N/A; 4 of 4 reopened rows Verified, 3 of them in phase 2 | docs/TechieRag-P3-Checklist.md#requirements-status |
-| 2026-12-30 | owner-findings, second run | 64/70 Verified, 1 N/A; 3 of 3 reopened rows Verified, 1 of them in phase 2 | docs/TechieRag-P3-Checklist.md#requirements-status |
 | 2026-12-30 | owner-findings, three corrections | 64/70 Verified, 1 N/A; 3 of 3 rechecked rows Verified, 1 of them in phase 2 | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-31 | owner-findings | 68/74 Verified, 1 N/A | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-31 | owner-findings, check's corrections | 68/74 Verified, 1 N/A; 3 of 3 rechecked rows Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-31 | owner-findings, last three points | 68/74 Verified, 1 N/A; 1 of 1 rechecked row Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
+| 2026-12-31 | owner-findings, local packages and lock | 71/77 Verified, 1 N/A; 3 of 3 new rows Verified | docs/TechieRag-P3-Checklist.md#requirements-status |
 
 ## Library feedback summary
 
@@ -80,7 +78,7 @@ Last five passes; older passes live in `docs/metrics/gates.jsonl`.
 
 ## Standards compliance
 
-- Last check 2026-12-30: 0 findings, see the checklist Remarks.
+- Last check 2026-12-31: 0 findings, see the checklist Remarks.
 
 ## Deferred / future
 

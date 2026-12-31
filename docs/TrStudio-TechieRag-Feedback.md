@@ -4,11 +4,11 @@
 |---|---|
 | App | TrStudio |
 | Upstream | TechieRag |
-| Updated | 2026-12-26 (TR-RAG-007 to TR-RAG-011 copied in from the reports the owner supplied: one fault of TR-RAG-007 fixed for the next TechieRag release; the rest is new capability, put to the owner as Decisions 5 to 9 on TechieRag's decision page); 2026-11-19 (copy created in the TechieRag repository from TrStudio's `docs/TrStudio-TechieRag-Feedback.md` of 2026-11-15; TR-RAG-002 to TR-RAG-006 answered under each entry: fixed for the next TechieRag release); 2026-12-24: the section "What TrStudio must call for pictures and talking video" added by TechieRag (BRD-235 to BRD-240); 2026-12-24 10:05: that section now takes `TechieRag.Media` as a package and lists the steps from 1.1.5 (BRD-241) |
+| Updated | 2026-12-31 (TR-RAG-012 and TR-RAG-013 copied in from TrStudio's file and fixed for the next TechieRag release; TR-RAG-011 re-checked against today's code, reply added); 2026-12-26 (TR-RAG-007 to TR-RAG-011 copied in from the reports the owner supplied: one fault of TR-RAG-007 fixed for the next TechieRag release; the rest is new capability, put to the owner as Decisions 5 to 9 on TechieRag's decision page); 2026-11-19 (copy created in the TechieRag repository from TrStudio's `docs/TrStudio-TechieRag-Feedback.md` of 2026-11-15; TR-RAG-002 to TR-RAG-006 answered under each entry: fixed for the next TechieRag release); 2026-12-24: the section "What TrStudio must call for pictures and talking video" added by TechieRag (BRD-235 to BRD-240); 2026-12-24 10:05: that section now takes `TechieRag.Media` as a package and lists the steps from 1.1.5 (BRD-241) |
 
 ## Summary
 
-11 entries: 0 blocking. TR-RAG-007 to TR-RAG-011 (filed by 2026-12-26) are open: one fault in TR-RAG-007 (an unpriced call read as $0) was fixed upstream on 2026-12-26; its balance controls and TR-RAG-008 to TR-RAG-011 are new capability waiting on TechieRag's owner (Decisions 5 to 9). TR-RAG-001 fixed upstream in 1.1.7; TR-RAG-002 to TR-RAG-006 fixed upstream on 2026-11-19 for the next TechieRag release, not yet re-checked here. With that release TrStudio adds the `TechieRag.PgVector` package (TR-RAG-006).
+13 entries: 0 blocking. TR-RAG-012 (the talking shot refused in a Mac Catalyst app) and TR-RAG-013 (every picture and shot asked Hugging Face for the file list) were fixed upstream on 2026-12-31 for the next TechieRag release; TR-RAG-011 was re-checked the same day and holds (`GetModelStatusAsync`, REQ-RAG-201), Decision 9 still open. TR-RAG-007 to TR-RAG-011 (filed by 2026-12-26) are open: one fault in TR-RAG-007 (an unpriced call read as $0) was fixed upstream on 2026-12-26; its balance controls and TR-RAG-008 to TR-RAG-011 are new capability waiting on TechieRag's owner (Decisions 5 to 9). TR-RAG-001 fixed upstream in 1.1.7; TR-RAG-002 to TR-RAG-006 fixed upstream on 2026-11-19 for the next TechieRag release, not yet re-checked here. With that release TrStudio adds the `TechieRag.PgVector` package (TR-RAG-006).
 
 Nothing is blocked. On 15 Nov 2026 TrStudio moved from 1.0.5 to TechieRag 1.1.5, the newest on nuget.org (the only source this Mac's settings list); 1.1.5 already carries TR-RAG-001's fix, `ChatMessage.UserWithImages`, though Prompt studio still posts pictures directly. TR-RAG-005 and TR-RAG-006 were checked again on 1.1.5: both are still there and are rewritten against it, each with the smallest program that shows it. TR-RAG-002 to TR-RAG-004 were not part of this check and keep their July text.
 
@@ -72,7 +72,7 @@ MediaResult picture = await media.GeneratePictureAsync(new PictureRequest
 MediaResult clip = await media.GenerateVideoAsync(new VideoRequest
 {
     Prompt = sceneDirection,                       // scene, action, camera, and the line in quotes
-    Pictures = [papaPicture, rivanPicture],        // Picture 1, Picture 2 in the direction
+    Pictures = [parentPicture, childPicture],        // Picture 1, Picture 2 in the direction
     Voices = [papaVoiceSample],                    // 2 to 15 s each, at most 3
     Seconds = 4.5,                                 // rounded up to 24 fps on H3's frame grid
     OutputPath = Path.Combine(projectFolder, "clips", "s1.mp4"),
@@ -200,12 +200,14 @@ Rewritten 2026-11-15 against 1.1.5: unchanged.
 
 ### TR-RAG-008 — A picture cannot be made from kept pictures, only from a line of text — **open, new capability, with the owner**
 
-- **Status:** open — new capability, put to the owner on TechieRag's decision page; nothing built. (Copied into this file on 2026-12-26 from the report the owner supplied).
+- **Status:** open — new capability, put to the owner on TechieRag's decision page; nothing built. (Copied into this file on 2026-12-26 from the report the owner supplied). Since 2026-12-29 the status call is built (REQ-RAG-201, Verified); re-checked 2026-12-31.
 - **Severity:** major
-- **Blocks:** no
+- **Blocks:** no — the rows that need it say so and keep today's way of drawing a scene's first picture; the work carried on
 - **Repro:** `new PictureRequest { Prompt = "...", OutputPath = "a.png" }` has no property for a reference picture; `GeneratePictureAsync` passes only the prompt, size, steps, guidance and seed to stable-diffusion.cpp.
 - **Expected:** a picture request can take one or more pictures that the new picture follows, so the same face and clothes come back in every scene.
 - **Actual:** only text in; each picture is a new face.
+- **Encountered in:** BRD-365 (Characters) and BRD-369 (a scene's first picture on Cartoon reels and Episodes), amend-docs of 25 Dec 2026
+- **Workaround:** scene first pictures stay drawn from the sheets by FLUX.2 klein in ComfyUI, as BRD-340 and BRD-352 say
 - **Suggested fix:** `PictureRequest.Pictures` (paths, in order) with a strength value, carried to the engine's image-to-image or reference-image input, and a picture model that supports it.
 
 > **Reply from TechieRag, 2026-12-26 — new capability, put to the owner; nothing built tonight.** Your reading of the code is right. The picture bridge hands the engine one model file and the prompt, size, steps, guidance and seed, nothing else (`native/sd/techierag_sd.cpp`). The stable-diffusion.cpp source TechieRag carries already takes a starting picture with a strength (`init_image`, `strength`) and reference pictures (`ref_images`); neither is passed through. SD-Turbo is a text-to-picture model, so a model that follows reference pictures also needs choosing. No requirement asks for reference pictures today. This is Decision 5 on TechieRag's decision page, with its own choices, apart from Decisions 2 (editing) and 3 (a second video model).
@@ -214,10 +216,12 @@ Rewritten 2026-11-15 against 1.1.5: unchanged.
 
 - **Status:** open — new capability, put to the owner on TechieRag's decision page; nothing built. (Copied into this file on 2026-12-26 from the report the owner supplied).
 - **Severity:** minor
-- **Blocks:** no
+- **Blocks:** no — Image studio's TechieRag choice offers SD-Turbo only; the work carried on
 - **Repro:** `MediaModel` lists `SdTurbo` and `MiniMaxH3Talking`; `GeneratePictureAsync` loads `Folders[0]` as one model file, so a model whose text encoder and picture decoder are separate files (klein4b-distilled, qwen_3_4b, flux2-vae) cannot be run.
 - **Expected:** the picture models the app already uses on this Mac can be named, each with its separate files.
 - **Actual:** SD-Turbo only, best at 512 x 512.
+- **Encountered in:** BRD-364 (Image studio), amend-docs of 25 Dec 2026
+- **Workaround:** none needed; the row states the one model
 - **Suggested fix:** a `MediaModel` for FLUX.2 klein whose request passes the encoder and decoder files to the engine.
 
 > **Reply from TechieRag, 2026-12-26 — new capability, put to the owner; nothing built tonight.** Right: the bridge sets only the engine's single `model_path`. The carried engine has separate inputs for the parts (`diffusion_model_path`, `llm_path`, `vae_path`) and FLUX.2 klein code of its own, so a model in three files is a change on TechieRag's side, not the engine's. It is not built, proven or measured on this Mac, and no local manifest gives the files' sizes, so none is quoted here. This is Decision 6 on TechieRag's decision page.
@@ -226,22 +230,26 @@ Rewritten 2026-11-15 against 1.1.5: unchanged.
 
 - **Status:** open — new capability, put to the owner on TechieRag's decision page; nothing built. (Copied into this file on 2026-12-26 from the report the owner supplied).
 - **Severity:** major
-- **Blocks:** no
+- **Blocks:** no — silent shots stay on today's way (LTXV in ComfyUI, BRD-349); the work carried on
 - **Repro:** `MediaModel.MiniMaxH3Talking` fetches the Ref2VA form only ("the FL2VA transformer is not fetched"); `VideoRequest.Pictures` are references, not the first and last frame.
 - **Expected:** a video request can give the exact first picture and last picture of a shot and get the movement between them, with no speech.
 - **Actual:** only the talking form; the engine always writes a clip with sound.
+- **Encountered in:** BRD-366 (Video studio) and BRD-369 (Cartoon reels and Episodes silent shots), amend-docs of 25 Dec 2026
+- **Workaround:** none in TechieRag; the rows say silent shots are not made through it yet
 - **Suggested fix:** a `MediaModel` for H3's FL2VA form and `VideoRequest.FirstPicture` / `LastPicture`, with a way to ask for no sound.
 
 > **Reply from TechieRag, 2026-12-26 — new capability, put to the owner; nothing built tonight.** Right. The installed talking model shares its tokenizer, text encoder and the video and sound decoders with the FL2VA form (they sit in the `FL2VA` folder on this Mac), but the FL2VA transformer itself was never fetched. Running FL2VA therefore needs a download, and no local manifest gives that transformer's size, so none is quoted here; the size would be listed for the owner's yes before anything is fetched. This is Decision 7 on TechieRag's decision page, kept apart from Decision 3 (a different video model).
 
-### TR-RAG-011 — Nothing says whether a model's files are all in place, or how big they are, without downloading — **open, new capability, with the owner**
+### TR-RAG-011 — Nothing says whether a model's files are all in place, or how big they are, without downloading — **status call built upstream 2026-12-29 (REQ-RAG-201), new in the next release, not yet re-checked here; the small-file check waits on the owner (Decision 9)**
 
 - **Status:** open — new capability, put to the owner on TechieRag's decision page; nothing built. (Copied into this file on 2026-12-26 from the report the owner supplied).
 - **Severity:** minor
-- **Blocks:** no
+- **Blocks:** no — the Model Library row shows only the download's own progress; the work carried on
 - **Repro:** the only public calls are `GetModelDirectory` (a folder name) and `EnsureModelAsync` (downloads whatever is missing); `HuggingFaceDownloader.ListAsync`, which knows each file's size, is internal.
 - **Expected:** a call that returns, without downloading, each file of a model with its size and whether it is already in place and checked.
 - **Actual:** a screen cannot say "installed" or "144 GB to download" before a button that starts the download.
+- **Encountered in:** BRD-363 (Model Library), amend-docs of 25 Dec 2026
+- **Workaround:** the row shows progress only after Get is pressed
 - **Suggested fix:** `MediaGenerator.GetModelStatusAsync(MediaModel)` returning each file's path, size and in-place flag.
 
 > **Reply from TechieRag, 2026-12-26 — the status call is new and put to the owner; one finding on the existing download check is put to the owner too.** A public call that lists a model's files with their sizes and in-place flags without downloading is new capability; no requirement asks for it, so it is not built. It is Decision 9 on TechieRag's decision page. Note that the sizes come from Hugging Face's file list, so the call would need the network even though it downloads nothing.
@@ -249,3 +257,50 @@ Rewritten 2026-11-15 against 1.1.5: unchanged.
 > While checking, one gap was found against the existing download requirement (REQ-RAG-181, "each file checked by size and SHA-256"): Hugging Face gives a SHA-256 only for its large files, so the small ones (a `config.json`, for example) are checked by size alone (`HuggingFaceDownloader.cs`, the listing and the check), and a file already in place is checked by size, not hashed again. The requirement cannot be met as written for the small files, so this is put to the owner in Decision 9 rather than changed tonight.
 >
 > What works today: `EnsureModelAsync` reports the total of the files still to fetch through `IProgress<MediaProgress>` before the first byte, and a second call downloads nothing when every file is in place.
+
+**Reply (TechieRag team, 2026-12-31)** — re-checked against today's code: the status call holds; Decision 9 stays open for the owner.
+
+- **Result:** `MediaGenerator.GetModelStatusAsync(MediaModel)` (`TechieRag#REQ-RAG-201`, Verified 2026-12-29, verified again today) returns, without downloading, each required file's path, size, state (present at its size, partly downloaded, missing), the bytes it still needs and the total a download would fetch. Present means present at the listed size; it is not a hash check. It still asks Hugging Face for the file list, metadata only.
+- **Tests:** `REQ-RAG-201 CompletePartialAndMissingFilesReported`, `OverlongPartCountsWholeFile`, `PresenceIsNotVerifiedIntegrity`, `SharedContentCountedAsDownloadFetches`, `EmptyListingNeverComplete`, `EmptyFolderNeedsEachContentOnce`: 6 of 6 pass today. The same comparison was also made by hand on this Mac against Hugging Face's list of today: SD-Turbo 1 of 1 file in place, MiniMax H3 147 of 147, 0 bytes to fetch.
+- **Requirement:** `TechieRag#REQ-RAG-201` (BRD-291), new in the next release.
+- **Not decided here:** Decision 9 (how small files are checked, and whether the call may answer without the network) stays with the owner.
+- **Re-check in TrStudio:** on the next release, call `GetModelStatusAsync(MediaModel.SdTurbo)` from the Model Library row before any download; it should say every file present and 0 bytes to fetch, and a removed file should show as missing with its size.
+
+### TR-RAG-012 — The talking shot refuses to run in a Mac Catalyst app — **fixed upstream 2026-12-31, new in the next release, not yet re-checked here**
+
+- **Status:** fixed upstream 2026-12-31, new in the next release, not yet re-checked here — TechieRag REQ-RAG-202 Verified. (Copied into this file on 2026-12-31 from TrStudio's own file.)
+- **Severity:** major
+- **Blocks:** no — TrStudio calls the shot engine's own entry point `trh3_generate` directly (TechieRagNative); the work carried on
+- **Repro:** in TrStudio's Mac app (Mac Catalyst, .NET 10) `MediaGenerator.GenerateVideoAsync` with `MediaModel.MiniMaxH3Talking`
+- **Expected:** the talking shot runs on any Apple-silicon Mac app, as `GeneratePictureAsync` does
+- **Actual:** it refuses at once because it checks `OperatingSystem.IsMacOS()`, which is false inside a Mac Catalyst app although the same Mac and the same `libtechierag_h3.dylib` are used
+- **Encountered in:** REQ-RAG-011 and REQ-RAG-013 (Video studio and Cartoon reels talking shots), owner-findings of 29 Dec 2026
+- **Workaround:** TrStudio loads `libtechierag_h3.dylib` from the app bundle and calls `trh3_generate` with the same settings; the result is the same MP4
+- **Suggested fix:** check `OperatingSystem.IsMacOS() || OperatingSystem.IsMacCatalyst()` in `GenerateVideoAsync` (and wherever the Mac check is repeated)
+
+**Reply (TechieRag team, 2026-12-31)** — fixed, new in the next release.
+
+- **Result:** your reading was right. Both engines asked one platform question, `NativeRun.IsAppleSilicon()`, and it asked only `OperatingSystem.IsMacOS()`. By the code, the picture call went through the same check, so a picture from a Catalyst app would have been refused too. It now counts a Mac Catalyst app on Apple silicon as well (`src/TechieRag.Media/Engines/NativeRun.cs`); an Intel Mac, in either kind of app, and other systems are still refused before any download. The platform text in each generator's description and refusal now says "in a macOS app or a Mac Catalyst app".
+- **Tests:** `REQ-RAG-202 MacCatalystOnAppleSiliconRuns` (a Catalyst reading on Arm64 passes) and `REQ-RAG-202 PlatformTextNamesMacCatalyst` failed before the change and pass after it; `REQ-RAG-202 OtherPlatformsAnswerAsBefore` keeps the macOS, Intel and other answers. Whole Media suite 64 of 64 (live model runs left out).
+- **Requirement:** `TechieRag#REQ-RAG-202` (BRD-303), Verified 2026-12-31. Miss record MISS-TechieRag-20261231-01.
+- **Not proven here:** a run inside a Catalyst app. Every Catalyst app opens a window, and this run could not open one while the owner was testing on the Mac, so that check is still to do.
+- **Re-check in TrStudio:** on the next release, call `MediaGenerator.GenerateVideoAsync` with `MediaModel.MiniMaxH3Talking` from the Mac app in place of `TechieRagNative`. Keep the project line that puts `libtechierag_h3.dylib`, `libtechierag_sd.dylib` and `h3_shaders.metal` in `Contents/MonoBundle`, because the engine still looks there (`AppContext.BaseDirectory`). The MP4 should be the same as the one `trh3_generate` made.
+
+### TR-RAG-013 — Every picture and shot asks Hugging Face for the model's file list, even when every file is on the Mac — **fixed upstream 2026-12-31, new in the next release, not yet re-checked here**
+
+- **Status:** fixed upstream 2026-12-31, new in the next release, not yet re-checked here — TechieRag REQ-RAG-203 Verified. (Copied into this file on 2026-12-31 from TrStudio's own file.)
+- **Severity:** major
+- **Blocks:** no — with the network on, the ask is answered and the picture or shot is made on the Mac; the work carried on
+- **Repro:** in TrStudio with SD-Turbo already in `~/Library/Application Support/TechieRag/models`, call `MediaGenerator.GeneratePictureAsync` (or `EnsureModelAsync(MediaModel.MiniMaxH3Talking)` before a talking shot) and watch the program's web requests: test `REQ-NFR-037 a picture with its model on this Mac sends out only TechieRag's ask for the model's file list on huggingface.co, nothing of the picture` (30 Dec 2026)
+- **Expected:** a model whose files are all in place is used as it is, with nothing sent out; the hub is asked only when a file is missing or when the app asks for a fetch
+- **Actual:** `StableDiffusionPictureGenerator` and `H3VideoGenerator` call `HuggingFaceDownloader.DownloadAsync` before every run, and it always lists `api/models/{repository}/tree/{revision}` on huggingface.co first, with the saved key when there is one. With no network the picture or shot fails with "The model could not be fetched from Hugging Face", although every file is on the Mac
+- **Encountered in:** REQ-NFR-037 (BRD-372) and REQ-RAG-010 to REQ-RAG-014, owner-findings of 30 Dec 2026 (Codex review, finding 9)
+- **Workaround:** none needed while the network is on; TrStudio's test records that this one ask, on huggingface.co, is all that goes out, and nothing of the picture
+- **Suggested fix:** in `DownloadAsync`, check the files already on disk against a kept file list (or the sizes TR-RAG-011 asks for) and return without asking the hub when all are complete; ask only on a fetch or a missing file
+
+**Reply (TechieRag team, 2026-12-31)** — fixed as you suggested, new in the next release.
+
+- **Result:** before asking the hub, `HuggingFaceDownloader.DownloadAsync` now checks the model folder against a kept file list. For SD-Turbo and MiniMax H3 at their pinned revisions, the list the library carries decides (`src/TechieRag.Media/KnownModelFiles.cs`, path and size of all 1 and 147 files, taken from Hugging Face's list on 31 Dec); a file in the folder cannot change it. For any other model it is the list written beside the files after a complete download (`.techierag-files.json`), trusted only when the checksum stored with it matches the complete sorted list of paths and sizes, so a shortened or edited list asks the hub (amended the same day). When every file is there at its size, nothing is requested, the key included, so a model downloaded by any earlier version works with no network. A file that is missing or of another size, or a model asked at another revision, still goes to the hub's own list, which stays the authority for what is fetched and its SHA-256. Every call that downloads goes through this one check: `EnsureModelAsync`, `GeneratePictureAsync`, `GenerateVideoAsync` and the factory's generators. `GetModelStatusAsync` (TR-RAG-011) is unchanged and still lists from the hub, because Decision 9 is open.
+- **Tests:** `REQ-RAG-203 FilesInPlaceSendNothing` (after one download, a second run with no network sends nothing), `EarlierDownloadSendsNothing` (an SD-Turbo folder with no kept list, as earlier versions left it) and `ModelsOnThisMacSendNothing` (SD-Turbo and MiniMax H3 as they stand in this Mac's model folder: nothing sent, nothing written) failed before the change, each on "No network", and pass after it. `MissingFileAsksTheHub` and `ChangedFileOrRevisionAsksTheHub` keep the hub path. Added the same day: `IncompleteListAsksTheHub` (a saved list with one entry removed, replaced or doubled) and `BuiltInListDecides` (a saved list beside SD-Turbo that names another file) failed before the amendment, sending nothing while a file was missing, and pass after it. One existing test, `REQ-RAG-186 VideoGeneratorTakesTalkingAndPictureClips`, relied on the old second ask; it now gives each input its own model folder. Whole Media suite 68 of 68.
+- **Requirement:** `TechieRag#REQ-RAG-203` (BRD-304), Verified 2026-12-31.
+- **Re-check in TrStudio:** on the next release, run `REQ-NFR-037` again; with SD-Turbo in place it should now record no request at all to huggingface.co. Then turn the network off and make a picture; it should be made. TrStudio's own test "REQ-NFR-037 a picture with its model on this Mac sends out only TechieRag's ask for the model's file list on huggingface.co, nothing of the picture" expects one request and a failed picture today; with the next release it must expect no request and a finished picture (TrStudio is not changed here).

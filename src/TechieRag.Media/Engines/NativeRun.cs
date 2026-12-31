@@ -8,13 +8,25 @@ namespace TechieRag.Media.Engines;
 internal static class NativeRun
 {
     /// <summary>The platform both engines are packaged for.</summary>
-    internal const string Platform = "macOS on Apple Silicon (Metal)";
+    internal const string Platform = "macOS on Apple Silicon (Metal), in a macOS app or a Mac Catalyst app";
 
     private static readonly SemaphoreSlim OneAtATime = new(1, 1);
 
-    /// <summary>Gets whether this is macOS on Apple Silicon.</summary>
+    /// <summary>Gets whether this is macOS on Apple Silicon, in a macOS app or a Mac Catalyst app.</summary>
     internal static bool IsAppleSilicon() =>
-        OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
+        IsAppleSilicon(OperatingSystem.IsMacOS(), OperatingSystem.IsMacCatalyst(), RuntimeInformation.ProcessArchitecture);
+
+    /// <summary>
+    /// Gets whether a platform reading is macOS on Apple Silicon. REQ-RAG-202 (TrStudio TR-RAG-012): inside a Mac Catalyst
+    /// app <see cref="OperatingSystem.IsMacOS"/> is false although the Mac, Metal and the engines' libraries are the same,
+    /// so a Mac Catalyst app counts too.
+    /// </summary>
+    /// <param name="isMacOS">Whether the process is a macOS app.</param>
+    /// <param name="isMacCatalyst">Whether the process is a Mac Catalyst app.</param>
+    /// <param name="architecture">The process architecture.</param>
+    /// <returns><see langword="true"/> when both engines can run.</returns>
+    internal static bool IsAppleSilicon(bool isMacOS, bool isMacCatalyst, Architecture architecture) =>
+        (isMacOS || isMacCatalyst) && architecture == Architecture.Arm64;
 
     /// <summary>Makes the output's folder and gives its full path.</summary>
     internal static string PrepareOutput(string outputPath)

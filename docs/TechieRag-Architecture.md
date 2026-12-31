@@ -32,7 +32,7 @@ Q9 (hosting) and Q10 (production secrets) do not apply: NuGet packages, not depl
 
 | Project | Kind | Purpose |
 |---|---|---|
-| `TechieRag` | class library, NuGet package (`net10.0;net8.0`) | The core: ingestion (13 processors, 4 chunkers), 8 embedding providers, the SQLite store (PostgreSQL and Qdrant in their own packages since 1.3.0), search with reranking, 6 LLM providers, auto-RAG, structured output, the agent loop and flows, MCP, connectors, web ingestion, conversation and workspace stores, and the AI-skill targets (modules in §7). 17 packages, no vendor AI SDKs. |
+| `TechieRag` | class library, NuGet package (`net10.0;net8.0`) | The core: ingestion (13 processors, 4 chunkers), 8 embedding providers, the SQLite store (PostgreSQL and Qdrant in their own packages, new in the next release), search with reranking, 6 LLM providers, auto-RAG, structured output, the agent loop and flows, MCP, connectors, web ingestion, conversation and workspace stores, and the AI-skill targets (modules in §7). 17 packages, no vendor AI SDKs. |
 | `TechieRag.Embedded` | class library, NuGet package (`net10.0`) | Offline embeddings and reranking on ONNX Runtime: `UseEmbedded()` (bge-m3, 1024 dimensions, downloaded once), `UseMiniLM` / `UseBgeSmall` (384 dimensions), `UseEmbeddedReranker()` (bge-reranker-v2-m3), `ModelDownloadService`, the macOS native-library resolver. |
 | `TechieRag.PgVector` *(BRD-226)* | NuGet package (`net10.0;net8.0`) | The PostgreSQL stores; a module initializer registers them in the core's `StorePackages`, which loads the assembly by name. |
 | `TechieRag.Qdrant` *(BRD-226)* | NuGet package (`net10.0;net8.0`) | `QdrantStore`, found likewise. |
@@ -383,6 +383,11 @@ One row per decision. Every package added to the project has a row saying why.
 | 2026-12-29 | New package `TechieRag.Terminals`; desktop code stays out of the core and Agents | Owner | built (BRD-292…302) |
 | 2026-12-29 | Own pseudoterminal, not Porta.Pty 2.2.7 | Porta.Pty fails inside Catalyst; ours passed there | built (BRD-293) |
 | 2026-12-29 | Terminals off by default; host approves every operation; agent never answers password or permission prompts | Owner | built (BRD-300) |
+| 2026-12-31 | Media engines count a Mac Catalyst app on Apple silicon as supported (`NativeRun.IsAppleSilicon`) | `IsMacOS()` is false in a Catalyst app on the same Mac (TrStudio TR-RAG-012) | built (BRD-303) |
+| 2026-12-31 | `HuggingFaceDownloader` checks a kept file list before asking the hub: `KnownModelFiles` decides for the built-in models at their pinned revisions; for any other model `.techierag-files.json`, written after a complete download with a SHA-256 of the sorted list, counts only when that checksum matches | A model in place needs no network (TrStudio TR-RAG-013); the hub stays the authority for any fetch | built (BRD-304) |
+| 2026-12-31 | Public `LocalModel.IsDownloaded()`, `GetPendingBytes()`, `DownloadAsync()` over the existing `LocalModelStore`; `IsDownloaded()` reads the final files, and all three count the LoRA adapters as loading does | An app fetches without loading (Kal TR-RAG-003) | built (BRD-305) |
+| 2026-12-31 | `.techierag-verified` is written only when a file was checked | A load of a verified model writes nothing (Kal TR-RAG-005) | built (BRD-306) |
+| 2026-12-31 | `pack-local.sh` at the repository root packs the nine projects in one solution build at `<next patch>-local.N` into `nupkg/local` (build cache `nupkg/local/.build`), runs the release workflows' assembly and native-file check, and keeps the last two versions it made (ledger `made-versions.txt`); `TechieRag.targets` skips the help pages when its package-store version folder contains `-local.` | Apps use today's TechieRag on the Mac without waiting for a release; the release workflows are unchanged | built (BRD-307 to 309) |
 
 ## 7. Module responsibilities
 

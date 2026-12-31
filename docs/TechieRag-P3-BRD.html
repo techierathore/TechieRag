@@ -106,7 +106,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <div class="layout no-toc">
   <main>
     <h1>TechieRag — Business Requirements — Phase 3: Consumer feedback from Sevak</h1>
-    <div class="subtitle">Rendered 2026-12-30 &middot; source <code>TechieRag-P3-BRD.md</code></div>
+    <div class="subtitle">Rendered 2026-12-31 &middot; source <code>TechieRag-P3-BRD.md</code></div>
 
     <div class="toc-inline">
       <div>Contents</div>
@@ -132,6 +132,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
         <li class="h3"><a href="#mail-actions">Mail actions</a></li>
         <li class="h3"><a href="#picture-and-video-models">Picture and video models</a></li>
         <li class="h3"><a href="#terminal-sessions">Terminal sessions</a></li>
+        <li class="h3"><a href="#local-packages">Local packages</a></li>
         <li><a href="#development-status">5. Development status</a></li>
         <li><a href="#where-the-rest-lives">6. Where the rest lives</a></li>
       </ol>
@@ -148,7 +149,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </tbody>
 </table>
 <h2 id="summary"><a id="1-summary"></a>1. Summary<a class="anchor-link" href="#summary">#</a></h2>
-<p>Phase 3 takes the Sevak-reported defects still unfixed on 2026-10-06, each checked against the source that day. Their own phase keeps phase 2, waiting for UAT, closed and under 100 items. The items make workspaces testable and faster, make connector runs survive a cancel, let re-syncs replace a document, report what the mail parser drops, stop duplicate tool definitions, answer two flow-builder questions, and give an app that names no database folder a stable per-app location without moving existing data. Ids run on from phase 2: BRD-174 to BRD-193. Added later: BRD-185 (fit check), BRD-186 and 187 (Lekhak), BRD-188 (Chatur), BRD-189 (Sevak), BRD-190 to 193 (routes, from Lekhak's page), BRD-194 (Lekhak, provider error text), BRD-195 and 196 (Chatur, thinking text), BRD-197 to 202 (owner, thinking text for every provider), BRD-203 to 209 (owner, local picture reading), BRD-210 to BRD-213 (owner, 2026-11-07: what Sevak's assistant phases need: PostgreSQL end to end, the host-data skill, image generation), BRD-214 and 215 (owner, 2026-11-08: openai-compatible and Azure OpenAI image routes), BRD-242 to BRD-248 (owner, 2026-12-25: the media package as an interface with implementations chosen by a factory), BRD-291 to 302 (owner, 2026-12-29; from 292: terminals). Each item names the entry it answers.</p>
+<p>Phase 3 takes the Sevak-reported defects still unfixed on 2026-10-06, each checked against the source that day. Their own phase keeps phase 2, waiting for UAT, closed and under 100 items. The items make workspaces testable and faster, make connector runs survive a cancel, let re-syncs replace a document, report what the mail parser drops, stop duplicate tool definitions, answer two flow-builder questions, and give an app that names no database folder a stable per-app location without moving existing data. Ids run on from phase 2: BRD-174 to BRD-193. Added later: BRD-185 (fit check), BRD-186 and 187 (Lekhak), BRD-188 (Chatur), BRD-189 (Sevak), BRD-190 to 193 (routes, from Lekhak's page), BRD-194 (Lekhak, provider error text), BRD-195 and 196 (Chatur, thinking text), BRD-197 to 202 (owner, thinking text for every provider), BRD-203 to 209 (owner, local picture reading), BRD-210 to BRD-213 (owner, 2026-11-07: what Sevak's assistant phases need: PostgreSQL end to end, the host-data skill, image generation), BRD-214 and 215 (owner, 2026-11-08: openai-compatible and Azure OpenAI image routes), BRD-242 to BRD-248 (owner, 2026-12-25: the media package as an interface with implementations chosen by a factory), BRD-291 to 302 (owner, 2026-12-29; from 292: terminals), BRD-303 to 306 (owner, 2026-12-31: four repairs reported by TrStudio and Kal), BRD-307 to 309 (owner, 2026-12-31: local packages made on the Mac). Each item names the entry it answers.</p>
 <h2 id="screens-and-flow"><a id="2-screens-and-flow"></a>2. Screens and flow<a class="anchor-link" href="#screens-and-flow">#</a></h2>
 <p>Each row is a public surface this phase extends; the Route column names its entry point. No mockups exist for a library.</p>
 <table>
@@ -430,6 +431,18 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </li>
 </ul>
 </li>
+<li><strong>BRD-305</strong> — An app shall ask a local model directly whether it is downloaded and how many bytes are still to fetch, and download and verify it without loading it into memory, through public calls on <code>LocalModel</code>: <code>IsDownloaded()</code>, <code>GetPendingBytes()</code> and <code>DownloadAsync(...)</code>, with the same terms, progress and SHA-256 check as a load <em>(owner, 2026-12-31; Kal TR-RAG-003)</em> <em>Screen:</em> Local picture reading
+<ul>
+<li><em>Acceptance:</em> When a developer calls DownloadAsync on Local picture reading, then the files are fetched and checked, the model is not loaded, and IsDownloaded is true.
+</li>
+</ul>
+</li>
+<li><strong>BRD-306</strong> — Loading a local model whose files are already verified shall leave its model folder unchanged: the verified mark (<code>.techierag-verified</code>) is written only when a file had to be checked <em>(owner, 2026-12-31; Kal TR-RAG-005)</em> <em>Screen:</em> Local picture reading
+<ul>
+<li><em>Acceptance:</em> When a developer loads a verified model again on Local picture reading, then no file in its folder is written, the mark included.
+</li>
+</ul>
+</li>
 </ul>
 <h3 id="local-model-lifetime">Local model lifetime<a class="anchor-link" href="#local-model-lifetime">#</a></h3>
 <p>A host can unload or swap a local model while calls are still using it, and the process never crashes.</p>
@@ -612,6 +625,18 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </li>
 </ul>
 </li>
+<li><strong>BRD-303</strong> — The picture and talking-video engines shall run in a Mac Catalyst app on an Apple-silicon Mac as they do in a macOS app: the same Mac, the same libraries and the same calls (<code>GeneratePictureAsync</code>, <code>GenerateVideoAsync</code>); an Intel Mac and other systems are still refused before any download <em>(owner, 2026-12-31; TrStudio TR-RAG-012)</em> <em>Screen:</em> Picture and video models
+<ul>
+<li><em>Acceptance:</em> When a developer asks for a picture or a shot on Picture and video models from a Mac Catalyst app on Apple silicon, then it is not refused.
+</li>
+</ul>
+</li>
+<li><strong>BRD-304</strong> — A media model whose files are all in its folder at their sizes shall be used as it is, with nothing sent out: the folder is checked against a kept file list (for a built-in model at its pinned revision the list the library carries; for any other model the one written after a complete download, trusted only when its stored checksum shows it whole). Hugging Face is asked only when a file is missing or of another size <em>(owner, 2026-12-31; TrStudio TR-RAG-013)</em> <em>Screen:</em> Picture and video models
+<ul>
+<li><em>Acceptance:</em> When a developer makes a picture on Picture and video models with every model file on the Mac and no network, then nothing is requested.
+</li>
+</ul>
+</li>
 </ul>
 <h3 id="terminal-sessions">Terminal sessions<a class="anchor-link" href="#terminal-sessions">#</a></h3>
 <p>The owner, 2026-12-29: a separate terminal window controlled from chat in Chatur and Sevak, to run a program such as codex, see whether it is still running, read its messages and answer. This phase builds the shared package <code>TechieRag.Terminals</code> only; each app adds its own visible window, chat wiring and approval screens in its own run. No Codex App Server integration in this version.</p>
@@ -683,13 +708,34 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 </ul>
 </li>
 </ul>
+<h3 id="local-packages">Local packages<a class="anchor-link" href="#local-packages">#</a></h3>
+<ul>
+<li><strong>BRD-307</strong> — One command in this repository, run on the Mac mini, shall make all nine TechieRag packages from the code as it stands, the native files of Media and Local included, and print the version, the time it took and the folder. Native parts that did not change are not compiled again. Windows cannot compile the Mac native parts, so the packages are made on the Mac <em>(owner, 2026-12-31: "why can't we use the TechieRag in our application local code ... so that the development doesn't stop")</em> <em>Screen:</em> Local packages
+<ul>
+<li><em>Acceptance:</em> When a developer runs <code>bash pack-local.sh</code> on the Mac mini, then nine packages appear in <code>nupkg/local</code>, Media and Local carrying their native files, and the version, time and folder are printed.
+</li>
+</ul>
+</li>
+<li><strong>BRD-308</strong> — All packages of one local build shall carry one shared version ending in <code>-local.N</code>, higher than the last published version and never used twice; the packages go into one git-ignored folder, and the command keeps the last two local versions, removing older ones it made itself from that folder and from this machine's package store, touching no other package and no published version <em>(owner, 2026-12-31)</em> <em>Screen:</em> Local packages
+<ul>
+<li><em>Acceptance:</em> When the command runs three times, then the three versions rise, each is above the published one, and only the last two remain in the folder and the package store.
+</li>
+</ul>
+</li>
+<li><strong>BRD-309</strong> — A build that uses a local TechieRag package shall not rewrite the help pages an app keeps in git (<code>.techierag</code>, <code>.codex</code>, <code>.claude</code>, <code>.opencode</code>); with a published package they are written as today, and TechieRag's own release on GitHub is unchanged. Proven by a small test app outside the repository taking Core alone, Media and Local, finding the native files of both <em>(owner, 2026-12-31)</em> <em>Screen:</em> Local packages
+<ul>
+<li><em>Acceptance:</em> When a test app outside the repository builds against the local packages, then no help page is written and the Media and Local native files are in its output; with a published package the help pages are written.
+</li>
+</ul>
+</li>
+</ul>
 <h2 id="development-status"><a id="5-development-status"></a>5. Development status<a class="anchor-link" href="#development-status">#</a></h2>
 <p>Written by the status gate after every build, verify and handoff; not by hand.</p>
-<p><strong>Snapshot as of 2026-12-30.</strong> Live per-requirement status: <code>PROJECT-STATUS.md</code> and the Requirements Status table in <code>docs/TechieRag-P3-Checklist.md</code>.</p>
+<p><strong>Snapshot as of 2026-12-31.</strong> Live per-requirement status: <code>PROJECT-STATUS.md</code> and the Requirements Status table in <code>docs/TechieRag-P3-Checklist.md</code>.</p>
 <table>
 <thead><tr><th>Screen</th><th>Requirements</th><th>Verified</th><th>Open</th><th>Status</th></tr></thead>
 <tbody>
-<tr><td>RAG / AI requirements</td><td>12</td><td>12</td><td>0</td><td>Done</td></tr>
+<tr><td>RAG / AI requirements</td><td>16</td><td>16</td><td>0</td><td>Done</td></tr>
 <tr><td>Local model fit check</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
 <tr><td>Model routing</td><td>8</td><td>8</td><td>0</td><td>Done</td></tr>
 <tr><td>Local model lifetime</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
@@ -700,7 +746,7 @@ h2:hover .anchor-link,h3:hover .anchor-link,h4:hover .anchor-link{opacity:1}
 <tr><td>Built-in model JSON</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
 <tr><td>Mail actions</td><td>1</td><td>1</td><td>0</td><td>Done</td></tr>
 <tr><td>Picture and video models (<code>MediaGenerator</code>, <code>PictureRequest</code>, <code>VideoRequest</code>, <code>MediaProgress</code>, <code>MediaResult</code>, package <code>TechieRag.Media</code>)</td><td>15</td><td>11</td><td>4</td><td>Partial</td></tr>
-<tr><td>Terminal sessions (<code>TerminalHost</code>, <code>TerminalSession</code>, <code>TerminalToolHandler</code>, <code>ITerminalAuthorizer</code>, <code>TerminalScope</code> (package <code>TechieRag.Terminals</code>)`)</td><td>11</td><td>10</td><td>1</td><td>Partial</td></tr>
+<tr><td>Terminal sessions (<code>TerminalHost</code>, <code>TerminalSession</code>, <code>TerminalToolHandler</code>, <code>ITerminalAuthorizer</code>, <code>TerminalScope</code> (package <code>TechieRag.Terminals</code>)`)</td><td>14</td><td>13</td><td>1</td><td>Partial</td></tr>
 </tbody>
 </table>
 <h2 id="where-the-rest-lives"><a id="6-where-the-rest-lives"></a>6. Where the rest lives<a class="anchor-link" href="#where-the-rest-lives">#</a></h2>
